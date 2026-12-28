@@ -269,11 +269,11 @@ TOOL_CATALOG: list[dict[str, Any]] = [
         "fields": [
             {
                 "key": "target",
-                "label": "Target URL or Domain",
-                "type": "text",
-                "placeholder": "e.g. https://www.staarkeninfosec.com",
+                "label": "Target URL(s) or Domain(s)",
+                "type": "textarea",
+                "placeholder": "e.g. https://sokv2.example.com\nhttps://api-sok.example.com (one per line or comma-separated)",
                 "required": True,
-                "help": "Bare domains automatically promote to https://<domain>.",
+                "help": "Supports multiple hosts (front-end SPA + API backend) in isolated per-host scans. Bare domains promote to https://<domain>.",
             },
             {
                 "key": "profile",

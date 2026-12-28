@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import httpx
@@ -28,6 +29,42 @@ SENSITIVE_DATA_PATTERNS: list[tuple[str, str, re.Pattern[str]]] = [
     ("AWS Access Key ID", "Critical", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
     ("Private Key Material", "Critical", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
 ]
+
+PII_FIELD_NAMES = {
+    "customer_mobile", "mobile", "mobile_number", "phone", "phone_number",
+    "email", "customer_email", "payment_id", "card_number", "pan", "aadhaar",
+}
+DRF_BROWSABLE_MARKERS = ("django rest framework", "rest_framework/", 'class="request-info"')
+TOKEN_LOGIN_HINTS = ("kiosk-login", "guest_login", "device-login", "device-auth", "device_login")
+PUBLIC_CODE_FIELDS = {"store_code", "kiosk_code", "device_code", "tenant_code", "branch_code"}
+
+
+def _inspect_paginated_pii_json(body_text: str) -> tuple[list[str], int, int]:
+    """Detect paginated unauthenticated collection responses carrying PII-named keys & multi-store IDs."""
+    try:
+        data = json.loads(body_text)
+    except ValueError:
+        return [], 0, 0
+    if not isinstance(data, dict):
+        return [], 0, 0
+    is_paginated = any(k in data for k in ("total_count", "count", "next", "results"))
+    records: list[dict] = []
+    if isinstance(data.get("results"), list):
+        records = [r for r in data["results"] if isinstance(r, dict)]
+    elif isinstance(data.get("data"), list):
+        records = [r for r in data["data"] if isinstance(r, dict)]
+    if not records:
+        return [], 0, 0
+    pii_keys: set[str] = set()
+    store_ids: set[str] = set()
+    for rec in records[:50]:
+        for k, v in rec.items():
+            kl = str(k).lower()
+            if kl in PII_FIELD_NAMES and v not in (None, "", []):
+                pii_keys.add(str(k))
+            if kl in {"store_id", "tenant_id", "branch_id"} and v not in (None, ""):
+                store_ids.add(str(v))
+    return sorted(pii_keys), len(store_ids), (len(records) if is_paginated else 0)
 
 
 def _mask_match(val: str) -> str:
@@ -139,6 +176,73 @@ async def probe_api_sensitive_data(
                 continue
 
             body_sample = resp.text[:25000]
+            body_low = body_sample.lower()
+
+            # Detect Django REST Framework Browsable API exposure on unauthenticated/API endpoints (WEB-005 / WEB-010)
+            if any(m in body_low for m in DRF_BROWSABLE_MARKERS):
+                findings.append(
+                    ProbeFinding(
+                        rule_id=f"{check.id}:api_sensitive_data:drf_browsable:{ep}",
+                        title=f"Django REST Framework Browsable API Enabled on '{ep}'",
+                        severity="Low",
+                        evidence=f"GET {url} (HTTP {resp.status_code}) rendered DRF browsable HTML interface.",
+                        remediation="Disable BrowsableAPIRenderer in production REST_FRAMEWORK DEFAULT_RENDERER_CLASSES.",
+                        cwe="CWE-200",
+                        confidence="CONFIRMED",
+                        finding_type="MISCONFIGURATION",
+                        endpoint=ep,
+                        method="GET",
+                        owasp_api="API8:2023 Security Misconfiguration",
+                    )
+                )
+
+            # Detect unauthenticated paginated collection exposing PII keys / cross-store records (WEB-005)
+            if not ctx.primary_auth.is_authenticated and resp.status_code == 200:
+                pii_keys, store_count, page_items = _inspect_paginated_pii_json(resp.text[:100000])
+                if pii_keys or store_count >= 2:
+                    req_ev, resp_ev = capture_http_exchange(resp.request, resp)
+                    scope_note = (
+                        f"spanning {store_count} distinct store/tenant IDs"
+                        if store_count >= 2
+                        else f"across {page_items} paginated record(s)"
+                    )
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_sensitive_data:unauth_pii_list:{ep}",
+                            title=f"Unauthenticated Access to Collection Containing PII/Multi-Store Records on '{ep}'",
+                            severity="High",
+                            evidence=f"Unauthenticated GET {url} returned HTTP 200 {scope_note}; populated PII field(s): {', '.join(pii_keys) or 'multi-store scoping drift'}.",
+                            remediation="Require authentication + server-side object/tenant scoping, apply default-deny permissions, and omit/mask customer_mobile in list responses (DPDP Act 2023).",
+                            cwe="CWE-306",
+                            confidence="CONFIRMED" if pii_keys else "SIGNAL",
+                            endpoint=ep,
+                            method="GET",
+                            owasp_api="API2:2023 Broken Authentication",
+                            request_evidence=req_ev,
+                            response_evidence=redact_text(resp_ev),
+                        )
+                    )
+
+            # Defensive check for token/login routes lacking rate-limit headers (WEB-007)
+            if any(h in ep.lower() for h in TOKEN_LOGIN_HINTS):
+                hdr_keys = {k.lower() for k in resp.headers.keys()}
+                if not hdr_keys.intersection(RATE_LIMIT_HEADERS):
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_sensitive_data:token_login_no_ratelimit:{ep}",
+                            title=f"Token/Login Endpoint '{ep}' Missing Rate-Limit Headers (Verify Device Auth)",
+                            severity="Medium",
+                            evidence=f"Endpoint '{ep}' matched device/guest token login pattern with no rate-limit headers. Manually verify it cannot issue tokens solely from public store/kiosk codes.",
+                            remediation="Require enrolled per-device secrets/mTLS/signed certificates (never public URL codes alone) and enforce strict per-device/IP rate limiting.",
+                            cwe="CWE-287",
+                            confidence="SIGNAL",
+                            finding_type="MISCONFIGURATION",
+                            endpoint=ep,
+                            method="GET",
+                            owasp_api="API2:2023 Broken Authentication",
+                        )
+                    )
+
             for label, severity, pattern in SENSITIVE_DATA_PATTERNS:
                 matches = pattern.findall(body_sample)
                 if not matches:

@@ -84,6 +84,38 @@ def _safe_markdown_to_html(text: str) -> str:
     return "\n".join(out)
 
 
+def _validate_bundle_qa(findings: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """Run automated report QA checks (CVSS vs severity band, unconfirmed status, host mismatch)."""
+    from urllib.parse import urlparse
+
+    warnings: list[dict[str, str]] = []
+    url_host_re = re.compile(r"https?://([a-zA-Z0-9.\-]+)")
+    for f in findings:
+        fid = str(f.get("engine_finding_id") or f.get("uid") or "UNKNOWN")
+        sev = str(f.get("severity") or "Info").capitalize()
+        raw_cvss = f.get("cvss_score")
+        if raw_cvss is not None:
+            try:
+                score = float(raw_cvss)
+                expected = "Info" if score <= 0.0 else ("Low" if score < 4.0 else ("Medium" if score < 7.0 else ("High" if score < 9.0 else "Critical")))
+                if expected.lower() != sev.lower():
+                    warnings.append({"finding_id": fid, "message": f"Severity '{sev}' mismatches CVSS {score:.1f} (expected '{expected}')."})
+            except (TypeError, ValueError):
+                pass
+        status = str(f.get("status") or "").lower()
+        desc_ev = f"{f.get('description', '')} {f.get('evidence', '')}".lower()
+        if status == "open" and ("not confirmed" in desc_ev or "pending re-validation" in desc_ev):
+            warnings.append({"finding_id": fid, "message": "Marked 'Open' despite unconfirmed / pending re-validation notes."})
+        aff = str(f.get("asset") or "")
+        ev_text = str(f.get("evidence") or "")
+        if aff.startswith(("http://", "https://")) and ev_text:
+            aff_host = (urlparse(aff).hostname or "").lower()
+            ev_hosts = {h.lower() for h in url_host_re.findall(ev_text)}
+            if aff_host and ev_hosts and aff_host not in ev_hosts:
+                warnings.append({"finding_id": fid, "message": f"Affected host '{aff_host}' differs from evidence host(s) ({', '.join(sorted(ev_hosts))})."})
+    return warnings
+
+
 def build_report_bundle(
     engagement: EngagementRecord,
     runs: list[RunRecord],
@@ -103,6 +135,7 @@ def build_report_bundle(
     latest_summary = next((r.ai_summary for r in runs if r.ai_summary), "")
     latest_provider = next((r.ai_provider for r in runs if r.ai_provider), "")
     latest_workflow = next((r.workflow_plan for r in runs if r.workflow_plan), {})
+    qa_warnings = _validate_bundle_qa([f.model_dump(mode="json") for f in ordered_findings])
 
     payload: dict[str, Any] = {
         "generator": f"{APP_NAME} v{APP_VERSION}",
@@ -118,6 +151,7 @@ def build_report_bundle(
             "executive_ai_summary": latest_summary,
             "executive_ai_provider": latest_provider,
             "workflow_plan": latest_workflow,
+            "qa_warnings": qa_warnings,
         },
         "runs": [r.model_dump() for r in runs],
         "jobs": [j.model_dump() for j in jobs],
@@ -232,6 +266,15 @@ def render_html_report(bundle: dict[str, Any]) -> str:
     if not findings_html:
         findings_html = "<p class='muted'>No findings recorded for this engagement.</p>"
 
+    qa_block = ""
+    qa_items = summary.get("qa_warnings") or []
+    if qa_items:
+        qa_rows = "".join(
+            f"<li><strong>{esc(str(w.get('finding_id', '')))}:</strong> {esc(str(w.get('message', '')))}</li>"
+            for w in qa_items
+        )
+        qa_block = f'<section class="card" style="border-left:4px solid #f59e0b"><h2>Automated Report QA Warnings ({len(qa_items)})</h2><ul class="ho-list">{qa_rows}</ul></section>'
+
     ai_block = ""
     if summary.get("executive_ai_summary"):
         ai_html = _safe_markdown_to_html(str(summary["executive_ai_summary"]))
@@ -311,6 +354,8 @@ def render_html_report(bundle: dict[str, Any]) -> str:
   </header>
 
   <div class="kpis">{kpi_html}</div>
+
+  {qa_block}
 
   {ai_block}
 

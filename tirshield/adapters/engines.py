@@ -203,6 +203,86 @@ class TIRwebAdapter(EngineAdapter):
                 argv.extend(["--spec", str(spec_file)])
         return argv, self.engine_dir, [json_out, sarif_out], None
 
+    def _split_targets(self, spec: JobExecutionSpec) -> list[str]:
+        import re
+
+        raw_param = str(spec.parameters.get("target") or "").strip()
+        items: list[str] = []
+        if raw_param:
+            for part in re.split(r"[\r\n,;]+", raw_param):
+                tok = part.strip()
+                if tok:
+                    items.append(tok if tok.startswith(("http://", "https://")) else f"https://{tok.lstrip('/')}")
+        for t in spec.targets:
+            tok = str(t).strip()
+            if not tok or "@" in tok:
+                continue
+            norm = tok if tok.startswith(("http://", "https://")) else f"https://{tok.lstrip('/')}"
+            if norm not in items:
+                items.append(norm)
+        return items
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        targets = self._split_targets(spec)
+        if len(targets) <= 1:
+            return await super().execute(spec, output_dir, cancel_event=cancel_event)
+
+        # Multi-host scan: keep each origin's scan & evidence strictly isolated in site_N/
+        output_dir.mkdir(parents=True, exist_ok=True)
+        all_findings = []
+        all_paths: list[str] = []
+        previews: list[str] = []
+        stdout_parts: list[str] = []
+        stderr_parts: list[str] = []
+        total_ms = 0
+        any_ok = False
+        any_fail = False
+        last_rc = 0
+        for idx, host_url in enumerate(targets, start=1):
+            sub_spec = spec.model_copy(
+                update={
+                    "targets": [host_url],
+                    "parameters": {**spec.parameters, "target": host_url},
+                }
+            )
+            sub_out = output_dir / f"site_{idx}"
+            res = await super().execute(sub_spec, sub_out, cancel_event=cancel_event)
+            total_ms += res.duration_ms
+            last_rc = res.exit_code if res.exit_code is not None else last_rc
+            if res.command_preview:
+                previews.append(res.command_preview)
+            if res.stdout_tail:
+                stdout_parts.append(f"[{host_url}]\n{res.stdout_tail}")
+            if res.stderr_tail:
+                stderr_parts.append(f"[{host_url}]\n{res.stderr_tail}")
+            all_paths.extend(res.report_paths)
+            all_findings.extend(res.findings)
+            if res.status == JobStatus.COMPLETED:
+                any_ok = True
+            else:
+                any_fail = True
+            if res.status == JobStatus.CANCELLED:
+                break
+
+        status = JobStatus.COMPLETED if (any_ok and not any_fail) else (JobStatus.COMPLETED if any_ok else JobStatus.FAILED)
+        return AdapterExecutionResult(
+            status=status,
+            worker_node="local",
+            command_preview=" && ".join(previews),
+            exit_code=last_rc,
+            duration_ms=total_ms,
+            stdout_tail=tail_text("\n\n".join(stdout_parts)),
+            stderr_tail=tail_text("\n\n".join(stderr_parts)),
+            report_paths=all_paths,
+            findings=all_findings,
+            error_message="" if not any_fail else f"Completed {len(targets)} host(s) with partial errors; inspect Diagnostics.",
+        )
+
 
 # 3. TIRiOS (iOS IPA) — supports local cross-platform SAST OR remote macOS worker node dispatch!
 class TIRiOSAdapter(EngineAdapter):

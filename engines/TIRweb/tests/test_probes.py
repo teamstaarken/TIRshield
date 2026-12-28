@@ -270,6 +270,7 @@ class TestProbeJwtSecurity:
                 "aud": "tirweb-api",
                 "iat": int(now.timestamp()),
                 "exp": int((now + timedelta(minutes=30)).timestamp()),
+                "jti": "tok-2026-0001",
                 "scope": "orders:read",
             },
         )
@@ -321,10 +322,11 @@ class TestProbeJwtSecurity:
         ctx = ScanContext(primary_auth=AuthContext(bearer_token=token))
         outcome = await probe_jwt_security("https://api.example.in", dummy_check, ctx)
 
-        assert len(outcome.findings) == 2
+        assert len(outcome.findings) == 3
         titles = " ".join(f.title for f in outcome.findings)
         assert "Symmetric JWT Algorithm ('HS256')" in titles
         assert "Excessive JWT Lifetime" in titles
+        assert "Missing 'jti'" in titles
 
 
 class TestProbeApiAuthentication:

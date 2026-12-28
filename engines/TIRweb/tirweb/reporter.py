@@ -8,6 +8,7 @@ from typing import Any
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from . import RELEASE_TYPE, __version__
+from .core.qa import validate_findings_qa
 
 IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Info": 4}
@@ -153,6 +154,21 @@ def render_payload_html(
     )
     template = env.get_template("audit_report.html")
 
+    qa_input = [
+        {
+            "finding_id": f.get("rule_id") or r.get("check_id"),
+            "severity": f.get("severity") or r.get("severity"),
+            "cvss_score": f.get("cvss_score"),
+            "status": f.get("retest_status") or r.get("status"),
+            "affected_url": f.get("endpoint") or payload.get("target", ""),
+            "evidence": f.get("evidence", ""),
+            "response_evidence": f.get("response_evidence", ""),
+        }
+        for r in sorted_results
+        for f in (r.get("findings") or [])
+    ]
+    qa_warnings = validate_findings_qa(qa_input)
+
     return template.render(
         client_name=client_name,
         auditor_org=auditor_org,
@@ -166,6 +182,7 @@ def render_payload_html(
         profile_selection=payload.get("profile_selection", {}),
         auth_context=payload.get("auth_context", {}),
         tooling_gaps=payload.get("tooling_gaps", []),
+        qa_warnings=qa_warnings,
         summary=summary,
         severity_counts=severity_counts,
         compliance_matrix=compliance_matrix,

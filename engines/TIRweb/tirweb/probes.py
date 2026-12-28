@@ -371,12 +371,24 @@ async def probe_security_headers(
         ):
             continue
         if header_name not in headers:
+            extra_ev = ""
+            if header_name == "content-security-policy":
+                if "content-security-policy-report-only" in headers:
+                    extra_ev = " (Note: only Content-Security-Policy-Report-Only is set; policy is NOT enforced.)"
+                inline_scripts = len(
+                    re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>", resp.text or "", re.IGNORECASE)
+                )
+                ext_scripts = len(
+                    re.findall(r"<script\b[^>]*\bsrc=['\"]https?://", resp.text or "", re.IGNORECASE)
+                )
+                if inline_scripts or ext_scripts:
+                    extra_ev += f" Page loads {inline_scripts} inline script(s) and {ext_scripts} external script(s)."
             findings.append(
                 ProbeFinding(
                     rule_id=f"{check.id}:httpx_headers:missing_{header_name}",
                     title=title,
                     severity=severity,  # type: ignore[arg-type]
-                    evidence=f"Response from {resp.url} (HTTP {resp.status_code}) did not include '{header_name}'.",
+                    evidence=f"Response from {resp.url} (HTTP {resp.status_code}) did not include '{header_name}'.{extra_ev}",
                     remediation=remediation,
                     cwe=cwe,
                 )
@@ -401,11 +413,48 @@ async def probe_security_headers(
                     rule_id=f"{check.id}:httpx_headers:leak_{leak_hdr}",
                     title=f"Technology Stack Disclosure via '{leak_hdr}' Header",
                     severity="Low",
-                    evidence=f"{leak_hdr}: {headers[leak_hdr]}",
-                    remediation=f"Strip or obfuscate the '{leak_hdr}' response header on the web server/reverse proxy.",
+                    evidence=f"{resp.url} -> {leak_hdr}: {headers[leak_hdr]}",
+                    remediation=f"Strip or obfuscate the '{leak_hdr}' response header on the web server/reverse proxy / CDN policy.",
                     cwe="CWE-200",
                 )
             )
+
+    # Cloud origin & AWS KMS ARN / account-ID header disclosure (WEB-004)
+    kms_hdr = headers.get("x-amz-server-side-encryption-aws-kms-key-id", "")
+    if kms_hdr:
+        acct_match = re.search(r"arn:aws[a-z\-]*:kms:([^:]+):(\d{12}):", kms_hdr, re.IGNORECASE)
+        detail = (
+            f"region='{acct_match.group(1)}', AWS account ID='{acct_match.group(2)}'"
+            if acct_match
+            else "KMS key identifier"
+        )
+        findings.append(
+            ProbeFinding(
+                rule_id=f"{check.id}:httpx_headers:aws_kms_arn_disclosure",
+                title="Cloud Provider Account / KMS Key Identifier Disclosed in Response Headers",
+                severity="Low",
+                evidence=f"{resp.url} returned x-amz-server-side-encryption-aws-kms-key-id ({detail}).",
+                remediation="Attach a CloudFront response headers policy removing x-amz-server-side-encryption*, x-amz-version-id, and origin Server header.",
+                cwe="CWE-200",
+                finding_type="MISCONFIGURATION",
+            )
+        )
+    origin_cloud_hdrs = [
+        h for h in ("x-amz-server-side-encryption", "x-amz-version-id", "x-goog-generation", "x-ms-version")
+        if h in headers
+    ]
+    if origin_cloud_hdrs:
+        findings.append(
+            ProbeFinding(
+                rule_id=f"{check.id}:httpx_headers:cloud_origin_headers",
+                title=f"Cloud Storage Origin Metadata Header(s) Exposed ({', '.join(origin_cloud_hdrs)})",
+                severity="Low",
+                evidence=f"{resp.url} exposed {', '.join(origin_cloud_hdrs)}.",
+                remediation="Strip origin cloud storage metadata headers via CDN response headers policy.",
+                cwe="CWE-200",
+                finding_type="MISCONFIGURATION",
+            )
+        )
 
     summary = (
         f"Identified {len(findings)} discrete header/banner issue(s) on {resp.url}."
@@ -527,6 +576,49 @@ async def probe_http_methods(
                 )
             )
 
+        # In non-passive mode, check if PUT/DELETE return HTTP 200 (CDN SPA fallback vs real handler) (WEB-003)
+        if ctx.assessment_mode != AssessmentMode.PASSIVE:
+            try:
+                base_get = await client.get(target)
+                base_etag = base_get.headers.get("etag", "")
+                base_lm = base_get.headers.get("last-modified", "")
+                for mut_method in ("PUT", "DELETE"):
+                    try:
+                        mresp = await client.request(mut_method, target)
+                    except httpx.HTTPError:
+                        continue
+                    if 200 <= mresp.status_code < 300:
+                        x_cache = mresp.headers.get("x-cache", "").lower()
+                        same_obj = (base_etag and mresp.headers.get("etag", "") == base_etag) or (
+                            base_lm and mresp.headers.get("last-modified", "") == base_lm
+                        )
+                        if same_obj or "error from cloudfront" in x_cache:
+                            findings.append(
+                                ProbeFinding(
+                                    rule_id=f"{check.id}:httpx_methods:cdn_masked_{mut_method.lower()}",
+                                    title=f"HTTP {mut_method} Masked as HTTP {mresp.status_code} by CDN/SPA Fallback",
+                                    severity="Info",
+                                    evidence=f"{mut_method} {target} returned HTTP {mresp.status_code} with identical ETag/Last-Modified or CloudFront error fallback ({mresp.headers.get('x-cache', 'n/a')}).",
+                                    remediation="Restrict CDN/CloudFront cache behavior allowed HTTP methods to GET and HEAD (plus OPTIONS if required) so PUT/DELETE return HTTP 405.",
+                                    cwe="CWE-650",
+                                    finding_type="OBSERVATION",
+                                )
+                            )
+                        else:
+                            findings.append(
+                                ProbeFinding(
+                                    rule_id=f"{check.id}:httpx_methods:accepted_{mut_method.lower()}",
+                                    title=f"HTTP {mut_method} Method Accepted on Route (HTTP {mresp.status_code})",
+                                    severity="Medium",
+                                    evidence=f"{mut_method} {target} returned HTTP {mresp.status_code} distinct from baseline GET.",
+                                    remediation="Restrict allowed HTTP methods at edge/reverse proxy and enforce explicit method authorization.",
+                                    cwe="CWE-749",
+                                    confidence="SIGNAL",
+                                )
+                            )
+            except httpx.HTTPError:
+                pass
+
     return ProbeOutcome(
         findings=findings,
         summary=(
@@ -606,6 +698,9 @@ STACK_TRACE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Java / Tomcat Stack Trace", re.compile(r"(java\.lang\.[A-Za-z]+Exception|org\.apache\.catalina|at\s+[a-z0-9_.]+\([A-Za-z]+\.java:\d+\))")),
     (".NET Stack Trace", re.compile(r"(System\.Web\.HttpException|Server Error in '/' Application|Stack Trace:.*\[[A-Za-z]+Exception)")),
     ("Python Traceback", re.compile(r"Traceback \(most recent call last\):")),
+    ("Python JSON Parser Error", re.compile(r"(Expecting ',' delimiter: line \d+ column \d+|Expecting value: line \d+ column \d+|Expecting property name enclosed in double quotes|Unterminated string starting at)")),
+    ("Node.js JSON / Syntax Error", re.compile(r"(SyntaxError:\s*Unexpected token|Unexpected end of JSON input)")),
+    ("Java JSON Parser Error", re.compile(r"(JsonParseException|MismatchedInputException|JsonSyntaxException)")),
     ("PHP Fatal / Warning Error", re.compile(r"(Fatal error:|Parse error:|Warning:.*on line \d+)")),
     ("Database / SQL Exception", re.compile(r"(ORA-\d{4,5}|SQLSyntaxErrorException|PG::SyntaxError|mysql_fetch_|sqlite3\.OperationalError)")),
 ]
@@ -614,13 +709,15 @@ STACK_TRACE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
 async def probe_verbose_errors(
     target: str, check: ChecklistItem, ctx: ScanContext
 ) -> ProbeOutcome:
-    """Trigger malformed requests and inspect responses for stack traces and internal paths."""
+    """Trigger malformed requests, empty POST, and non-numeric ID checks for verbose errors/HTTP 500s."""
     findings: list[ProbeFinding] = []
-    probes = [
+    probes: list[tuple[str, str, str | None]] = [
         ("GET", urljoin(target, "/__tirweb_nonexistent_404_probe__"), None),
         ("GET", f"{target.rstrip('/')}/?id=%27%22%5C", None),
         ("POST", target, "{malformed_json_probe"),
+        ("POST", target, ""),
     ]
+    responses_received = 0
 
     async with build_async_client(ctx, follow_redirects=False) as client:
         for method, url, body in probes:
@@ -629,8 +726,23 @@ async def probe_verbose_errors(
                     resp = await client.post(url, content=body, headers={"Content-Type": "application/json"})
                 else:
                     resp = await client.get(url)
+                responses_received += 1
             except httpx.HTTPError:
                 continue
+
+            if method == "POST" and body == "" and resp.status_code >= 500:
+                findings.append(
+                    ProbeFinding(
+                        rule_id=f"{check.id}:httpx_errors:empty_post_500",
+                        title=f"Unhandled HTTP {resp.status_code} on Empty JSON POST Body",
+                        severity="Low",
+                        evidence=f"POST {url} with empty body returned HTTP {resp.status_code}.",
+                        remediation="Validate request body presence and return HTTP 400 with a generic message instead of HTTP 500.",
+                        cwe="CWE-755",
+                        confidence="CONFIRMED",
+                        finding_type="MISCONFIGURATION",
+                    )
+                )
 
             for label, pattern in STACK_TRACE_PATTERNS:
                 m = pattern.search(resp.text)
@@ -639,20 +751,66 @@ async def probe_verbose_errors(
                         ProbeFinding(
                             rule_id=f"{check.id}:httpx_errors:{label.lower().replace(' ', '_')}",
                             title=f"Verbose Error / {label} Disclosed",
-                            severity="Medium",
+                            severity="Low" if "Parser" in label else "Medium",
                             evidence=f"{method} {url} (HTTP {resp.status_code}) matched '{m.group(0)[:120]}'.",
-                            remediation="Configure custom generic error pages and disable debug/stack-trace output in production.",
+                            remediation="Return generic error messages without parser/stack details and log diagnostics server-side only.",
                             cwe="CWE-209",
                         )
                     )
                     break
 
+        # Differential numeric-ID input validation check (WEB-009: 999999999 vs 'abc')
+        id_candidates: list[tuple[str, str]] = []
+        for ep in (ctx.probe_endpoints or [])[:10]:
+            if "?" in ep:
+                p = urlparse(resolve_endpoint(target, ep))
+                for pair in p.query.split("&"):
+                    if "=" in pair:
+                        k = pair.split("=", 1)[0]
+                        if k.lower() in {"id", "order_id", "user_id", "item_id", "store_id"}:
+                            id_candidates.append((urlunparse(p._replace(query="")), k))
+        if not id_candidates and urlparse(target).query:
+            p = urlparse(target)
+            for pair in p.query.split("&"):
+                if "=" in pair:
+                    k = pair.split("=", 1)[0]
+                    if k.lower() in {"id", "order_id", "user_id", "item_id", "store_id"}:
+                        id_candidates.append((urlunparse(p._replace(query="")), k))
+
+        for base_url, param_name in id_candidates[:5]:
+            try:
+                num_resp = await client.get(f"{base_url}?{urlencode({param_name: '999999999'})}")
+                str_resp = await client.get(f"{base_url}?{urlencode({param_name: 'abc'})}")
+                responses_received += 2
+                if num_resp.status_code < 500 and str_resp.status_code >= 500:
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:httpx_errors:non_numeric_500:{param_name}",
+                            title=f"Unhandled HTTP {str_resp.status_code} on Non-Numeric '{param_name}' Parameter",
+                            severity="Low",
+                            evidence=f"GET {base_url}?{param_name}=999999999 -> HTTP {num_resp.status_code}, whereas {param_name}=abc -> HTTP {str_resp.status_code}.",
+                            remediation=f"Validate '{param_name}' type strictly at the API boundary and return HTTP 400 for non-numeric input.",
+                            cwe="CWE-755",
+                            confidence="CONFIRMED",
+                            finding_type="MISCONFIGURATION",
+                        )
+                    )
+            except httpx.HTTPError:
+                continue
+
+    if responses_received == 0:
+        return ProbeOutcome(
+            findings=[],
+            summary="INCONCLUSIVE_UNREACHABLE: Could not send verbose-error probes (DNS resolution or network error).",
+            conclusive=False,
+        )
+
     return ProbeOutcome(
         findings=findings,
         summary=(
-            f"Detected {len(findings)} verbose error / stack trace disclosure(s)."
+            f"Detected {len(findings)} verbose error / unhandled-exception issue(s)."
             if findings
-            else "No stack traces or verbose framework errors detected on malformed probes."
+            else "No stack traces, parser errors, or unhandled 500s detected on malformed probes."
         ),
         conclusive=True,
     )
@@ -682,6 +840,40 @@ async def probe_auth_surface(
             if final_url in seen_urls or resp.status_code != 200:
                 continue
             seen_urls.add(final_url)
+
+            # Check DRF browsable API & privileged user-model fields exposed on auth endpoints (WEB-010)
+            body_low = resp.text.lower()
+            if "django rest framework" in body_low or "rest_framework/" in body_low:
+                priv_fields = sorted(
+                    fld
+                    for fld in ("is_staff", "is_superuser", "is_active", "groups", "user_permissions")
+                    if re.search(rf'name=["\']{fld}["\']|"{fld}"\s*:', resp.text, re.IGNORECASE)
+                )
+                if priv_fields:
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:httpx_auth_surface:drf_priv_fields",
+                            title=f"Privileged User Attributes Exposed on Login/Auth Endpoint ({', '.join(priv_fields)})",
+                            severity="Low",
+                            evidence=f"DRF browsable API at {final_url} rendered privileged field(s): {', '.join(priv_fields)}.",
+                            remediation="Use a dedicated login serializer accepting only authentication credentials, mark privileged flags read-only, and disable DRF BrowsableAPIRenderer in production.",
+                            cwe="CWE-200",
+                            finding_type="MISCONFIGURATION",
+                            owasp_api="API8:2023 Security Misconfiguration",
+                        )
+                    )
+                else:
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:httpx_auth_surface:drf_browsable_login",
+                            title="Django REST Framework Browsable API Enabled on Auth Endpoint",
+                            severity="Low",
+                            evidence=f"GET {final_url} exposed DRF browsable HTML interface.",
+                            remediation="Disable BrowsableAPIRenderer in production settings.",
+                            cwe="CWE-200",
+                            finding_type="MISCONFIGURATION",
+                        )
+                    )
 
             pw_inputs = re.findall(r"<input\b[^>]*type=['\"]?password['\"]?[^>]*>", resp.text, re.IGNORECASE)
             if not pw_inputs:
@@ -1406,13 +1598,28 @@ async def probe_jwt_security(
             )
         elif isinstance(exp, (int, float)) and isinstance(iat, (int, float)) and (exp - iat) > MAX_RECOMMENDED_TTL_SECONDS:
             ttl_hours = round((exp - iat) / 3600, 1)
+            ttl_days = round((exp - iat) / 86400, 1)
+            sev = "Medium" if (exp - iat) > 30 * 86400 else "Low"
             findings.append(
                 ProbeFinding(
                     rule_id=f"{check.id}:httpx_jwt:{label}:excessive_ttl",
-                    title=f"[{label}] Excessive JWT Lifetime ({ttl_hours}h > 24h)",
+                    title=f"[{label}] Excessive JWT Lifetime ({ttl_days}d / {ttl_hours}h > 24h)",
+                    severity=sev,  # type: ignore[arg-type]
+                    evidence=f"Token exp-iat is {int(exp - iat)}s ({ttl_days} days).",
+                    remediation="Reduce access token TTL to minutes (<= 1 hour), rotate refresh tokens, and add revocation.",
+                    cwe="CWE-613",
+                    confidence="CONFIRMED" if (exp - iat) > 30 * 86400 else "SIGNAL",
+                )
+            )
+        if "jti" not in payload:
+            findings.append(
+                ProbeFinding(
+                    rule_id=f"{check.id}:httpx_jwt:{label}:missing_jti",
+                    title=f"[{label}] JWT Missing 'jti' Revocation Claim",
                     severity="Low",
-                    evidence=f"Token TTL is {ttl_hours} hours.",
-                    remediation="Reduce access token TTL to <= 1 hour and rotate refresh tokens.",
+                    evidence="JWT payload omits 'jti'; leaked tokens cannot be individually denylisted.",
+                    remediation="Include a unique 'jti' claim and implement server-side revocation on logout/reset.",
+                    cwe="CWE-613",
                     confidence="SIGNAL",
                 )
             )
@@ -1446,17 +1653,26 @@ async def probe_cors_policy(
     """Test whether the endpoint reflects untrusted Origin headers with credentials enabled."""
     canary_origin = "https://untrusted-origin-audit.example.invalid"
 
-    async with build_async_client(
-        ctx,
-        follow_redirects=False,
-        headers={"Origin": canary_origin},
-    ) as client:
-        resp = await client.options(target)
-        if resp.status_code >= 400:
-            resp = await client.get(target)
+    try:
+        async with build_async_client(
+            ctx,
+            follow_redirects=False,
+            headers={"Origin": canary_origin},
+        ) as client:
+            resp = await client.options(target)
+            if resp.status_code >= 400:
+                resp = await client.get(target)
+    except httpx.HTTPError:
+        return ProbeOutcome(
+            findings=[],
+            summary="INCONCLUSIVE_UNREACHABLE: Could not probe CORS policy (DNS resolution or network error).",
+            conclusive=False,
+        )
 
     acao = resp.headers.get("access-control-allow-origin", "")
     acac = resp.headers.get("access-control-allow-credentials", "").lower()
+    aceh = resp.headers.get("access-control-expose-headers", "")
+    tested_url = str(resp.url)
     findings: list[ProbeFinding] = []
 
     if acao == canary_origin:
@@ -1470,21 +1686,40 @@ async def probe_cors_policy(
                     else "Arbitrary CORS Origin Reflection (Uncredentialed)"
                 ),
                 severity="High" if is_cred else "Medium",
-                evidence=f"Origin '{canary_origin}' reflected in ACAO='{acao}' with ACAC='{acac or 'none'}'.",
+                evidence=f"{tested_url}: Origin '{canary_origin}' reflected in ACAO='{acao}' with ACAC='{acac or 'none'}'.",
                 remediation="Validate Origin against a strict server-side allowlist before setting Access-Control-Allow-Origin.",
                 cwe="CWE-942",
                 confidence="CONFIRMED" if is_cred else "SIGNAL",
             )
         )
-    elif acao == "*" and ctx.primary_auth.is_authenticated:
+    elif acao == "*":
+        is_auth = ctx.primary_auth.is_authenticated
         findings.append(
             ProbeFinding(
-                rule_id=f"{check.id}:httpx_cors:wildcard_auth",
-                title="Wildcard CORS Policy (ACAO: *) on Authenticated Endpoint",
-                severity="Medium",
-                evidence="Authenticated response returned Access-Control-Allow-Origin: *.",
-                remediation="Restrict Access-Control-Allow-Origin to explicit trusted origins on authenticated APIs.",
+                rule_id=f"{check.id}:httpx_cors:{'wildcard_auth' if is_auth else 'wildcard_public'}",
+                title=(
+                    "Wildcard CORS Policy (ACAO: *) on Authenticated Endpoint"
+                    if is_auth
+                    else "Wildcard CORS Policy (ACAO: *) on Public Origin"
+                ),
+                severity="Medium" if is_auth else "Low",
+                evidence=f"{tested_url} returned Access-Control-Allow-Origin: * (ACAC='{acac or 'none'}').",
+                remediation="Replace wildcard '*' with an explicit trusted-origin allowlist and never combine with Allow-Credentials: true.",
                 cwe="CWE-942",
+                finding_type="VULNERABILITY" if is_auth else "MISCONFIGURATION",
+            )
+        )
+
+    if aceh.strip() == "*":
+        findings.append(
+            ProbeFinding(
+                rule_id=f"{check.id}:httpx_cors:expose_headers_wildcard",
+                title="Permissive Access-Control-Expose-Headers: * Policy",
+                severity="Low",
+                evidence=f"{tested_url} returned Access-Control-Expose-Headers: *.",
+                remediation="Remove wildcard '*' and list only the specific response headers required by the client.",
+                cwe="CWE-942",
+                finding_type="MISCONFIGURATION",
             )
         )
 

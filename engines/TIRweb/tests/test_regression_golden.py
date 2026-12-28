@@ -39,6 +39,14 @@ def recorded_testfire_transport(monkeypatch: pytest.MonkeyPatch):
             super().__init__(*args, **kwargs)
 
     monkeypatch.setattr("tirweb.probes.httpx.AsyncClient", RecordedAsyncClient)
+    import socket
+
+    def _fake_getaddrinfo(host, port, *a, **kw):
+        if host == "demo.testfire.net":
+            return [(2, 1, 6, "", ("65.61.137.117", int(port or 80)))]
+        raise socket.gaierror(11001, "getaddrinfo failed")
+
+    monkeypatch.setattr("tirweb.probes.socket.getaddrinfo", _fake_getaddrinfo)
     return cassette["target"]
 
 
@@ -106,7 +114,7 @@ class TestRegressionAndGoldenSnapshot:
         }
 
         rendered_html = render_payload_html(payload, client_name="Altoro Mutual Demo")
-        normalized_html = re.sub(r"Generated: \d{2} [A-Za-z]{3} \d{4}, \d{2}:\d{2} UTC", "Generated: <TIMESTAMP>", rendered_html)
+        normalized_html = re.sub(r"Generated: \d{2} [A-Za-z]{3} \d{4}, \d{2}:\d{2} (?:UTC|IST)", "Generated: <TIMESTAMP>", rendered_html)
 
         assert f"{conclusive_count} of {len(results)} conclusively assessed" in normalized_html
         assert "Tooling Gaps &amp; Environment Coverage" in normalized_html

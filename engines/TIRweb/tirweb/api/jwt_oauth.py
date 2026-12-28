@@ -73,8 +73,56 @@ async def probe_api_jwt_and_oauth(
 
             now_ts = int(time.time())
             exp = payload.get("exp")
+            iat = payload.get("iat")
             if isinstance(exp, (int, float)) and exp < now_ts:
                 notes.append("Configured primary JWT is already expired.")
+            if isinstance(exp, (int, float)) and isinstance(iat, (int, float)) and exp > iat:
+                ttl_seconds = exp - iat
+                ttl_days = round(ttl_seconds / 86400, 1)
+                ttl_hours = round(ttl_seconds / 3600, 1)
+                if ttl_seconds > 86400:
+                    sev = "Medium" if ttl_seconds > 30 * 86400 else "Low"
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_jwt_oauth:excessive_ttl",
+                            title=f"Excessive JWT Access Token Lifetime ({ttl_days} days / {ttl_hours}h)",
+                            severity=sev,  # type: ignore[arg-type]
+                            evidence=f"JWT exp-iat = {int(ttl_seconds)}s ({ttl_days} days). Access tokens should expire in minutes (<= 1h).",
+                            remediation="Shorten access-token lifetime to 5-15 minutes, rotate refresh tokens, and enforce server-side revocation.",
+                            cwe="CWE-613",
+                            confidence="CONFIRMED",
+                            finding_type="MISCONFIGURATION",
+                            owasp_api="API2:2023 Broken Authentication",
+                        )
+                    )
+                elif ttl_seconds > 3600:
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_jwt_oauth:long_ttl_advisory",
+                            title=f"Elevated JWT Access Token Lifetime ({ttl_hours}h > 1h)",
+                            severity="Info",
+                            evidence=f"JWT exp-iat = {int(ttl_seconds)}s ({ttl_hours}h).",
+                            remediation="Prefer short-lived access tokens (<= 1 hour) paired with rotating refresh tokens.",
+                            cwe="CWE-613",
+                            confidence="SIGNAL",
+                            finding_type="OBSERVATION",
+                            owasp_api="API2:2023 Broken Authentication",
+                        )
+                    )
+            if "jti" not in payload:
+                findings.append(
+                    ProbeFinding(
+                        rule_id=f"{check.id}:api_jwt_oauth:missing_jti",
+                        title="JWT Missing 'jti' Token ID Claim (No Per-Token Revocation Handle)",
+                        severity="Low",
+                        evidence="JWT payload omits 'jti'; individual leaked tokens cannot be revoked via a server-side denylist.",
+                        remediation="Include a unique 'jti' claim and revoke tokens server-side on logout or device reset.",
+                        cwe="CWE-613",
+                        confidence="SIGNAL",
+                        finding_type="MISCONFIGURATION",
+                        owasp_api="API2:2023 Broken Authentication",
+                    )
+                )
             if "iss" not in payload or "aud" not in payload:
                 missing_claims = [c for c in ("iss", "aud") if c not in payload]
                 findings.append(

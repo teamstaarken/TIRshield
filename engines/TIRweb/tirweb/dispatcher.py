@@ -19,6 +19,7 @@ from .api import (
     probe_api_sensitive_data,
     probe_api_spec_validation,
 )
+from .core.qa import map_cwe_to_owasp_2025
 from .engines import probe_business_logic_workflows, probe_ssrf_oob
 from .models import (
     AuthContext,
@@ -432,6 +433,7 @@ class ToolDispatcher:
             if has_manual_binding
             else None
         )
+        enriched_global = list(check.compliance.global_)
 
         if check.execution_mode == ExecutionMode.MANUAL:
             return CheckExecutionResult(
@@ -449,7 +451,7 @@ class ToolDispatcher:
                 manual_playbook=playbook,
                 output_summary="Manual verification playbook ready (awaiting tester execution & evidence).",
                 india_compliance=check.compliance.india,
-                global_compliance=check.compliance.global_,
+                global_compliance=enriched_global,
                 timestamp=now,
             )
 
@@ -474,7 +476,7 @@ class ToolDispatcher:
                 manual_playbook=playbook,
                 output_summary=f"Would dispatch bindings: {', '.join(check.tool_binding)}{auth_note}",
                 india_compliance=check.compliance.india,
-                global_compliance=check.compliance.global_,
+                global_compliance=enriched_global,
                 timestamp=now,
             )
 
@@ -528,6 +530,12 @@ class ToolDispatcher:
                     logs.append(f"[{binding}] Probe execution error: {exc}")
 
             coverage_label = f"{bindings_executed} of {bindings_total} bindings executed"
+            for pf in collected_findings:
+                owasp_2025 = map_cwe_to_owasp_2025(pf.cwe)
+                if owasp_2025:
+                    tag = f"OWASP Top 10:2025: {owasp_2025}"
+                    if tag not in enriched_global:
+                        enriched_global.append(tag)
 
             if collected_findings:
                 status: CheckStatus = "FAIL"
@@ -560,6 +568,6 @@ class ToolDispatcher:
                 manual_playbook=playbook,
                 output_summary="\n".join(logs) if logs else "No automated bindings configured.",
                 india_compliance=check.compliance.india,
-                global_compliance=check.compliance.global_,
+                global_compliance=enriched_global,
                 timestamp=now,
             )
