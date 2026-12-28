@@ -1,6 +1,6 @@
 # TIRshield — Unified Orchestration Engine, Adapter Layer & Reporting Platform
 
-**TIRshield** is a minimalist, offline-first single-input security assessment portal, orchestration engine, and unified reporting platform uniting all **11 isolated TIR ecosystem engines** without merging or rewriting their codebases.
+**TIRshield** is a minimalist, offline-first 12-card security assessment workbench, orchestration engine, and unified reporting platform uniting all **12 isolated TIR ecosystem engines** without merging or rewriting their codebases.
 
 ---
 
@@ -13,6 +13,7 @@
 | `tir_ios` | **TIRiOS** | iOS `.ipa` SAST (+ optional macOS DAST worker) | Hybrid (CLI / Remote HTTP) | `TIRiOS\.venv` (`pip install -e ".[dev]"`) |
 | `tirwifi` | **TIRwifi** | Wi-Fi & Bluetooth / BLE | CLI subprocess | `TIRwifi\.venv` (`pip install -e .`) |
 | `tirtcp` | **TIRtcp** | Thick Client, TIRnet & TIRad | CLI subprocess | `TIRtcp\.venv` (`pip install -r requirements.txt`) |
+| `tirinfra` | **TIRinfra** | Infrastructure Posture (Net/OT/IoT) | CLI subprocess | `TIRinfra\.venv` (`pip install -e .`) |
 | `tirllm` | **TIRllm** | Defensive LLM Security Testing | CLI subprocess | `TIRllm\.venv` (`pip install -e ".[dev]"`) |
 | `tirdb` | **TIRdb** | Database Security Assessment | CLI subprocess | `TIRdb\.venv` (`pip install -e .`) |
 | `tircloud` | **TIRcloud** | Cloud & IAM Posture | HTTP FastAPI service (`:8010`) | `TIRcloud\.venv` + `scripts\start_tircloud.ps1` |
@@ -44,6 +45,11 @@ python -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt
 cd C:\1\research-tools\TIRshield\TIRcloud
 python -m venv .venv
 .\.venv\Scripts\pip install -r backend\requirements.txt azure-mgmt-network azure-mgmt-storage google-cloud-compute google-cloud-storage reportlab
+
+# TIRinfra (Infrastructure Security Assessment Platform - rebuild if .venv references missing uv Python)
+cd C:\1\research-tools\TIRshield\TIRinfra
+Remove-Item -Recurse -Force .venv -ErrorAction SilentlyContinue
+python -m venv .venv; .\.venv\Scripts\pip install -e .
 ```
 
 > **Tip (Moved Engine Folders):** If you move an engine folder after creating its `.venv`, TIRshield automatically invokes `python.exe -m <module>` with `PYTHONPATH` pointing to the current folder so stale `.exe` launcher stubs and `.pth` paths do not break execution. If the base Python path inside `<engine>\.venv\pyvenv.cfg` no longer exists (`broken_venv`), update `home` and `executable` in `pyvenv.cfg` to your installed Python directory (or rebuild the `.venv`).

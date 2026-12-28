@@ -1,0 +1,18 @@
+profile_id: canon_printer
+name: Canon Printer & imageRUNNER MFP
+vendor: Canon
+categories: [printer]
+passive_only: false
+safety_restrictions:
+  - Never download stored mailbox documents
+applicable_protocols: [http, https, ipp, jetdirect, lpd, snmp, smb, ldap, smtp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-CANON-REMOTEUI
+    title: "Canon Remote UI Missing Department ID / Admin Hardening"
+    severity: medium
+    description: "Config metadata shows Remote UI lacks strict admin authentication or TLS."
+    business_impact: "Unauthorized exposure of address books, LDAP/SMTP settings, and print counters."
+    remediation: "Enable TLS for Remote UI, configure System Manager PIN/ID, and restrict to printer admin VLAN."
+    match_config_false: [admin_auth_enforced]
+    compliance: { nist_800_53: ["IA-2", "SC-8"] }

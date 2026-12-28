@@ -960,12 +960,219 @@ class SIIGAdapter(EngineAdapter):
         return argv, self.engine_dir, [], None
 
 
+# 12. TIRinfra (Infrastructure Security Assessment & Posture Platform)
+class TIRinfraAdapter(EngineAdapter):
+    engine_id = "tirinfra"
+    category = "Infrastructure (Net/OT/IoT)"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("tirinfra",)
+    setup_hint = (
+        "Rebuild TIRinfra/.venv with Python 3.14 (current pyvenv.cfg references missing uv cpython-3.16): "
+        "Remove-Item -Recurse -Force .venv; python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
+    )
+
+    def extra_env(self) -> dict[str, str]:
+        import os
+
+        src_dir = str(self.engine_dir / "src")
+        existing = os.environ.get("PYTHONPATH", "")
+        return {"PYTHONPATH": f"{src_dir}{os.pathsep}{existing}" if existing else src_dir}
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirinfra.cli"] if py else [str(exe)]
+        action = str(spec.parameters.get("action") or "assess").strip().lower()
+        home_dir = output_dir / "tirinfra_home"
+        reports_dir = output_dir / "reports"
+        eng_id = spec.engagement_id
+
+        if action == "demo":
+            argv = [*base, "demo", "seed", "--reports", "--home", str(home_dir)]
+            return argv, self.engine_dir, [home_dir / "engagements" / "ENG-DEMO-001" / "reports" / "ENG-DEMO-001_report.json"], None
+
+        if action == "config_audit":
+            cfg_local = _resolve_local_file(spec.parameters.get("config_path"))
+            cfg_art = _first_artifact(spec, {"structured_config", "generic_artifact"}, {".cfg", ".conf", ".txt", ".json"})
+            cfg_file = str(cfg_local) if cfg_local else (cfg_art.stored_path if cfg_art else None)
+            if not cfg_file:
+                raise ValueError("TIRinfra config audit requires a device config file export (.cfg/.conf/.json).")
+            asset_ip = str(spec.parameters.get("asset_ip") or "127.0.0.1").strip()
+            fmt = str(spec.parameters.get("config_format") or "auto").strip()
+            argv = [
+                *base, "config", "audit",
+                "--engagement", eng_id,
+                "--asset", asset_ip,
+                "--file", cfg_file,
+                "--format", fmt,
+                "--home", str(home_dir),
+            ]
+            return argv, self.engine_dir, [], None
+
+        # Default: assess pipeline (actual command executed in execute() override below)
+        profile = str(spec.parameters.get("profile") or "passive").strip().lower()
+        if profile not in {"passive", "discovery", "safe", "authenticated", "controlled_validation", "custom"}:
+            profile = "passive"
+        argv = [*base, "assess", "--engagement", eng_id, "--profile", profile, "--home", str(home_dir)]
+        scope_file = _resolve_local_file(spec.parameters.get("scope_path"))
+        if scope_file:
+            argv.extend(["--scope", str(scope_file)])
+        flows_file = _resolve_local_file(spec.parameters.get("flows_path"))
+        if flows_file:
+            argv.extend(["--flows", str(flows_file)])
+        device_type = str(spec.parameters.get("device_type") or "").strip()
+        if device_type and device_type != "all":
+            argv.extend(["--device-type", device_type])
+        return argv, self.engine_dir, [reports_dir / f"{eng_id}_report.json"], None
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        health = self.doctor()
+        if not health.available:
+            return AdapterExecutionResult(
+                status=JobStatus.UNAVAILABLE,
+                worker_node=health.worker_mode,
+                error_message=f"{self.display_name} is unavailable ({health.status.value}): {health.details}. {health.remediation or ''}".strip(),
+            )
+        action = str(spec.parameters.get("action") or "assess").strip().lower()
+        if action == "demo":
+            res = await super().execute(spec, output_dir, cancel_event=cancel_event)
+            demo_report = output_dir / "tirinfra_home" / "engagements" / "ENG-DEMO-001" / "reports" / "ENG-DEMO-001_report.json"
+            if demo_report.exists() and not res.findings:
+                res.findings = normalize_report_file(
+                    self.engine_id,
+                    demo_report,
+                    engagement_id=spec.engagement_id,
+                    run_id=spec.run_id,
+                    job_id=spec.job_id,
+                )
+            return res
+
+        # Multi-step isolated pipeline: create engagement -> optional import -> optional config audit -> assess -> report
+        from tirshield.adapters.base import run_subprocess_safe
+        from tirshield.security import redact_command_args
+
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirinfra.cli"] if py else [str(exe)]
+        home_dir = output_dir / "tirinfra_home"
+        reports_dir = output_dir / "reports"
+        eng_id = spec.engagement_id
+        profile = str(spec.parameters.get("profile") or "passive").strip().lower()
+        if profile not in {"passive", "discovery", "safe", "authenticated", "controlled_validation", "custom"}:
+            profile = "passive"
+        if not spec.authorized and profile not in {"passive"}:
+            profile = "passive"
+
+        steps: list[list[str]] = [
+            [*base, "engagement", "create", "--id", eng_id, "--client", spec.client, "--name", f"TIRshield {eng_id}", "--profile", profile, "--home", str(home_dir)],
+        ]
+        inv_file = _resolve_local_file(spec.parameters.get("inventory_path"))
+        inv_art = _first_artifact(spec, {"nmap_xml", "generic_artifact"}, {".xml", ".csv", ".xlsx"})
+        inv_path = str(inv_file) if inv_file else (inv_art.stored_path if inv_art else None)
+        if inv_path:
+            steps.append([*base, "assets", "import", "--engagement", eng_id, "--file", inv_path, "--home", str(home_dir)])
+
+        if action == "config_audit":
+            cfg_file = _resolve_local_file(spec.parameters.get("config_path"))
+            if not cfg_file:
+                return AdapterExecutionResult(
+                    status=JobStatus.SKIPPED,
+                    error_message="TIRinfra config audit requires a local device config export (.cfg/.conf/.json).",
+                )
+            asset_ip = str(spec.parameters.get("asset_ip") or "127.0.0.1").strip()
+            fmt = str(spec.parameters.get("config_format") or "auto").strip()
+            steps.append([*base, "config", "audit", "--engagement", eng_id, "--asset", asset_ip, "--file", str(cfg_file), "--format", fmt, "--home", str(home_dir)])
+        else:
+            assess_cmd = [*base, "assess", "--engagement", eng_id, "--profile", profile, "--home", str(home_dir)]
+            scope_file = _resolve_local_file(spec.parameters.get("scope_path"))
+            if scope_file:
+                assess_cmd.extend(["--scope", str(scope_file)])
+            flows_file = _resolve_local_file(spec.parameters.get("flows_path"))
+            if flows_file:
+                assess_cmd.extend(["--flows", str(flows_file)])
+            device_type = str(spec.parameters.get("device_type") or "").strip()
+            if device_type and device_type != "all":
+                assess_cmd.extend(["--device-type", device_type])
+            steps.append(assess_cmd)
+
+        steps.append([*base, "report", "generate", "--engagement", eng_id, "--format", "json,html", "--output-dir", str(reports_dir), "--home", str(home_dir)])
+
+        total_ms = 0
+        stdout_logs: list[str] = []
+        stderr_logs: list[str] = []
+        previews: list[str] = []
+        last_rc = 0
+        for cmd in steps:
+            previews.append(redact_command_args(cmd))
+            rc, out_s, err_s, dur_ms, cancelled = await run_subprocess_safe(
+                cmd,
+                cwd=self.engine_dir,
+                timeout_seconds=self.settings.job_timeout_seconds,
+                env_extra=self.extra_env(),
+                cancel_event=cancel_event,
+            )
+            total_ms += dur_ms
+            last_rc = rc
+            if out_s.strip():
+                stdout_logs.append(out_s.strip())
+            if err_s.strip():
+                stderr_logs.append(err_s.strip())
+            if cancelled:
+                return AdapterExecutionResult(
+                    status=JobStatus.CANCELLED,
+                    command_preview=" && ".join(previews),
+                    exit_code=rc,
+                    duration_ms=total_ms,
+                    stdout_tail=tail_text("\n".join(stdout_logs)),
+                    stderr_tail=tail_text("\n".join(stderr_logs)),
+                    error_message="Job cancelled by operator.",
+                )
+            if rc != 0:
+                return AdapterExecutionResult(
+                    status=JobStatus.FAILED,
+                    command_preview=" && ".join(previews),
+                    exit_code=rc,
+                    duration_ms=total_ms,
+                    stdout_tail=tail_text("\n".join(stdout_logs)),
+                    stderr_tail=tail_text("\n".join(stderr_logs)),
+                    error_message=tail_text(err_s or out_s, 1000) or f"TIRinfra step exited with code {rc}",
+                )
+
+        report_json = reports_dir / f"{eng_id}_report.json"
+        findings = []
+        if report_json.exists():
+            findings = normalize_report_file(
+                self.engine_id,
+                report_json,
+                engagement_id=spec.engagement_id,
+                run_id=spec.run_id,
+                job_id=spec.job_id,
+            )
+        discovered = self._collect_report_files(reports_dir, [report_json])
+        return AdapterExecutionResult(
+            status=JobStatus.COMPLETED,
+            worker_node="local",
+            command_preview=" && ".join(previews),
+            exit_code=last_rc,
+            duration_ms=total_ms,
+            stdout_tail=tail_text("\n".join(stdout_logs)),
+            stderr_tail=tail_text("\n".join(stderr_logs)),
+            report_paths=[str(p) for p in discovered],
+            findings=findings,
+        )
+
+
 ALL_ADAPTER_CLASSES: list[type[EngineAdapter]] = [
     TIRAdapter,
     TIRwebAdapter,
     TIRiOSAdapter,
     TIRwifiAdapter,
     TIRtcpAdapter,
+    TIRinfraAdapter,
     TIRllmAdapter,
     TIRdbAdapter,
     TIRcloudAdapter,

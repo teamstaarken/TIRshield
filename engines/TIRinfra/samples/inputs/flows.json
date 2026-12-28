@@ -1,0 +1,82 @@
+{
+  "flows": [
+    {
+      "src_ip": "10.20.80.100",
+      "src_vlan": "80",
+      "src_zone": "guest",
+      "dst_ip": "10.20.20.15",
+      "dst_port": 9100,
+      "protocol": "tcp",
+      "dst_vlan": "20",
+      "dst_zone": "printer",
+      "action": "allow",
+      "packet_count": 48,
+      "source": "demo_fw_log.csv"
+    },
+    {
+      "src_ip": "10.20.80.100",
+      "src_vlan": "80",
+      "src_zone": "guest",
+      "dst_ip": "10.20.1.2",
+      "dst_port": 23,
+      "protocol": "tcp",
+      "dst_vlan": "10",
+      "dst_zone": "management",
+      "action": "allow",
+      "packet_count": 12,
+      "source": "demo_fw_log.csv"
+    },
+    {
+      "src_ip": "10.20.100.42",
+      "src_vlan": "100",
+      "src_zone": "user_corp",
+      "dst_ip": "10.20.30.21",
+      "dst_port": 554,
+      "protocol": "tcp",
+      "dst_vlan": "30",
+      "dst_zone": "cctv",
+      "action": "allow",
+      "packet_count": 320,
+      "source": "demo_fw_log.csv"
+    },
+    {
+      "src_ip": "10.20.100.42",
+      "src_vlan": "100",
+      "src_zone": "user_corp",
+      "dst_ip": "10.20.40.12",
+      "dst_port": 4370,
+      "protocol": "tcp",
+      "dst_vlan": "40",
+      "dst_zone": "biometric",
+      "action": "allow",
+      "packet_count": 94,
+      "source": "demo_fw_log.csv"
+    },
+    {
+      "src_ip": "10.20.100.42",
+      "src_vlan": "100",
+      "src_zone": "user_corp",
+      "dst_ip": "10.20.70.50",
+      "dst_port": 502,
+      "protocol": "tcp",
+      "dst_vlan": "70",
+      "dst_zone": "ot",
+      "action": "allow",
+      "packet_count": 17,
+      "source": "demo_fw_log.csv"
+    },
+    {
+      "src_ip": "10.20.60.11",
+      "src_vlan": "60",
+      "src_zone": "iot",
+      "dst_ip": "10.20.50.40",
+      "dst_port": 445,
+      "protocol": "tcp",
+      "dst_vlan": "50",
+      "dst_zone": "server",
+      "action": "allow",
+      "packet_count": 65,
+      "source": "demo_fw_log.csv"
+    }
+  ]
+}

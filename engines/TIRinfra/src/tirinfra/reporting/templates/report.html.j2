@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TIRinfra Report — {{ engagement.engagement_id }} | {{ engagement.client_name }}</title>
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+    --navy: #0f2b46; --accent: #0ea5e9; --border: #e2e8f0;
+    --crit: #dc2626; --high: #ea580c; --med: #d97706; --low: #2563eb; --info: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  header.cover { background: linear-gradient(135deg, #0b1f33 0%, #0f2b46 60%, #164e63 100%); color: #fff; padding: 48px 40px; }
+  header.cover .brand { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #7dd3fc; font-weight: 700; }
+  header.cover h1 { margin: 8px 0 4px; font-size: 32px; }
+  header.cover p { margin: 4px 0; color: #cbd5e1; }
+  main { max-width: 1180px; margin: 24px auto; padding: 0 24px 64px; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 20px; page-break-inside: avoid; }
+  h2 { margin: 0 0 14px; font-size: 20px; color: var(--navy); border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; }
+  h3 { margin: 16px 0 8px; font-size: 16px; color: var(--navy); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi { background: #f1f5f9; border-radius: 8px; padding: 14px; border-left: 4px solid var(--accent); }
+  .kpi.crit { border-color: var(--crit); } .kpi.high { border-color: var(--high); }
+  .kpi.med { border-color: var(--med); } .kpi.low { border-color: var(--low); }
+  .kpi .num { font-size: 26px; font-weight: 700; color: var(--navy); }
+  .kpi .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 8px 10px; font-weight: 600; }
+  td { border-bottom: 1px solid var(--border); padding: 7px 10px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #fff; }
+  .sev-critical { background: var(--crit); } .sev-high { background: var(--high); }
+  .sev-medium { background: var(--med); } .sev-low { background: var(--low); } .sev-info { background: var(--info); }
+  .finding-card { border: 1px solid var(--border); border-left: 5px solid var(--navy); border-radius: 8px; padding: 14px 16px; margin: 12px 0; page-break-inside: avoid; }
+  .finding-card.critical { border-left-color: var(--crit); } .finding-card.high { border-left-color: var(--high); }
+  .finding-card.medium { border-left-color: var(--med); } .finding-card.low { border-left-color: var(--low); }
+  .meta-row { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+  pre.evidence { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+  .bar-lbl { width: 120px; color: var(--muted); font-weight: 600; }
+  .bar-track { flex: 1; height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+  @media print { body { background: #fff; } section { border: none; box-shadow: none; } }
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="brand">Staarken InfoSec • TIRinfra v1.0.0</div>
+  <h1>Infrastructure Security Assessment Report</h1>
+  <p><strong>Client:</strong> {{ engagement.client_name }} &nbsp;|&nbsp; <strong>Engagement:</strong> {{ engagement.engagement_id }} — {{ engagement.assessment_name }}</p>
+  <p><strong>Execution Profile:</strong> {{ engagement.profile }} &nbsp;|&nbsp; <strong>Generated:</strong> {{ generated_at }} &nbsp;|&nbsp; <strong>Classification:</strong> CONFIDENTIAL</p>
+</header>
+
+<main>
+  <!-- 1. Executive Summary -->
+  <section>
+    <h2>1. Executive Summary</h2>
+    <p>TIRinfra conducted an authorized, safe-by-default infrastructure security posture assessment covering <strong>{{ summary.total_assets }}</strong> assets across <strong>{{ summary.vlan_count }}</strong> VLAN segments. A total of <strong>{{ summary.total_findings }}</strong> security findings were identified, including <strong>{{ summary.by_severity.critical }}</strong> critical and <strong>{{ summary.by_severity.high }}</strong> high findings, <strong>{{ summary.kev_count }}</strong> CISA KEV-listed advisory matches, <strong>{{ violations|length }}</strong> inter-VLAN segmentation violations, and <strong>{{ attack_paths|length }}</strong> correlated risk/attack paths.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="num">{{ summary.total_assets }}</div><div class="lbl">Total Assets</div></div>
+      <div class="kpi crit"><div class="num">{{ summary.by_severity.critical }}</div><div class="lbl">Critical</div></div>
+      <div class="kpi high"><div class="num">{{ summary.by_severity.high }}</div><div class="lbl">High</div></div>
+      <div class="kpi med"><div class="num">{{ summary.by_severity.medium }}</div><div class="lbl">Medium</div></div>
+      <div class="kpi low"><div class="num">{{ summary.by_severity.low }}</div><div class="lbl">Low</div></div>
+      <div class="kpi crit"><div class="num">{{ summary.kev_count }}</div><div class="lbl">CISA KEV</div></div>
+      <div class="kpi high"><div class="num">{{ violations|length }}</div><div class="lbl">Seg. Violations</div></div>
+      <div class="kpi"><div class="num">{{ summary.ot_protected_count }}</div><div class="lbl">OT Protected</div></div>
+    </div>
+    <h3>Severity Distribution</h3>
+    {% set max_sev = [summary.by_severity.critical, summary.by_severity.high, summary.by_severity.medium, summary.by_severity.low, summary.by_severity.info, 1]|max %}
+    {% for label, count, color in [('Critical', summary.by_severity.critical, '#dc2626'), ('High', summary.by_severity.high, '#ea580c'), ('Medium', summary.by_severity.medium, '#d97706'), ('Low', summary.by_severity.low, '#2563eb'), ('Info', summary.by_severity.info, '#64748b')] %}
+    <div class="bar-row">
+      <span class="bar-lbl">{{ label }}</span>
+      <div class="bar-track"><div class="bar-fill" style="width: {{ (count / max_sev * 100)|round(1) }}%; background: {{ color }};"></div></div>
+      <strong>{{ count }}</strong>
+    </div>
+    {% endfor %}
+  </section>
+
+  <!-- 2 & 3. Scope, Authorization & Exclusions -->
+  <section>
+    <h2>2. Assessment Scope &amp; 3. Authorization and Exclusions</h2>
+    <p><strong>Authorization Ref:</strong> {{ engagement.authorization_ref or "Recorded in engagement RoE" }} &nbsp;|&nbsp; <strong>Approved By:</strong> {{ engagement.authorized_by or "Client Signatory" }} &nbsp;|&nbsp; <strong>Scope SHA-256:</strong> <code>{{ engagement.scope_digest or "N/A" }}</code></p>
+    <p><strong>Safety Controls Enforced:</strong> Passive-first default posture; zero automatic exploitation, zero password spraying or brute force, zero door-unlock/biometric template commands, zero live video extraction, zero stored print-document downloads, and strict passive-only protection on OT/ICS/BMS/medical devices.</p>
+    <p><strong>Excluded Assets:</strong> {{ summary.excluded_count }} &nbsp;|&nbsp; <strong>OT/Safety-Protected Assets:</strong> {{ summary.ot_protected_count }}</p>
+  </section>
+
+  <!-- 4. Methodology -->
+  <section>
+    <h2>4. Assessment Methodology</h2>
+    <p>TIRinfra applies a 10-stage evidence-based workflow: (1) Engagement Initialization, (2) Machine-Enforced RoE Scope Validation, (3) Passive-First Discovery &amp; Import Fusion, (4) Multi-Signal Device Classification &amp; Profile Binding, (5) Safety-Gated Assessment Planning, (6) Protocol/Config/Auth/Firmware/Segmentation Checks, (7) Evidence Chain-of-Custody &amp; 5-Tier Confidence Verification, (8) Contextual Risk Scoring &amp; Attack Path Correlation, (9) Air-Gapped Reporting, and (10) Retesting &amp; Closure Tracking.</p>
+  </section>
+
+  <!-- 5 & 6. Asset Inventory & Device Classification -->
+  <section>
+    <h2>5. Asset Inventory &amp; 6. Device Classification</h2>
+    <table>
+      <thead><tr><th>IP</th><th>Hostname</th><th>Category (Conf.)</th><th>Vendor / Model</th><th>Firmware</th><th>VLAN / Zone</th><th>Crit.</th><th>Risk</th></tr></thead>
+      <tbody>
+      {% for a in assets %}
+      <tr>
+        <td><code>{{ a.ip }}</code>{% if a.ot_protected %} <span class="badge sev-info">OT</span>{% endif %}</td>
+        <td>{{ a.hostname or "—" }}</td>
+        <td>{{ a.device_category }} ({{ (a.classification_confidence * 100)|round(0)|int }}%)</td>
+        <td>{{ a.vendor }} {{ a.model }}</td>
+        <td>{{ a.firmware_version or "—" }}</td>
+        <td>{{ a.vlan or "—" }} / {{ a.zone }}</td>
+        <td>{{ a.criticality }}</td>
+        <td><span class="badge sev-{{ a.risk_rating }}">{{ a.risk_score }}</span></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 7 & 8. Infrastructure Exposure & Protocol Assessment -->
+  <section>
+    <h2>7. Infrastructure Exposure &amp; 8. Protocol Assessment</h2>
+    <p><strong>Exposed Management Ports Observed:</strong> {{ summary.exposed_mgmt_ports }} &nbsp;|&nbsp; <strong>Unidentified Devices:</strong> {{ summary.unknown_count }}</p>
+    <table>
+      <thead><tr><th>Category</th><th>Asset Count</th></tr></thead>
+      <tbody>
+      {% for cat, cnt in summary.by_category.items() %}
+      <tr><td>{{ cat }}</td><td>{{ cnt }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 9 & 10. Vulnerability & Configuration Findings -->
+  <section>
+    <h2>9. Vulnerability Findings &amp; 10. Configuration Weaknesses</h2>
+    <p><em>Note: Firmware CVE entries matched solely by version string are labeled <code>version_indication</code> or <code>unverified_match</code> — never <code>confirmed</code> without manual verification.</em></p>
+    {% for f in findings %}
+    <div class="finding-card {{ f.severity }}">
+      <div><span class="badge sev-{{ f.severity }}">{{ f.severity }}</span> <strong>{{ f.finding_id }} — {{ f.title }}</strong></div>
+      <div class="meta-row">
+        Asset: <code>{{ f.ip }}{% if f.port %}:{{ f.port }}/{{ f.protocol }}{% endif %}</code> &nbsp;|&nbsp;
+        Risk: <strong>{{ f.risk_score }}</strong> &nbsp;|&nbsp;
+        {% if f.cvss_score is not none %}CVSS: {{ f.cvss_score }} &nbsp;|&nbsp; {% endif %}
+        {% if f.kev_listed %}<span class="badge sev-critical">CISA KEV</span> &nbsp;|&nbsp; {% endif %}
+        Confidence: <code>{{ f.confidence_tier }}</code> &nbsp;|&nbsp;
+        Validation: <code>{{ f.validation_status }}</code> &nbsp;|&nbsp;
+        Status: <strong>{{ f.status }}</strong>
+      </div>
+      <p><strong>Description:</strong> {{ f.description }}</p>
+      {% if f.business_impact %}<p><strong>Business Impact:</strong> {{ f.business_impact }}</p>{% endif %}
+      <p><strong>Remediation:</strong> {{ f.remediation }}</p>
+      {% if f.evidence %}
+      <pre class="evidence">{% for e in f.evidence %}[{{ e.evidence_id }} | SHA-256: {{ e.sha256[:16] }}… | redacted={{ e.redacted }}] {{ e.summary }}: {{ e.content }}
+{% endfor %}</pre>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+
+  <!-- 11. Segmentation Assessment -->
+  <section>
+    <h2>11. Network Segmentation Assessment</h2>
+    {% if violations %}
+    <table>
+      <thead><tr><th>Violation</th><th>Severity</th><th>Source</th><th>Destination</th><th>Recommended ACL</th></tr></thead>
+      <tbody>
+      {% for v in violations %}
+      <tr>
+        <td>{{ v.violation_id }}<br><small>{{ v.rule_id }}</small></td>
+        <td><span class="badge sev-{{ v.severity }}">{{ v.severity }}</span></td>
+        <td><code>{{ v.src_ip }}</code><br><small>{{ v.src_zone }} (VLAN {{ v.src_vlan }})</small></td>
+        <td><code>{{ v.dst_ip }}:{{ v.dst_port }}</code><br><small>{{ v.dst_zone }} (VLAN {{ v.dst_vlan }})</small></td>
+        <td><code>{{ v.recommended_acl }}</code></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>No inter-VLAN policy violations observed from supplied flow/configuration evidence.</p>
+    {% endif %}
+  </section>
+
+  <!-- 12 & 13. Risk Analysis & Attack Path Observations -->
+  <section>
+    <h2>12. Risk Analysis &amp; 13. Attack Path Observations</h2>
+    <p><em>All attack paths represent evidence-based correlation hypotheses and are never automatically executed against production devices.</em></p>
+    {% for p in attack_paths %}
+    <div class="finding-card {{ p.severity }}">
+      <div><span class="badge sev-{{ p.severity }}">{{ p.severity }}</span> <strong>{{ p.path_id }} — {{ p.title }}</strong> (<code>{{ p.status }}</code>, Risk {{ p.risk_score }})</div>
+      <ul>{% for s in p.steps %}<li>{{ s }}</li>{% endfor %}</ul>
+      <p><strong>Business Impact:</strong> {{ p.business_impact }}<br><strong>Priority Action:</strong> {{ p.remediation_priority }}</p>
+    </div>
+    {% endfor %}
+  </section>
+
+  <!-- 14. Evidence & Validation Results -->
+  <section>
+    <h2>14. Evidence Integrity &amp; Validation Results</h2>
+    <p>Total SHA-256 hashed evidence artifacts: <strong>{{ summary.evidence_count }}</strong>. Full chain-of-custody manifest exported alongside this report as <code>evidence_manifest.json</code>. Audit hash chain status: <strong>{{ audit_status }}</strong>.</p>
+  </section>
+
+  <!-- 15 & 16. Remediation & Retest Summary -->
+  <section>
+    <h2>15. Remediation Recommendations &amp; 16. Retest Results</h2>
+    <table>
+      <thead><tr><th>Status</th><th>Count</th></tr></thead>
+      <tbody>
+      {% for st, cnt in remediation_summary.by_status.items() %}
+      {% if cnt > 0 %}<tr><td>{{ st }}</td><td>{{ cnt }}</td></tr>{% endif %}
+      {% endfor %}
+      </tbody>
+    </table>
+    <p><strong>Overdue Open Findings:</strong> {{ remediation_summary.overdue }}</p>
+  </section>
+
+  <!-- 17. Technical Appendices -->
+  <section>
+    <h2>17. Technical Appendices — Execution &amp; Intelligence Metadata</h2>
+    <p><strong>Active Intelligence Pack:</strong> {{ intel_status.active_package_id }} v{{ intel_status.active_version }} ({{ intel_status.cve_entries }} CVEs, {{ intel_status.eol_entries }} EOL trains, signature: <code>{{ intel_status.signature_alg }}</code>)</p>
+    <p><strong>Skipped Safety Checks Logged:</strong> {{ skipped_checks|length }}</p>
+    {% if skipped_checks %}
+    <table>
+      <thead><tr><th>Asset</th><th>Check ID</th><th>Skip Reason</th><th>Detail</th></tr></thead>
+      <tbody>
+      {% for sk in skipped_checks[:40] %}
+      <tr><td><code>{{ sk.ip }}</code></td><td>{{ sk.check_id }}</td><td><code>{{ sk.skip_reason }}</code></td><td>{{ sk.detail }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+</main>
+<footer>Generated offline by <strong>TIRinfra v1.0.0</strong> • Staarken InfoSec • No external CDN or network dependencies</footer>
+</body>
+</html>

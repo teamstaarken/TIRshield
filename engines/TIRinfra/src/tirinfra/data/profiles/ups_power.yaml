@@ -1,0 +1,18 @@
+profile_id: ups_power
+name: Smart UPS & Power Management (APC/Eaton/Vertiv)
+vendor: Generic
+categories: [ups_power]
+passive_only: true
+safety_restrictions:
+  - NEVER send shutdown, reboot, load-shed, or self-test commands
+applicable_protocols: [https, http, ssh, telnet, snmp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-UPS-LEGACY-MGMT
+    title: "UPS Power Controller Exposes Legacy Unencrypted Management"
+    severity: high
+    description: "Power controller supports unencrypted management risking physical power disruption."
+    business_impact: "Unauthorized power shutdown could take down critical servers, CCTV, or access control."
+    remediation: "Disable Telnet/HTTP/SNMPv1-v2c; isolate NMC strictly to OOB management VLAN."
+    match_ports: [23, 80]
+    compliance: { nist_800_53: ["PE-11", "SC-8"] }

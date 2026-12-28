@@ -1,0 +1,26 @@
+profile_id: generic_printer
+name: Generic Network Printer / MFP (Epson, Brother, Ricoh, Xerox)
+vendor: Generic
+categories: [printer]
+passive_only: false
+safety_restrictions:
+  - Never retrieve stored print jobs or scan files
+applicable_protocols: [http, https, ipp, jetdirect, lpd, snmp, smb, ldap, smtp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-PRT-SCAN-EMAIL
+    title: "MFP Scan-to-Email Missing Authenticated TLS Relay"
+    severity: medium
+    description: "Printer configuration lacks verified TLS + authentication for scan-to-email."
+    business_impact: "Leakage of scanned documents and relay credentials."
+    remediation: "Configure StartTLS/SMTPS with dedicated least-privilege relay account."
+    match_config_false: [smtp_tls_enabled]
+    compliance: { nist_800_53: ["SC-8"] }
+  - check_id: PROF-PRT-LDAP-CLEAR
+    title: "MFP Directory Integration Using Unencrypted LDAP"
+    severity: high
+    description: "Printer address book/auth binds via unencrypted LDAP."
+    business_impact: "Exposes AD bind account credentials to local network sniffing."
+    remediation: "Migrate printer LDAP binding to LDAPS (636) with CA validation."
+    match_config_false: [ldap_tls_enabled]
+    compliance: { nist_800_53: ["SC-8", "IA-5"] }

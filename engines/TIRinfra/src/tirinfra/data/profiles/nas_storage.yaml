@@ -1,0 +1,18 @@
+profile_id: nas_storage
+name: NAS / Backup Storage Appliance
+vendor: Synology / QNAP / Generic
+categories: [nas_storage]
+passive_only: false
+safety_restrictions:
+  - Never browse, list, or download sensitive backup archives
+applicable_protocols: [https, http, smb, nfs, iscsi, ssh, snmp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-NAS-IMMUTABLE
+    title: "Backup/NAS Storage Lacks Immutable Snapshot / MFA Indicator"
+    severity: high
+    description: "Storage/backup configuration lacks immutability or MFA admin controls."
+    business_impact: "Ransomware actors targeting backups severely extend recovery time."
+    remediation: "Enable WORM/immutable snapshots, admin MFA, and isolate backup plane from user VLANs."
+    match_config_false: [mfa_enabled]
+    compliance: { cis: ["CIS-11.2", "CIS-6.3"], nist_800_53: ["CP-9", "IA-2"] }

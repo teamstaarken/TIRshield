@@ -50,6 +50,13 @@ def detect_artifact_kind(file_path: Path) -> str:
         return "database_file"
     if ext in _WEB_SPEC_EXTS:
         return "api_spec"
+    if ext == ".xml":
+        try:
+            head = file_path.read_text(encoding="utf-8", errors="ignore")[:2048].lower()
+            if "<nmaprun" in head:
+                return "nmap_xml"
+        except OSError:
+            pass
     if ext == ".zip":
         return "source_archive"
     if ext in _CONFIG_EXTS:
@@ -186,6 +193,8 @@ def build_routing_plan(
             add_signal("tirllm", 0.95, f"LLM target manifest uploaded ({art.original_name})", artifact_name=art.original_name)
         elif kind == "cloud_snapshot":
             add_signal("tircloud", 0.90, f"Cloud posture snapshot uploaded ({art.original_name})", artifact_name=art.original_name)
+        elif kind == "nmap_xml":
+            add_signal("tirinfra", 0.95, f"Nmap XML inventory uploaded ({art.original_name})", artifact_name=art.original_name)
         elif kind in {"source_archive", "source_file"}:
             add_signal("tirscr", 0.93, f"Source code artifact uploaded ({art.original_name})", artifact_name=art.original_name)
 
@@ -220,6 +229,7 @@ def build_routing_plan(
         ("tirweb", ("web app", "website", "api ", "graphql", "rest api", "openapi", "swagger", "bola", "idor", "cors", "wstg", "grpc", "websocket", "csrf", "csp", "burp"), 0.80, "Web/API/GraphQL assessment requested"),
         ("tirwifi", ("wifi", "wi-fi", "wireless", "bluetooth", "ble ", "ssid", "bssid", "wpa2", "wpa3", "802.1x", "radius", "rogue ap", "evil twin"), 0.90, "Wireless/Bluetooth assessment requested"),
         ("tirtcp", ("thick client", "desktop app", "electron", "asar", "pefile", "authenticode", "dll hijack", "procmon", "pcap", "active directory", "tirad", "tirnet", "kerberos", "smb", "ldap", "internal network", "adcs"), 0.86, "Thick-client / internal network / AD assessment requested"),
+        ("tirinfra", ("firewall", "fortigate", "fortios", "cisco ios", "junos", "sophos", "printer", "mfp", "cctv", "nvr", "hikvision", "dahua", "biometric", "zkteco", "essl", "ipmi", "bmc", "ups", "hypervisor", "vlan", "segmentation", "nmap", "ot/ics", "scope.yaml", "infrastructure posture"), 0.88, "Infrastructure / OT / IoT / network device assessment requested"),
         ("tirllm", ("llm", "rag", "prompt injection", "guardrail", "chatbot", "agentic security", "owasp llm", "mitre atlas", "ai model", "embedding", "vllm", "huggingface", "ollama security"), 0.88, "LLM/AI security assessment requested"),
         ("tirdb", ("database", "postgres", "postgresql", "mysql", "mariadb", "mssql", "sql server", "oracle db", "mongodb", "sqlite", "redis", "nosql", "sqli", "db pentest"), 0.85, "Database security assessment requested"),
         ("tircloud", ("cloud", "aws", "azure", "gcp", "s3 bucket", "iam", "kubernetes", "k8s", "eks", "aks", "gke", "subscription", "cloud posture", "cspm", "arn:aws"), 0.86, "Cloud & IAM posture assessment requested"),
@@ -264,6 +274,7 @@ def build_routing_plan(
         "tir_ios": ("tirios", "tir-ios", "tir_ios"),
         "tirwifi": ("tirwifi",),
         "tirtcp": ("tirtcp",),
+        "tirinfra": ("tirinfra",),
         "tirllm": ("tirllm",),
         "tirdb": ("tirdb",),
         "tircloud": ("tircloud",),

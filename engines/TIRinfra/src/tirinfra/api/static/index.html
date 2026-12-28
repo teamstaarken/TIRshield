@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TIRinfra — Staarken InfoSec Operations Console</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-mark">TI</div>
+        <div>
+          <div class="brand-name">TIRinfra</div>
+          <div class="brand-sub">Staarken InfoSec</div>
+        </div>
+      </div>
+
+      <label class="field-label" for="engagement-select">Engagement</label>
+      <select id="engagement-select"></select>
+
+      <nav class="nav">
+        <button data-tab="overview" class="nav-btn active">Overview</button>
+        <button data-tab="map" class="nav-btn">Attack Surface Map</button>
+        <button data-tab="assets" class="nav-btn">Assets</button>
+        <button data-tab="findings" class="nav-btn">Findings &amp; Retest</button>
+        <button data-tab="segmentation" class="nav-btn">Segmentation</button>
+        <button data-tab="paths" class="nav-btn">Attack Paths</button>
+        <button data-tab="system" class="nav-btn">Intel &amp; Audit</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="pill ok" id="health-pill">Offline Ready</span>
+        <div class="muted small">Air-gapped UI • v1.0.0</div>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Infrastructure Posture Overview</h1>
+          <div class="muted" id="page-subtitle">Select an engagement to inspect security posture.</div>
+        </div>
+        <button id="refresh-btn" class="btn-secondary">Refresh</button>
+      </header>
+
+      <section id="tab-overview" class="tab active">
+        <div class="kpi-grid" id="kpi-grid"></div>
+        <div class="two-col">
+          <div class="card">
+            <h3>Findings by Severity</h3>
+            <div id="sev-bars"></div>
+          </div>
+          <div class="card">
+            <h3>Assets by Category</h3>
+            <div id="cat-bars"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>VLAN Distribution &amp; Remediation Summary</h3>
+          <div id="vlan-summary"></div>
+        </div>
+      </section>
+
+      <section id="tab-map" class="tab">
+        <div class="card">
+          <h3>Interactive Infrastructure Attack Surface Map</h3>
+          <p class="muted small">Grouped by network zone. Dashed red arcs indicate observed segmentation policy violations. Click any asset node to inspect details.</p>
+          <div class="map-layout">
+            <svg id="topology-svg" viewBox="0 0 920 500"></svg>
+            <div id="node-inspector" class="inspector">
+              <h4>Asset Inspector</h4>
+              <p class="muted small">Click any node in the topology map.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-assets" class="tab">
+        <div class="card">
+          <div class="toolbar">
+            <h3>Discovered Asset Inventory</h3>
+            <input id="asset-search" type="search" placeholder="Filter IP, host, vendor, VLAN...">
+          </div>
+          <div class="table-wrap"><table id="assets-table"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="tab-findings" class="tab">
+        <div class="card">
+          <div class="toolbar">
+            <h3>Security Findings &amp; Remediation Tracker</h3>
+            <div class="filters">
+              <select id="sev-filter">
+                <option value="">All severities</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+              <input id="finding-search" type="search" placeholder="Search title, CVE, IP...">
+            </div>
+          </div>
+          <div class="table-wrap"><table id="findings-table"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="tab-segmentation" class="tab">
+        <div class="card">
+          <h3>Inter-VLAN Policy Violations &amp; Recommended ACLs</h3>
+          <div class="table-wrap"><table id="seg-table"><thead></thead><tbody></tbody></table></div>
+        </div>
+        <div class="card">
+          <h3>Recommended ACL Remediation</h3>
+          <pre id="acl-block" class="code-box"></pre>
+        </div>
+      </section>
+
+      <section id="tab-paths" class="tab">
+        <div class="card">
+          <h3>Evidence-Based Attack Paths (Theoretical vs Validated)</h3>
+          <p class="muted small">Paths are correlation hypotheses derived from observed exposure and findings — never automatically executed.</p>
+          <div id="paths-list"></div>
+        </div>
+      </section>
+
+      <section id="tab-system" class="tab">
+        <div class="two-col">
+          <div class="card">
+            <h3>Offline Intelligence Pack</h3>
+            <pre id="intel-box" class="code-box"></pre>
+          </div>
+          <div class="card">
+            <h3>Safety &amp; Audit Integrity</h3>
+            <pre id="health-box" class="code-box"></pre>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Skipped Safety Checks</h3>
+          <div class="table-wrap"><table id="skipped-table"><thead></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

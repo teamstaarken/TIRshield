@@ -1,0 +1,29 @@
+profile_id: zkteco_biometric
+name: ZKTeco Biometric & Physical Access Control
+vendor: ZKTeco
+categories: [biometric, access_control]
+passive_only: true
+safety_restrictions:
+  - NEVER send door unlock/lock commands
+  - NEVER modify or read biometric templates or attendance logs
+  - NEVER disable readers or interfere with physical access
+  - Wiegand/RS-485 reserved for offline manual assessment only
+applicable_protocols: [http, https, telnet, zkteco_tcp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-ZK-COMMKEY
+    title: "ZKTeco Terminal Missing Communication Key / Encryption"
+    severity: critical
+    description: "Configuration review indicates terminal comm-key protection is disabled or unencrypted."
+    business_impact: "Risk of tampering with attendance records, employee PII, or door access control plane."
+    remediation: "Isolate terminals on dedicated Biometric/PACS VLAN, set strong comm-key, and upgrade firmware."
+    match_config_false: [comm_key_enabled]
+    compliance: { iso_27001: ["A.7.2", "A.8.22"], nist_800_53: ["PE-3", "SC-8"] }
+  - check_id: PROF-ZK-DB-EXPOSURE
+    title: "Attendance / Employee Database Server Exposure Indicator"
+    severity: critical
+    description: "Configuration metadata indicates biometric backend server API or DB lacks strict segmentation."
+    business_impact: "Exposure of sensitive employee biometric/attendance PII (DPDP Act / GDPR impact)."
+    remediation: "Restrict API/DB solely to biometric VLAN and enforce TLS + RBAC."
+    match_config_true: [employee_db_exposed]
+    compliance: { iso_27001: ["A.5.34"], nist_800_53: ["SC-7", "AC-3"], cert_in: ["CERT-In-Data-Protection"] }

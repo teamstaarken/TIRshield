@@ -1,0 +1,18 @@
+profile_id: smart_office_iot
+name: Smart Office IoT / Video Conferencing / Wireless AP
+vendor: Generic
+categories: [smart_iot, video_conf, wireless_ap]
+passive_only: false
+safety_restrictions:
+  - Safe passive/read-only metadata inspection only
+applicable_protocols: [http, https, ssh, snmp, tls]
+version: "1.0.0"
+checks:
+  - check_id: PROF-IOT-UNSEG
+    title: "Smart Office IoT / Display Device Missing Cloud/Egress Restriction"
+    severity: medium
+    description: "IoT asset lacks egress allowlisting or dedicated IoT VLAN isolation."
+    business_impact: "Compromised smart TV/display/gateway may pivot toward internal corporate systems."
+    remediation: "Place on isolated IoT VLAN with egress restricted solely to required vendor cloud FQDNs."
+    match_config_false: [egress_restricted]
+    compliance: { cis: ["CIS-12.2"], nist_800_53: ["SC-7"] }

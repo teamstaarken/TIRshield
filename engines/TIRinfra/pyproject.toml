@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tirinfra"
+version = "1.0.0"
+description = "Enterprise offline-first infrastructure security assessment & posture platform by Staarken InfoSec"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "LicenseRef-Proprietary-Staarken-InfoSec"
+authors = [{ name = "Staarken InfoSec" }]
+dependencies = [
+    "pydantic>=2.5",
+    "PyYAML>=6.0",
+    "typer>=0.12",
+    "rich>=13.7",
+    "openpyxl>=3.1",
+    "reportlab>=4.0",
+    "Jinja2>=3.1",
+    "httpx>=0.27",
+    "networkx>=3.2",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "cryptography>=42.0",
+    "defusedxml>=0.7",
+    "dnspython>=2.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+tirinfra = "tirinfra.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tirinfra = [
+    "data/*.json",
+    "data/intel_seed/*.json",
+    "data/profiles/*.yaml",
+    "data/baselines/*.yaml",
+    "reporting/templates/*.j2",
+    "api/static/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --tb=short"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B", "UP"]
+ignore = ["B008", "E501"]

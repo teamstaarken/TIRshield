@@ -1,0 +1,18 @@
+profile_id: essl_biometric
+name: eSSL Biometric & Attendance Terminal
+vendor: eSSL Security
+categories: [biometric, access_control]
+passive_only: true
+safety_restrictions:
+  - NEVER unlock doors, modify templates, or alter attendance records
+applicable_protocols: [http, https, telnet, zkteco_tcp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-ESSL-CLEARTEXT
+    title: "eSSL Attendance Server Sync Over Cleartext Channel"
+    severity: high
+    description: "Attendance push/sync protocol configured without transport encryption."
+    business_impact: "Employee attendance data and device commands traverse unencrypted."
+    remediation: "Isolate on dedicated PACS VLAN and tunnel traffic via VPN/TLS proxy where device lacks native TLS."
+    match_config_false: [transport_encrypted]
+    compliance: { iso_27001: ["A.8.24", "A.7.2"], nist_800_53: ["SC-8"] }

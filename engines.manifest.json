@@ -1,7 +1,7 @@
 {
   "platform": "TIRshield",
   "version": "1.0.0",
-  "architecture": "modular-adapter-layer (all 11 engines remain isolated repositories and virtual environments)",
+  "architecture": "modular-adapter-layer (all 12 engines remain isolated repositories and virtual environments)",
   "engines": [
     {
       "engine_id": "siig",
@@ -51,6 +51,18 @@
       "remote_url": null,
       "snapshot_path": "engines/TIRdb",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
+    },
+    {
+      "engine_id": "tirinfra",
+      "folder": "TIRinfra",
+      "category": "Infrastructure (Net/OT/IoT)",
+      "phase": 2,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRinfra/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "snapshot_path": "engines/TIRinfra",
+      "setup_cmd": "Remove-Item -Recurse -Force .venv; python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
     },
     {
       "engine_id": "tirscr",

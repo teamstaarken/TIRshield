@@ -1,0 +1,19 @@
+profile_id: ot_protected
+name: OT / ICS / BMS / Medical Life-Safety Protected Device
+vendor: Protected
+categories: [ot_ics]
+passive_only: true
+safety_restrictions:
+  - STRICT PASSIVE-ONLY MODE ENFORCED
+  - Zero active probes, zero protocol queries, zero firmware/config writes
+applicable_protocols: []
+version: "1.0.0"
+checks:
+  - check_id: PROF-OT-SEGREGATION
+    title: "OT/ICS/BMS Device Detected — Strict Passive-Only Protection Applied"
+    severity: info
+    description: "Asset matched OT/ICS/BMS or medical life-safety signatures. TIRinfra automatically skipped all active probing."
+    business_impact: "Prevents accidental disruption to safety-critical building, industrial, or medical systems."
+    remediation: "Confirm strict Purdue/VLAN isolation from IT networks and evaluate using vendor-approved offline assessments."
+    match_config_false: [ot_segmented]
+    compliance: { nist_800_53: ["SC-7"], iso_27001: ["A.8.22"] }

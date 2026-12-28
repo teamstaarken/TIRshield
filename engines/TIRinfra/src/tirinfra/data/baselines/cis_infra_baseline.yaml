@@ -1,0 +1,44 @@
+baseline_id: cis_infra_baseline
+name: CIS / NIST Enterprise Infrastructure Hardening Baseline
+version: "1.0.0"
+rules:
+  - rule_id: BASE-MGMT-NO-TELNET
+    title: "Baseline Violation: Cleartext Telnet Service Enabled"
+    severity: high
+    description: "Enterprise baseline prohibits Telnet across all managed infrastructure."
+    remediation: "Disable Telnet and enforce SSHv2 restricted to management VLAN."
+    check_type: forbid_port
+    params: { ports: [23] }
+    compliance: { cis: ["CIS-4.5"], nist_csf: ["PR.DS-02"], nist_800_53: ["SC-8"], iso_27001: ["A.8.24"], pci_dss: ["2.2.7"] }
+  - rule_id: BASE-MGMT-NO-FTP-TFTP
+    title: "Baseline Violation: Cleartext FTP/TFTP Service Enabled"
+    severity: medium
+    description: "Unencrypted file transfer protocols violate CIS/NIST transport hardening."
+    remediation: "Disable FTP/TFTP; replace with SFTP/SCP."
+    check_type: forbid_port
+    params: { ports: [21, 69] }
+    compliance: { cis: ["CIS-4.5"], nist_800_53: ["SC-8"], iso_27001: ["A.8.24"] }
+  - rule_id: BASE-TLS-REQUIRED
+    title: "Baseline Violation: Deprecated TLS Version (< 1.2)"
+    severity: high
+    description: "Management interfaces must negotiate TLS 1.2 or TLS 1.3 only."
+    remediation: "Disable SSLv3, TLS 1.0, and TLS 1.1."
+    check_type: forbid_tls_versions
+    params: { versions: ["SSLv2", "SSLv3", "TLSv1", "TLSv1.0", "TLSv1.1"] }
+    compliance: { nist_800_53: ["SC-13"], pci_dss: ["4.2.1"], cert_in: ["CERT-In-TLS"] }
+  - rule_id: BASE-LOGGING-REQ
+    title: "Baseline Violation: Centralized Logging Not Enabled"
+    severity: medium
+    description: "Critical infrastructure devices must forward logs to a central SIEM (180-day retention per CERT-In)."
+    remediation: "Configure encrypted syslog forwarding to SIEM."
+    check_type: require_config_true
+    params: { key: syslog_configured, categories: ["router", "switch", "firewall", "hypervisor", "nas_storage"] }
+    compliance: { cis: ["CIS-8.2"], nist_800_53: ["AU-4"], cert_in: ["CERT-In-Logging-180d"] }
+  - rule_id: BASE-NTP-REQ
+    title: "Baseline Violation: Time Synchronization (NTP) Not Configured"
+    severity: low
+    description: "Devices must synchronize clocks with approved internal NTP sources."
+    remediation: "Enable internal authenticated NTP servers."
+    check_type: require_config_true
+    params: { key: ntp_configured, categories: ["router", "switch", "firewall", "hypervisor", "nvr_dvr", "biometric"] }
+    compliance: { cis: ["CIS-8.4"], nist_800_53: ["AU-8"], cert_in: ["CERT-In-NTP"] }

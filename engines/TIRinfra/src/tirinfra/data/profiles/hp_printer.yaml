@@ -1,0 +1,27 @@
+profile_id: hp_printer
+name: HP Printer & Multifunction Device
+vendor: HP
+categories: [printer]
+passive_only: false
+safety_restrictions:
+  - Never download stored print jobs or scan documents
+  - Never print test pages automatically
+applicable_protocols: [http, https, ipp, jetdirect, lpd, snmp, smb, ldap, smtp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-HP-PRINT-STORAGE
+    title: "HP MFP Document Retention / Job Storage Unprotected"
+    severity: medium
+    description: "Configuration indicates stored print jobs lack encryption or short retention."
+    business_impact: "Sensitive HR/finance printouts may remain recoverable from printer storage."
+    remediation: "Enable encrypted storage, secure erase, PIN-release printing, and auto-purge <= 24h."
+    match_config_false: [storage_encrypted]
+    compliance: { iso_27001: ["A.8.10", "A.8.24"] }
+  - check_id: PROF-HP-RAW-9100
+    title: "HP JetDirect Port 9100 Unrestricted"
+    severity: medium
+    description: "Raw TCP/9100 JetDirect port exposed on HP MFP."
+    business_impact: "Unauthorized job submission and PJL configuration queries."
+    remediation: "Restrict 9100 to the central print server IP and enable IPPS with authentication."
+    match_ports: [9100]
+    compliance: { cis: ["CIS-4.8"] }

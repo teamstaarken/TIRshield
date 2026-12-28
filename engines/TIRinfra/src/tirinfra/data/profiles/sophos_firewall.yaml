@@ -1,0 +1,27 @@
+profile_id: sophos_firewall
+name: Sophos Firewall (SFOS / XG)
+vendor: Sophos
+categories: [firewall, vpn_gateway]
+passive_only: false
+safety_restrictions:
+  - Read-only web/config checks only
+  - No WebAdmin brute force
+applicable_protocols: [https, ssh, snmp, tls]
+version: "1.0.0"
+checks:
+  - check_id: PROF-SOPHOS-ADMIN-PORT
+    title: "Sophos WebAdmin Management Port (4444) Exposed"
+    severity: high
+    description: "Sophos Firewall administrative console port 4444 is reachable."
+    business_impact: "Increases exposure to historic WebAdmin CVEs and unauthorized login attempts."
+    remediation: "Restrict port 4444 to dedicated admin VLAN via Device Access ACLs and keep SFOS patched."
+    match_ports: [4444]
+    compliance: { cis: ["CIS-12.2"], nist_800_53: ["AC-17", "SC-7"] }
+  - check_id: PROF-SOPHOS-MFA
+    title: "Sophos Administrator/VPN MFA Not Enforced"
+    severity: high
+    description: "Config metadata indicates OTP/MFA disabled for administrative or VPN access."
+    business_impact: "Weakens perimeter authentication controls."
+    remediation: "Enable Sophos OTP/MFA for WebAdmin, User Portal, and VPN."
+    match_config_false: [mfa_enabled]
+    compliance: { cis: ["CIS-6.3"], nist_800_53: ["IA-2"] }

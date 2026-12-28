@@ -53,6 +53,7 @@ DEFAULT_ENGINE_FOLDERS: dict[str, tuple[str, str]] = {
     "tir_ios": ("TIRiOS", "TIRiOS (iOS IPA)"),
     "tirwifi": ("TIRwifi", "TIRwifi (Wi-Fi & Bluetooth)"),
     "tirtcp": ("TIRtcp", "TIRtcp (Thick Client)"),
+    "tirinfra": ("TIRinfra", "TIRinfra (Infrastructure Posture)"),
     "tirllm": ("TIRllm", "TIRllm (LLM Security)"),
     "tirdb": ("TIRdb", "TIRdb (Database)"),
     "tircloud": ("TIRcloud", "TIRcloud (Cloud Posture)"),

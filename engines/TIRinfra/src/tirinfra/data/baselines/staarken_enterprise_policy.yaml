@@ -1,0 +1,22 @@
+baseline_id: staarken_enterprise_policy
+name: Staarken InfoSec Peripheral & Segmentation Policy
+version: "1.0.0"
+rules:
+  - rule_id: STK-MGMT-ZONE
+    title: "Policy Violation: Critical Infrastructure Placed in Untrusted/User Zone"
+    severity: critical
+    description: "Routers, switches, firewalls, BMCs, hypervisors, and biometric systems must not sit in guest, user_corp, or iot zones."
+    remediation: "Relocate asset interfaces into dedicated management, biometric, or server VLANs."
+    check_type: forbid_zone_for_categories
+    params:
+      zones: ["guest", "user_corp", "iot"]
+      categories: ["firewall", "router", "switch", "bmc_oob", "hypervisor", "biometric", "access_control"]
+    compliance: { cis: ["CIS-12.2"], nist_800_53: ["SC-7"], iso_27001: ["A.8.22"] }
+  - rule_id: STK-BIO-SEGMENT
+    title: "Policy Violation: CCTV/Biometric Device Missing Dedicated VLAN Tag"
+    severity: high
+    description: "Physical security devices (CCTV/NVR/biometric) require explicit dedicated VLAN segregation."
+    remediation: "Assign dedicated CCTV/Biometric VLAN with firewall allowlisting to NVR/attendance server only."
+    check_type: require_vlan_assigned
+    params: { categories: ["ip_camera", "nvr_dvr", "biometric", "access_control"] }
+    compliance: { iso_27001: ["A.7.2", "A.8.22"], nist_800_53: ["PE-3", "SC-7"] }

@@ -1,0 +1,6 @@
+[
+  { "sig_id": "SIG-HIK", "vendor": "Hikvision", "category": "ip_camera", "header_match": "App-webs" },
+  { "sig_id": "SIG-HP-EWS", "vendor": "HP", "category": "printer", "header_match": "HP HTTP Server" },
+  { "sig_id": "SIG-FORTI", "vendor": "Fortinet", "category": "firewall", "header_match": "xxxxxxxx-xxxxx" },
+  { "sig_id": "SIG-ZK", "vendor": "ZKTeco", "category": "biometric", "port_match": 4370 }
+]

@@ -1,0 +1,18 @@
+profile_id: hypervisor
+name: Virtualization Hypervisor (VMware ESXi / Proxmox / Hyper-V)
+vendor: VMware / Proxmox / Microsoft
+categories: [hypervisor]
+passive_only: false
+safety_restrictions:
+  - Never trigger VM power operations or snapshot deletions
+applicable_protocols: [https, ssh, tls, snmp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-HV-MGMT-SHELL
+    title: "Hypervisor Management Console Exposed to Broad Network"
+    severity: critical
+    description: "Hypervisor API/UI (902/8006/443) exposed outside management jump VLAN."
+    business_impact: "Single compromise can encrypt or destroy all hosted virtual workloads."
+    remediation: "Restrict ESXi/Proxmox management strictly to admin VLAN, enforce MFA/lockdown mode, and patch promptly."
+    match_ports: [902, 8006]
+    compliance: { cis: ["CIS-12.2"], nist_800_53: ["SC-7", "AC-17"] }

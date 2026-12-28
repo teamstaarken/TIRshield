@@ -1,0 +1,28 @@
+profile_id: hikvision_cctv
+name: Hikvision IP Camera & NVR/DVR
+vendor: Hikvision
+categories: [ip_camera, nvr_dvr]
+passive_only: false
+safety_restrictions:
+  - No live video extraction
+  - No recording deletion, stream disruption, or camera reboot
+  - No default-credential brute forcing
+applicable_protocols: [rtsp, onvif, http, https, rtmp, vendor_tcp]
+version: "1.0.0"
+checks:
+  - check_id: PROF-HIK-SDK-8000
+    title: "Hikvision Proprietary Management Port (8000) Exposed"
+    severity: high
+    description: "Hikvision proprietary SDK/management port 8000 is reachable."
+    business_impact: "Direct exposure of embedded camera/NVR services known for high-severity CVEs."
+    remediation: "Isolate cameras on CCTV VLAN accessible only from the NVR; patch to latest vendor firmware."
+    match_ports: [8000]
+    compliance: { cis: ["CIS-12.2"], nist_800_53: ["SC-7"] }
+  - check_id: PROF-HIK-CLOUD-P2P
+    title: "Camera/NVR External Cloud/P2P Management Enabled"
+    severity: medium
+    description: "Surveillance device configuration enables vendor cloud/P2P remote access."
+    business_impact: "Creates unauthorized outbound/remote viewing path bypassing perimeter controls."
+    remediation: "Disable cloud/P2P access and require VPN + MFA for authorized security team viewing."
+    match_config_true: [cloud_p2p_enabled]
+    compliance: { nist_800_53: ["AC-17", "SC-7"] }

@@ -1,0 +1,18 @@
+profile_id: juniper_junos
+name: Juniper Network Infrastructure (Junos)
+vendor: Juniper Networks
+categories: [router, switch, firewall]
+passive_only: false
+safety_restrictions:
+  - Read-only config audit; no commit/routing changes
+applicable_protocols: [ssh, telnet, http, https, snmp, bgp, ospf]
+version: "1.0.0"
+checks:
+  - check_id: PROF-JUNIPER-MGMT-FILTER
+    title: "Junos Loopback Protect-RE Firewall Filter Missing"
+    severity: high
+    description: "No routing-engine protection filter indicated in device configuration."
+    business_impact: "Exposes control plane services (SSH, SNMP, BGP) to spoofed/untrusted traffic."
+    remediation: "Deploy a protect-RE loopback filter allowing only authorized NMS, NTP, and jump hosts."
+    match_config_false: [mgmt_plane_restricted]
+    compliance: { nist_800_53: ["SC-7", "AC-17"] }

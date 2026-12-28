@@ -65,6 +65,7 @@ def test_router_keywords_wifi_cloud_llm_scr_siig_cin() -> None:
     assert "tircloud" in {d.engine_id for d in build_routing_plan("Check AWS IAM arn:aws:s3:::prod-bucket posture").decisions}
     assert "tirllm" in {d.engine_id for d in build_routing_plan("Run defensive RAG guardrail audit on chatbot").decisions}
     assert "tirscr" in {d.engine_id for d in build_routing_plan("Run SAST and SCA secrets scan on repo").decisions}
+    assert "tirinfra" in {d.engine_id for d in build_routing_plan("Audit FortiGate firewall, Hikvision CCTV, and VLAN segmentation").decisions}
     siig_plan = build_routing_plan("Lookup CIN U72900MH2020PTC123456 and GSTIN 27AABCU9603R1ZM")
     assert "siig" in {d.engine_id for d in siig_plan.decisions}
 

@@ -36,11 +36,11 @@ def test_api_lifecycle_upload_route_triage_and_exports(tmp_path: Path) -> None:
         assert "cdn." not in home.text.lower()
 
         health = client.get("/api/health").json()
-        assert health["engine_count"] == 11
+        assert health["engine_count"] == 12
         assert health["audit_chain_valid"] is True
 
         engines = client.get("/api/engines").json()
-        assert engines["total_count"] == 11
+        assert engines["total_count"] == 12
 
         # Create engagement
         eng = client.post(
@@ -260,11 +260,11 @@ def test_catalog_validate_path_workflow_plan_and_pdf_export(tmp_path: Path) -> N
     )
     app = create_app(cfg)
     with TestClient(app) as client:
-        # 1. 11-card catalog endpoint
+        # 1. 12-card catalog endpoint
         cat = client.get("/api/tools/catalog").json()
-        assert cat["total_count"] == 11
+        assert cat["total_count"] == 12
         ids = [t["engine_id"] for t in cat["tools"]]
-        assert set(ids) == {"siig", "tirwifi", "tircloud", "tirdb", "tirscr", "tirweb", "tir", "tir_ios", "tirtcp", "tirllm", "staarken_ai"}
+        assert set(ids) == {"siig", "tirwifi", "tircloud", "tirdb", "tirinfra", "tirscr", "tirweb", "tir", "tir_ios", "tirtcp", "tirllm", "staarken_ai"}
 
         # 2. Validate local path API
         ok_file = client.post("/api/validate-path", json={"path": str(sample_file), "expect": "file"}).json()

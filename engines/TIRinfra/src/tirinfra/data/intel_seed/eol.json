@@ -1,0 +1,50 @@
+[
+  {
+    "vendor": "cisco",
+    "product": "ios 12",
+    "version_prefix": "12.",
+    "status": "end_of_life",
+    "eol_date": "2016-10-31",
+    "advisory": "Cisco IOS 12.x reached End-of-Vulnerability-Support. Plan hardware/OS lifecycle replacement."
+  },
+  {
+    "vendor": "cisco",
+    "product": "ios 15.0",
+    "version_prefix": "15.0",
+    "status": "end_of_life",
+    "eol_date": "2017-12-31",
+    "advisory": "Cisco IOS 15.0 train is unsupported; migrate to supported IOS XE release."
+  },
+  {
+    "vendor": "fortinet",
+    "product": "fortios 6.0",
+    "version_prefix": "6.0",
+    "status": "end_of_life",
+    "eol_date": "2022-09-29",
+    "advisory": "FortiOS 6.0 is End of Support; upgrade to a supported FortiOS branch."
+  },
+  {
+    "vendor": "fortinet",
+    "product": "fortios 6.2",
+    "version_prefix": "6.2",
+    "status": "end_of_life",
+    "eol_date": "2023-09-28",
+    "advisory": "FortiOS 6.2 is End of Support; upgrade to a supported FortiOS branch."
+  },
+  {
+    "vendor": "vmware",
+    "product": "esxi 6.",
+    "version_prefix": "6.",
+    "status": "end_of_life",
+    "eol_date": "2022-10-15",
+    "advisory": "VMware ESXi 6.x reached End of General Support; migrate to supported ESXi 8.x."
+  },
+  {
+    "vendor": "hikvision",
+    "product": "firmware 4.",
+    "version_prefix": "4.",
+    "status": "end_of_support_risk",
+    "eol_date": "2021-12-31",
+    "advisory": "Legacy Hikvision 4.x firmware train may no longer receive security patches."
+  }
+]

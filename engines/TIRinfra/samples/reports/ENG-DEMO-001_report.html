@@ -1,0 +1,1899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TIRinfra Report — ENG-DEMO-001 | Acme Meridian Demo Corp (SYNTHETIC)</title>
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569;
+    --navy: #0f2b46; --accent: #0ea5e9; --border: #e2e8f0;
+    --crit: #dc2626; --high: #ea580c; --med: #d97706; --low: #2563eb; --info: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  header.cover { background: linear-gradient(135deg, #0b1f33 0%, #0f2b46 60%, #164e63 100%); color: #fff; padding: 48px 40px; }
+  header.cover .brand { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #7dd3fc; font-weight: 700; }
+  header.cover h1 { margin: 8px 0 4px; font-size: 32px; }
+  header.cover p { margin: 4px 0; color: #cbd5e1; }
+  main { max-width: 1180px; margin: 24px auto; padding: 0 24px 64px; }
+  section { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 20px; page-break-inside: avoid; }
+  h2 { margin: 0 0 14px; font-size: 20px; color: var(--navy); border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; }
+  h3 { margin: 16px 0 8px; font-size: 16px; color: var(--navy); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi { background: #f1f5f9; border-radius: 8px; padding: 14px; border-left: 4px solid var(--accent); }
+  .kpi.crit { border-color: var(--crit); } .kpi.high { border-color: var(--high); }
+  .kpi.med { border-color: var(--med); } .kpi.low { border-color: var(--low); }
+  .kpi .num { font-size: 26px; font-weight: 700; color: var(--navy); }
+  .kpi .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  th { background: var(--navy); color: #fff; text-align: left; padding: 8px 10px; font-weight: 600; }
+  td { border-bottom: 1px solid var(--border); padding: 7px 10px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #fff; }
+  .sev-critical { background: var(--crit); } .sev-high { background: var(--high); }
+  .sev-medium { background: var(--med); } .sev-low { background: var(--low); } .sev-info { background: var(--info); }
+  .finding-card { border: 1px solid var(--border); border-left: 5px solid var(--navy); border-radius: 8px; padding: 14px 16px; margin: 12px 0; page-break-inside: avoid; }
+  .finding-card.critical { border-left-color: var(--crit); } .finding-card.high { border-left-color: var(--high); }
+  .finding-card.medium { border-left-color: var(--med); } .finding-card.low { border-left-color: var(--low); }
+  .meta-row { font-size: 12px; color: var(--muted); margin: 4px 0 8px; }
+  pre.evidence { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+  .bar-lbl { width: 120px; color: var(--muted); font-weight: 600; }
+  .bar-track { flex: 1; height: 14px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+  @media print { body { background: #fff; } section { border: none; box-shadow: none; } }
+</style>
+</head>
+<body>
+<header class="cover">
+  <div class="brand">Staarken InfoSec • TIRinfra v1.0.0</div>
+  <h1>Infrastructure Security Assessment Report</h1>
+  <p><strong>Client:</strong> Acme Meridian Demo Corp (SYNTHETIC) &nbsp;|&nbsp; <strong>Engagement:</strong> ENG-DEMO-001 — Q4 Enterprise Campus Infrastructure Assessment (Offline Demo)</p>
+  <p><strong>Execution Profile:</strong> passive &nbsp;|&nbsp; <strong>Generated:</strong> 2026-12-27T13:28:49.120808+00:00 &nbsp;|&nbsp; <strong>Classification:</strong> CONFIDENTIAL</p>
+</header>
+
+<main>
+  <!-- 1. Executive Summary -->
+  <section>
+    <h2>1. Executive Summary</h2>
+    <p>TIRinfra conducted an authorized, safe-by-default infrastructure security posture assessment covering <strong>13</strong> assets across <strong>9</strong> VLAN segments. A total of <strong>69</strong> security findings were identified, including <strong>13</strong> critical and <strong>26</strong> high findings, <strong>4</strong> CISA KEV-listed advisory matches, <strong>6</strong> inter-VLAN segmentation violations, and <strong>15</strong> correlated risk/attack paths.</p>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="num">13</div><div class="lbl">Total Assets</div></div>
+      <div class="kpi crit"><div class="num">13</div><div class="lbl">Critical</div></div>
+      <div class="kpi high"><div class="num">26</div><div class="lbl">High</div></div>
+      <div class="kpi med"><div class="num">18</div><div class="lbl">Medium</div></div>
+      <div class="kpi low"><div class="num">11</div><div class="lbl">Low</div></div>
+      <div class="kpi crit"><div class="num">4</div><div class="lbl">CISA KEV</div></div>
+      <div class="kpi high"><div class="num">6</div><div class="lbl">Seg. Violations</div></div>
+      <div class="kpi"><div class="num">1</div><div class="lbl">OT Protected</div></div>
+    </div>
+    <h3>Severity Distribution</h3>
+    
+    
+    <div class="bar-row">
+      <span class="bar-lbl">Critical</span>
+      <div class="bar-track"><div class="bar-fill" style="width: 50.0%; background: #dc2626;"></div></div>
+      <strong>13</strong>
+    </div>
+    
+    <div class="bar-row">
+      <span class="bar-lbl">High</span>
+      <div class="bar-track"><div class="bar-fill" style="width: 100.0%; background: #ea580c;"></div></div>
+      <strong>26</strong>
+    </div>
+    
+    <div class="bar-row">
+      <span class="bar-lbl">Medium</span>
+      <div class="bar-track"><div class="bar-fill" style="width: 69.2%; background: #d97706;"></div></div>
+      <strong>18</strong>
+    </div>
+    
+    <div class="bar-row">
+      <span class="bar-lbl">Low</span>
+      <div class="bar-track"><div class="bar-fill" style="width: 42.3%; background: #2563eb;"></div></div>
+      <strong>11</strong>
+    </div>
+    
+    <div class="bar-row">
+      <span class="bar-lbl">Info</span>
+      <div class="bar-track"><div class="bar-fill" style="width: 3.8%; background: #64748b;"></div></div>
+      <strong>1</strong>
+    </div>
+    
+  </section>
+
+  <!-- 2 & 3. Scope, Authorization & Exclusions -->
+  <section>
+    <h2>2. Assessment Scope &amp; 3. Authorization and Exclusions</h2>
+    <p><strong>Authorization Ref:</strong> ROE-DEMO-2026-001 &nbsp;|&nbsp; <strong>Approved By:</strong> CISO Office (Demo) &nbsp;|&nbsp; <strong>Scope SHA-256:</strong> <code>N/A</code></p>
+    <p><strong>Safety Controls Enforced:</strong> Passive-first default posture; zero automatic exploitation, zero password spraying or brute force, zero door-unlock/biometric template commands, zero live video extraction, zero stored print-document downloads, and strict passive-only protection on OT/ICS/BMS/medical devices.</p>
+    <p><strong>Excluded Assets:</strong> 0 &nbsp;|&nbsp; <strong>OT/Safety-Protected Assets:</strong> 1</p>
+  </section>
+
+  <!-- 4. Methodology -->
+  <section>
+    <h2>4. Assessment Methodology</h2>
+    <p>TIRinfra applies a 10-stage evidence-based workflow: (1) Engagement Initialization, (2) Machine-Enforced RoE Scope Validation, (3) Passive-First Discovery &amp; Import Fusion, (4) Multi-Signal Device Classification &amp; Profile Binding, (5) Safety-Gated Assessment Planning, (6) Protocol/Config/Auth/Firmware/Segmentation Checks, (7) Evidence Chain-of-Custody &amp; 5-Tier Confidence Verification, (8) Contextual Risk Scoring &amp; Attack Path Correlation, (9) Air-Gapped Reporting, and (10) Retesting &amp; Closure Tracking.</p>
+  </section>
+
+  <!-- 5 & 6. Asset Inventory & Device Classification -->
+  <section>
+    <h2>5. Asset Inventory &amp; 6. Device Classification</h2>
+    <table>
+      <thead><tr><th>IP</th><th>Hostname</th><th>Category (Conf.)</th><th>Vendor / Model</th><th>Firmware</th><th>VLAN / Zone</th><th>Crit.</th><th>Risk</th></tr></thead>
+      <tbody>
+      
+      <tr>
+        <td><code>10.20.1.1</code></td>
+        <td>fw-edge-01.demo.local</td>
+        <td>firewall (99%)</td>
+        <td>Fortinet FortiGate 100F</td>
+        <td>7.2.5</td>
+        <td>10 / management</td>
+        <td>critical</td>
+        <td><span class="badge sev-critical">9.92</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.1.10</code></td>
+        <td>idrac-srv-01.demo.local</td>
+        <td>bmc_oob (99%)</td>
+        <td>Dell (iDRAC/Enterprise) iDRAC9</td>
+        <td>6.10.00</td>
+        <td>10 / management</td>
+        <td>critical</td>
+        <td><span class="badge sev-critical">9.81</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.1.2</code></td>
+        <td>core-rtr-01.demo.local</td>
+        <td>router (75%)</td>
+        <td>Cisco Systems ISR 4331 IOS XE</td>
+        <td>17.6.4</td>
+        <td>10 / management</td>
+        <td>critical</td>
+        <td><span class="badge sev-critical">10.0</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.100.42</code></td>
+        <td>corp-laptop-42</td>
+        <td>workstation (100%)</td>
+        <td> </td>
+        <td>—</td>
+        <td>100 / user_corp</td>
+        <td>low</td>
+        <td><span class="badge sev-info">0.0</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.20.15</code></td>
+        <td>prt-fin-01.demo.local</td>
+        <td>printer (99%)</td>
+        <td>HP LaserJet Enterprise M507</td>
+        <td>5.3.0</td>
+        <td>20 / printer</td>
+        <td>medium</td>
+        <td><span class="badge sev-high">7.94</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.30.21</code></td>
+        <td>cam-lobby-01.demo.local</td>
+        <td>ip_camera (99%)</td>
+        <td>Hikvision DS-2CD2143G2-I Camera</td>
+        <td>5.5.120</td>
+        <td>30 / cctv</td>
+        <td>high</td>
+        <td><span class="badge sev-critical">10.0</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.30.5</code></td>
+        <td>nvr-hq-01.demo.local</td>
+        <td>nvr_dvr (99%)</td>
+        <td>Dahua Technology DH-NVR5216</td>
+        <td>2.800.1</td>
+        <td>30 / cctv</td>
+        <td>high</td>
+        <td><span class="badge sev-critical">9.55</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.40.12</code></td>
+        <td>bio-gate-01.demo.local</td>
+        <td>biometric (99%)</td>
+        <td>ZKTeco inBio 460 Biometric</td>
+        <td>2.4.1</td>
+        <td>40 / biometric</td>
+        <td>critical</td>
+        <td><span class="badge sev-critical">10.0</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.50.30</code></td>
+        <td>esxi-01.demo.local</td>
+        <td>hypervisor (99%)</td>
+        <td>VMware ESXi Hypervisor</td>
+        <td>7.0.3</td>
+        <td>50 / server</td>
+        <td>critical</td>
+        <td><span class="badge sev-critical">10.0</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.50.40</code></td>
+        <td>nas-backup-01.demo.local</td>
+        <td>nas_storage (99%)</td>
+        <td>Synology RackStation RS1221+</td>
+        <td>7.1</td>
+        <td>50 / server</td>
+        <td>high</td>
+        <td><span class="badge sev-high">8.39</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.60.11</code></td>
+        <td>tv-boardroom-01.demo.local</td>
+        <td>smart_iot (45%)</td>
+        <td>Raspberry Pi / IoT Smart Display</td>
+        <td>—</td>
+        <td>60 / iot</td>
+        <td>low</td>
+        <td><span class="badge sev-medium">4.49</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.70.50</code> <span class="badge sev-info">OT</span></td>
+        <td>bms-chiller-plc-01.demo.local</td>
+        <td>ot_ics (99%)</td>
+        <td>Siemens (OT/BMS) S7-1200 BMS Controller</td>
+        <td>—</td>
+        <td>70 / ot</td>
+        <td>critical</td>
+        <td><span class="badge sev-info">0.5</span></td>
+      </tr>
+      
+      <tr>
+        <td><code>10.20.80.100</code></td>
+        <td>guest-client-100</td>
+        <td>workstation (100%)</td>
+        <td>Ubiquiti </td>
+        <td>—</td>
+        <td>80 / guest</td>
+        <td>low</td>
+        <td><span class="badge sev-info">0.0</span></td>
+      </tr>
+      
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 7 & 8. Infrastructure Exposure & Protocol Assessment -->
+  <section>
+    <h2>7. Infrastructure Exposure &amp; 8. Protocol Assessment</h2>
+    <p><strong>Exposed Management Ports Observed:</strong> 19 &nbsp;|&nbsp; <strong>Unidentified Devices:</strong> 0</p>
+    <table>
+      <thead><tr><th>Category</th><th>Asset Count</th></tr></thead>
+      <tbody>
+      
+      <tr><td>workstation</td><td>2</td></tr>
+      
+      <tr><td>firewall</td><td>1</td></tr>
+      
+      <tr><td>bmc_oob</td><td>1</td></tr>
+      
+      <tr><td>router</td><td>1</td></tr>
+      
+      <tr><td>printer</td><td>1</td></tr>
+      
+      <tr><td>ip_camera</td><td>1</td></tr>
+      
+      <tr><td>nvr_dvr</td><td>1</td></tr>
+      
+      <tr><td>biometric</td><td>1</td></tr>
+      
+      <tr><td>hypervisor</td><td>1</td></tr>
+      
+      <tr><td>nas_storage</td><td>1</td></tr>
+      
+      <tr><td>smart_iot</td><td>1</td></tr>
+      
+      <tr><td>ot_ics</td><td>1</td></tr>
+      
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 9 & 10. Vulnerability & Configuration Findings -->
+  <section>
+    <h2>9. Vulnerability Findings &amp; 10. Configuration Weaknesses</h2>
+    <p><em>Note: Firmware CVE entries matched solely by version string are labeled <code>version_indication</code> or <code>unverified_match</code> — never <code>confirmed</code> without manual verification.</em></p>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-27B57B39 — Attendance / Employee Database Server Exposure Indicator</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12</code> &nbsp;|&nbsp;
+        Risk: <strong>10.0</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Configuration metadata indicates biometric backend server API or DB lacks strict segmentation.</p>
+      <p><strong>Business Impact:</strong> Exposure of sensitive employee biometric/attendance PII (DPDP Act / GDPR impact).</p>
+      <p><strong>Remediation:</strong> Restrict API/DB solely to biometric VLAN and enforce TLS + RBAC.</p>
+      
+      <pre class="evidence">[EVD-B2D83922 | SHA-256: b2d83922fec88248… | redacted=True] Profile rule PROF-ZK-DB-EXPOSURE triggered: profile=zkteco_biometric v1.0.0 signals=config_facts.employee_db_exposed=True
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-3842A239 — ZKTeco Terminal Missing Communication Key / Encryption</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12</code> &nbsp;|&nbsp;
+        Risk: <strong>10.0</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Configuration review indicates terminal comm-key protection is disabled or unencrypted.</p>
+      <p><strong>Business Impact:</strong> Risk of tampering with attendance records, employee PII, or door access control plane.</p>
+      <p><strong>Remediation:</strong> Isolate terminals on dedicated Biometric/PACS VLAN, set strong comm-key, and upgrade firmware.</p>
+      
+      <pre class="evidence">[EVD-393CE19B | SHA-256: 393ce19b3227db49… | redacted=True] Profile rule PROF-ZK-COMMKEY triggered: profile=zkteco_biometric v1.0.0 signals=config_facts.comm_key_enabled=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-82D059C0 — Cleartext Telnet Management Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12:23/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>10.0</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Telnet transmits administrative credentials and commands in plaintext.</p>
+      <p><strong>Business Impact:</strong> Network observers can capture admin credentials and take over the device.</p>
+      <p><strong>Remediation:</strong> Disable Telnet and enforce SSHv2 restricted to the management VLAN.</p>
+      
+      <pre class="evidence">[EVD-DD7B73A0 | SHA-256: afdbe5802a5cc252… | redacted=True] Open Telnet service detected: port=23/tcp service=telnet banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-AA31EF9E — Hypervisor Management Console Exposed to Broad Network</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.30</code> &nbsp;|&nbsp;
+        Risk: <strong>9.58</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Hypervisor API/UI (902/8006/443) exposed outside management jump VLAN.</p>
+      <p><strong>Business Impact:</strong> Single compromise can encrypt or destroy all hosted virtual workloads.</p>
+      <p><strong>Remediation:</strong> Restrict ESXi/Proxmox management strictly to admin VLAN, enforce MFA/lockdown mode, and patch promptly.</p>
+      
+      <pre class="evidence">[EVD-FA57CC22 | SHA-256: fa57cc22b80e5d15… | redacted=True] Profile rule PROF-HV-MGMT-SHELL triggered: profile=hypervisor v1.0.0 signals=open_ports=[902]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-AB7FB6BA — CVE-2023-3938: Legacy Biometric Terminal Access Control Exposure Advisory</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12</code> &nbsp;|&nbsp;
+        Risk: <strong>8.75</strong> &nbsp;|&nbsp;
+        CVSS: 8.8 &nbsp;|&nbsp; 
+        
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Older biometric terminal firmware series contain documented authentication and injection flaws. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Older biometric terminal firmware series contain documented authentication and injection flaws.</p>
+      <p><strong>Remediation:</strong> Confirm exact build with ZKTeco support, upgrade firmware, and isolate on dedicated PACS VLAN.</p>
+      
+      <pre class="evidence">[EVD-4D51BB53 | SHA-256: 4d51bb532c9ff4d1… | redacted=True] Firmware 2.4.1 &lt; advisory fixed version 3.0.0 (verify backports): cve=CVE-2023-3938 cpe=cpe:2.3:o:zkteco:firmware:*:*:*:*:*:*:*:* detected_fw=2.4.1 fixed_in=3.0.0 kev=False epss=0.42
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-58302BDB — Biometric Terminal Vendor Protocol Exposed (ZKTeco/eSSL TCP 4370)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12:4370/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>8.72</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Proprietary attendance/biometric terminal communication port (4370) is exposed. Legacy implementations often lack transport encryption and strong communication keys. (No biometric, attendance, or door commands were sent.)</p>
+      <p><strong>Business Impact:</strong> Potential tampering with attendance logs, employee PII exposure, or physical access control impact.</p>
+      <p><strong>Remediation:</strong> Isolate biometric terminals on a strict Biometric/PACS VLAN allowing only the central attendance server IP; enable device comm-key/TLS where supported.</p>
+      
+      <pre class="evidence">[EVD-2C9C0636 | SHA-256: 9eb2c8b756f8d9ad… | redacted=True] Biometric TCP/4370 exposure indicator: port=4370/tcp zone=biometric vendor=ZKTeco
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-8FA92340 — Baseline Violation: Cleartext Telnet Service Enabled</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12</code> &nbsp;|&nbsp;
+        Risk: <strong>8.72</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Enterprise baseline prohibits Telnet across all managed infrastructure.</p>
+      <p><strong>Business Impact:</strong> Enterprise baseline prohibits Telnet across all managed infrastructure.</p>
+      <p><strong>Remediation:</strong> Disable Telnet and enforce SSHv2 restricted to management VLAN.</p>
+      
+      <pre class="evidence">[EVD-7BE7E9D0 | SHA-256: 7be7e9d08d6d354f… | redacted=True] Baseline rule BASE-MGMT-NO-TELNET failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-MGMT-NO-TELNET detail=forbidden_ports_open=[23]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-9548C10F — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>8.72</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-AF4B36D5 | SHA-256: 05b6d86dcf901a63… | redacted=True] Cleartext HTTP service observed: port=80 headers={} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-279F26CC — CVE-2021-36260: Hikvision Web Server Command Injection Advisory</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21</code> &nbsp;|&nbsp;
+        Risk: <strong>8.64</strong> &nbsp;|&nbsp;
+        CVSS: 9.8 &nbsp;|&nbsp; 
+        <span class="badge sev-critical">CISA KEV</span> &nbsp;|&nbsp; 
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Widely exploited flaw affecting unpatched legacy Hikvision IP cameras and NVRs. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Known exploited vulnerability (CISA KEV). Widely exploited flaw affecting unpatched legacy Hikvision IP cameras and NVRs.</p>
+      <p><strong>Remediation:</strong> Upgrade device firmware to vendor-fixed release and isolate cameras on CCTV VLAN.</p>
+      
+      <pre class="evidence">[EVD-ED06941B | SHA-256: ed06941b0e4ee9a8… | redacted=True] Firmware 5.5.120 &lt; advisory fixed version 5.5.800 (verify backports): cve=CVE-2021-36260 cpe=cpe:2.3:o:hikvision:firmware:*:*:*:*:*:*:*:* detected_fw=5.5.120 fixed_in=5.5.800 kev=True epss=0.97
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-11F71E47 — FortiGate SSL-VPN Portal Missing MFA Enforcement Indicator</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.1</code> &nbsp;|&nbsp;
+        Risk: <strong>8.07</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Configuration review indicates SSL-VPN access without MFA enforced.</p>
+      <p><strong>Business Impact:</strong> Single-factor remote access dramatically elevates ransomware intrusion risk.</p>
+      <p><strong>Remediation:</strong> Enforce hardware/app MFA on all SSL-VPN and administrator logins.</p>
+      
+      <pre class="evidence">[EVD-41917C63 | SHA-256: 41917c634d631e50… | redacted=True] Profile rule PROF-FORTI-SSLVPN-MFA triggered: profile=fortinet_fortigate v1.0.0 signals=config_facts.mfa_enabled=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-6D6C7B3D — FortiGate Administrative Interface Exposed on Untrusted Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.1</code> &nbsp;|&nbsp;
+        Risk: <strong>8.07</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Firewall management portal indicator is exposed outside approved management VLAN.</p>
+      <p><strong>Business Impact:</strong> Direct target for gateway CVEs, credential stuffing, and perimeter takeover.</p>
+      <p><strong>Remediation:</strong> Disable administrative access on WAN/untrusted interfaces and enforce trusted hosts.</p>
+      
+      <pre class="evidence">[EVD-BCDE3A99 | SHA-256: bcde3a993440d328… | redacted=True] Profile rule PROF-FORTI-WAN-ADMIN triggered: profile=fortinet_fortigate v1.0.0 signals=config_facts.mgmt_exposed_untrusted=True
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-827FAB96 — BMC/iDRAC/iLO Interface Not Isolated to OOB Management VLAN</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.10</code> &nbsp;|&nbsp;
+        Risk: <strong>8.07</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Bare-metal management interface reachable outside a dedicated air-gapped OOB VLAN.</p>
+      <p><strong>Business Impact:</strong> Compromise grants total physical server takeover, BIOS tampering, and data destruction.</p>
+      <p><strong>Remediation:</strong> Move all BMCs to dedicated non-routed OOB VLAN with bastion/MFA access and disable IPMI v1.5.</p>
+      
+      <pre class="evidence">[EVD-560C372B | SHA-256: 560c372b1bfc56d3… | redacted=True] Profile rule PROF-BMC-OOB-VLAN triggered: profile=bmc_oob v1.0.0 signals=config_facts.oob_isolated=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-ACC9C573 — Out-of-Band Management (IPMI/BMC) Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.10:623/udp</code> &nbsp;|&nbsp;
+        Risk: <strong>8.07</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> IPMI/BMC interface gives bare-metal power, console, and firmware control over host servers.</p>
+      <p><strong>Business Impact:</strong> Compromise grants total takeover of the underlying hypervisor or physical server.</p>
+      <p><strong>Remediation:</strong> Isolate all BMC/iDRAC/iLO ports on a dedicated air-gapped OOB VLAN, disable IPMI v1.5/cipher 0, and enforce Redfish HTTPS.</p>
+      
+      <pre class="evidence">[EVD-7F486DFE | SHA-256: 25b1eda691fe9cf0… | redacted=True] IPMI/BMC exposure: port=623/udp zone=management
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-CEE3135E — Cleartext Telnet Management Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2:23/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>8.07</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Telnet transmits administrative credentials and commands in plaintext.</p>
+      <p><strong>Business Impact:</strong> Network observers can capture admin credentials and take over the device.</p>
+      <p><strong>Remediation:</strong> Disable Telnet and enforce SSHv2 restricted to the management VLAN.</p>
+      
+      <pre class="evidence">[EVD-A32D84CD | SHA-256: a8fccec5c3b402c1… | redacted=True] Open Telnet service detected: port=23/tcp service=telnet banner=Cisco IOS Telnet
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-EFA4EEE7 — CVE-2021-33044: Dahua Authentication Bypass Advisory</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.5</code> &nbsp;|&nbsp;
+        Risk: <strong>8.0</strong> &nbsp;|&nbsp;
+        CVSS: 9.8 &nbsp;|&nbsp; 
+        
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Historic critical authentication weakness on older Dahua camera/NVR firmware. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Historic critical authentication weakness on older Dahua camera/NVR firmware.</p>
+      <p><strong>Remediation:</strong> Upgrade firmware and strictly segment surveillance devices away from corporate/guest VLANs.</p>
+      
+      <pre class="evidence">[EVD-FAC44BBF | SHA-256: fac44bbf599340c5… | redacted=True] Firmware 2.800.1 &lt; advisory fixed version 2.820.0 (verify backports): cve=CVE-2021-33044 cpe=cpe:2.3:o:dahuasecurity:firmware:*:*:*:*:*:*:*:* detected_fw=2.800.1 fixed_in=2.820.0 kev=False epss=0.95
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-75D3C017 — Unencrypted RTSP Video Stream Service Exposed (Unauthenticated)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21:554/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>7.58</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> RTSP typically carries surveillance video and Basic/Digest auth without TLS encryption. (No live video was extracted.)</p>
+      <p><strong>Business Impact:</strong> Surveillance privacy exposure and potential unauthorized monitoring if reachable from non-CCTV VLANs.</p>
+      <p><strong>Remediation:</strong> Isolate cameras/NVRs on a dedicated CCTV VLAN, enforce strong per-device credentials, and enable RTSPS where supported.</p>
+      
+      <pre class="evidence">[EVD-039B0EB9 | SHA-256: 88c2554655181f90… | redacted=True] RTSP metadata indicator (no video extracted): port=554 auth_required=False tls=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-9D2AF816 — Hikvision Proprietary Management Port (8000) Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21</code> &nbsp;|&nbsp;
+        Risk: <strong>7.58</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Hikvision proprietary SDK/management port 8000 is reachable.</p>
+      <p><strong>Business Impact:</strong> Direct exposure of embedded camera/NVR services known for high-severity CVEs.</p>
+      <p><strong>Remediation:</strong> Isolate cameras on CCTV VLAN accessible only from the NVR; patch to latest vendor firmware.</p>
+      
+      <pre class="evidence">[EVD-862B95BD | SHA-256: 862b95bd62ef6078… | redacted=True] Profile rule PROF-HIK-SDK-8000 triggered: profile=hikvision_cctv v1.0.0 signals=open_ports=[8000]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-F2C6CC0F — CVE-2024-37085: VMware ESXi AD Authentication Bypass Advisory</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.30</code> &nbsp;|&nbsp;
+        Risk: <strong>7.57</strong> &nbsp;|&nbsp;
+        CVSS: 7.5 &nbsp;|&nbsp; 
+        <span class="badge sev-critical">CISA KEV</span> &nbsp;|&nbsp; 
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Known exploited advisory impacting domain-joined ESXi hosts below patched builds. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Known exploited vulnerability (CISA KEV). Known exploited advisory impacting domain-joined ESXi hosts below patched builds.</p>
+      <p><strong>Remediation:</strong> Upgrade ESXi to patched release and enforce lockdown mode plus isolated management VLAN.</p>
+      
+      <pre class="evidence">[EVD-734075C6 | SHA-256: 734075c6c2836009… | redacted=True] Firmware 7.0.3 &lt; advisory fixed version 8.0.3 (verify backports): cve=CVE-2024-37085 cpe=cpe:2.3:o:vmware:esxi:*:*:*:*:*:*:*:* detected_fw=7.0.3 fixed_in=8.0.3 kev=True epss=0.89
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-037EA2EC — Default / Uninitialized Configuration Indicator Detected</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>7.52</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>potential</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Passive metadata suggests the device retains factory-default settings or setup state. (No default passwords were attempted.)</p>
+      <p><strong>Business Impact:</strong> Uninitialized or factory-default devices commonly permit trivial administrative takeover.</p>
+      <p><strong>Remediation:</strong> Complete device hardening, rotate factory credentials, and enforce unique strong secrets.</p>
+      
+      <pre class="evidence">[EVD-8C767227 | SHA-256: 8c767227679f75b8… | redacted=True] Factory configuration indicator (zero login attempts): Factory welcome banner indicator
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-0A3BCDB4 — CVE-2024-21762: Fortinet FortiOS SSL-VPN Out-of-Bounds Write Advisory</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.1</code> &nbsp;|&nbsp;
+        Risk: <strong>7.36</strong> &nbsp;|&nbsp;
+        CVSS: 9.8 &nbsp;|&nbsp; 
+        <span class="badge sev-critical">CISA KEV</span> &nbsp;|&nbsp; 
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Critical advisory affecting unpatched FortiOS SSL-VPN appliances. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Known exploited vulnerability (CISA KEV). Critical advisory affecting unpatched FortiOS SSL-VPN appliances.</p>
+      <p><strong>Remediation:</strong> Upgrade FortiOS to fixed release and restrict management/VPN interfaces with MFA.</p>
+      
+      <pre class="evidence">[EVD-93DB50F1 | SHA-256: 93db50f19a29408f… | redacted=True] Firmware 7.2.5 &lt; advisory fixed version 7.4.3 (verify backports): cve=CVE-2024-21762 cpe=cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:* detected_fw=7.2.5 fixed_in=7.4.3 kev=True epss=0.95
+</pre>
+      
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>FND-D6A492A1 — CVE-2023-20198: Cisco IOS XE Web UI Privilege Escalation Advisory</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2</code> &nbsp;|&nbsp;
+        Risk: <strong>7.36</strong> &nbsp;|&nbsp;
+        CVSS: 10.0 &nbsp;|&nbsp; 
+        <span class="badge sev-critical">CISA KEV</span> &nbsp;|&nbsp; 
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Publicly documented critical vulnerability affecting exposed IOS XE HTTP/HTTPS web UI; vendor recommends disabling web UI or upgrading. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Known exploited vulnerability (CISA KEV). Publicly documented critical vulnerability affecting exposed IOS XE HTTP/HTTPS web UI; vendor recommends disabling web UI or upgrading.</p>
+      <p><strong>Remediation:</strong> Upgrade to patched IOS XE release and disable `ip http server`/`ip http secure-server` on untrusted networks.</p>
+      
+      <pre class="evidence">[EVD-3E9FFA67 | SHA-256: 3e9ffa6715c8b31b… | redacted=True] Firmware 17.6.4 &lt; advisory fixed version 17.9.4a (verify backports): cve=CVE-2023-20198 cpe=cpe:2.3:o:cisco:ios_xe:*:*:*:*:*:*:*:* detected_fw=17.6.4 fixed_in=17.9.4a kev=True epss=0.97
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-04869792 — Dahua Proprietary DVR/Camera Port (37777) Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.5</code> &nbsp;|&nbsp;
+        Risk: <strong>7.02</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Dahua proprietary management/stream port 37777 is exposed.</p>
+      <p><strong>Business Impact:</strong> Elevates surveillance takeover risk where reachable outside CCTV VLAN.</p>
+      <p><strong>Remediation:</strong> Restrict port 37777 exclusively to the NVR VLAN and apply latest Dahua security firmware.</p>
+      
+      <pre class="evidence">[EVD-44D4F66E | SHA-256: 44d4f66ec2c9a022… | redacted=True] Profile rule PROF-DAHUA-37777 triggered: profile=dahua_cctv v1.0.0 signals=open_ports=[37777]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-657F142D — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.5:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>7.02</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-0CD08614 | SHA-256: 93e505bf8ce6a43e… | redacted=True] Cleartext HTTP service observed: port=80 headers={&#39;server&#39;: &#39;Dahua&#39;} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-9309639A — Insecure SMB Configuration (SMBv1 or Signing Disabled)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.40:445/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>7.02</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> SMBv1 is deprecated and vulnerable to wormable exploits; disabled SMB signing enables relay attacks.</p>
+      <p><strong>Business Impact:</strong> Lateral movement, credential relay, or ransomware propagation across segments.</p>
+      <p><strong>Remediation:</strong> Disable SMBv1, enforce SMBv3 with mandatory signing and encryption where supported.</p>
+      
+      <pre class="evidence">[EVD-ABB9E723 | SHA-256: fd98030d7a53921c… | redacted=True] SMB metadata indicators: smbv1=True signing_required=None
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-BF166CE5 — Backup/NAS Storage Lacks Immutable Snapshot / MFA Indicator</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.40</code> &nbsp;|&nbsp;
+        Risk: <strong>7.02</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Storage/backup configuration lacks immutability or MFA admin controls.</p>
+      <p><strong>Business Impact:</strong> Ransomware actors targeting backups severely extend recovery time.</p>
+      <p><strong>Remediation:</strong> Enable WORM/immutable snapshots, admin MFA, and isolate backup plane from user VLANs.</p>
+      
+      <pre class="evidence">[EVD-CC822839 | SHA-256: cc82283934cc62e6… | redacted=True] Profile rule PROF-NAS-IMMUTABLE triggered: profile=nas_storage v1.0.0 signals=config_facts.mfa_enabled=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-335023BD — Unauthenticated Access Indicator on RTSP</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21:554/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>6.54</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>potential</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Service metadata indicates access may not enforce authentication.</p>
+      <p><strong>Business Impact:</strong> May permit unauthorized viewing or administrative changes without credentials.</p>
+      <p><strong>Remediation:</strong> Enable mandatory strong authentication and restrict network reachability.</p>
+      
+      <pre class="evidence">[EVD-EE806C60 | SHA-256: ee806c60829ce281… | redacted=True] Unauthenticated service metadata: port=554 service=rtsp auth_required=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-8D5A6457 — HTTP Basic Authentication Over Cleartext Transport</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>6.5</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Web interface advertises HTTP Basic authentication over unencrypted HTTP.</p>
+      <p><strong>Business Impact:</strong> Base64-encoded administrative credentials are exposed in plaintext on the wire.</p>
+      <p><strong>Remediation:</strong> Require HTTPS before authentication and prefer modern session/MFA-backed admin portals.</p>
+      
+      <pre class="evidence">[EVD-45055F65 | SHA-256: 137cd8c5f9442620… | redacted=True] WWW-Authenticate Basic without TLS: www-authenticate=Basic realm=HP port=80
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-320E4110 — Legacy SNMPv1/v2c Protocol Enabled</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2:161/udp</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> SNMPv1/v2c uses plaintext community strings without strong authentication or encryption.</p>
+      <p><strong>Business Impact:</strong> Exposes full device inventory, routing/VLAN tables, and potentially write access if RW communities exist.</p>
+      <p><strong>Remediation:</strong> Migrate to SNMPv3 (authPriv with SHA-256 + AES-128+) and restrict polling to the NMS IP via ACL.</p>
+      
+      <pre class="evidence">[EVD-9AF8E8B0 | SHA-256: e27bb2b4df5ca71a… | redacted=True] SNMP legacy version indicator: port=161/udp snmp_version=2c
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-40B8E3A0 — Cisco Device Exposes Legacy Telnet/HTTP Management Port</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Unencrypted Telnet or HTTP management port observed on Cisco infrastructure.</p>
+      <p><strong>Business Impact:</strong> Cleartext exposure of privileged network admin sessions.</p>
+      <p><strong>Remediation:</strong> Disable Telnet and HTTP; enforce SSHv2 and ACL-restricted HTTPS.</p>
+      
+      <pre class="evidence">[EVD-47C9D056 | SHA-256: 47c9d056f65ae6c8… | redacted=True] Profile rule PROF-CISCO-LEGACY-PROTO triggered: profile=cisco_ios v1.0.0 signals=open_ports=[23]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-41A922AD — Deprecated TLS Protocol Version Negotiated (TLSv1.1)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.10:443/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Service negotiated deprecated protocol TLSv1.1, vulnerable to downgrade and cryptographic attacks.</p>
+      <p><strong>Business Impact:</strong> Compromises confidentiality and integrity of administrative/data sessions.</p>
+      <p><strong>Remediation:</strong> Disable SSLv2/SSLv3/TLS 1.0/TLS 1.1 and require TLS 1.2 or TLS 1.3 only.</p>
+      
+      <pre class="evidence">[EVD-D47A31B1 | SHA-256: 86596dc923a5b56b… | redacted=True] TLS handshake metadata: port=443 tls_version=TLSv1.1 cipher=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-4BCD3982 — Cisco Management Plane Missing ACL / Segmentation Restriction</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Router/switch configuration lacks management-plane source IP restrictions.</p>
+      <p><strong>Business Impact:</strong> Unauthorized lateral reachability to core routing or switching control plane.</p>
+      <p><strong>Remediation:</strong> Apply VTY access-class, control-plane policing (CoPP), and restrict SNMP/HTTPS to management VLAN.</p>
+      
+      <pre class="evidence">[EVD-7C2A77E3 | SHA-256: 7c2a77e34cba046b… | redacted=True] Profile rule PROF-CISCO-MGMT-PLANE triggered: profile=cisco_ios v1.0.0 signals=config_facts.mgmt_plane_restricted=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-7BBBEA63 — Baseline Violation: Deprecated TLS Version (&lt; 1.2)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.1</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Management interfaces must negotiate TLS 1.2 or TLS 1.3 only.</p>
+      <p><strong>Business Impact:</strong> Management interfaces must negotiate TLS 1.2 or TLS 1.3 only.</p>
+      <p><strong>Remediation:</strong> Disable SSLv3, TLS 1.0, and TLS 1.1.</p>
+      
+      <pre class="evidence">[EVD-180C942D | SHA-256: 180c942de460f826… | redacted=True] Baseline rule BASE-TLS-REQUIRED failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-TLS-REQUIRED detail=port=10443 tls_version=TLSv1.1
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-890EAE92 — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-B284562B | SHA-256: 75e22957800131d5… | redacted=True] Cleartext HTTP service observed: port=80 headers={&#39;server&#39;: &#39;cisco-IOS&#39;} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-92149CD6 — Deprecated TLS Protocol Version Negotiated (TLSv1.1)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.1:10443/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Service negotiated deprecated protocol TLSv1.1, vulnerable to downgrade and cryptographic attacks.</p>
+      <p><strong>Business Impact:</strong> Compromises confidentiality and integrity of administrative/data sessions.</p>
+      <p><strong>Remediation:</strong> Disable SSLv2/SSLv3/TLS 1.0/TLS 1.1 and require TLS 1.2 or TLS 1.3 only.</p>
+      
+      <pre class="evidence">[EVD-749B0B64 | SHA-256: 4afdedb91ea5f539… | redacted=True] TLS handshake metadata: port=10443 tls_version=TLSv1.1 cipher=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-AC1A0129 — Baseline Violation: Cleartext Telnet Service Enabled</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Enterprise baseline prohibits Telnet across all managed infrastructure.</p>
+      <p><strong>Business Impact:</strong> Enterprise baseline prohibits Telnet across all managed infrastructure.</p>
+      <p><strong>Remediation:</strong> Disable Telnet and enforce SSHv2 restricted to management VLAN.</p>
+      
+      <pre class="evidence">[EVD-7BE7E9D0 | SHA-256: 7be7e9d08d6d354f… | redacted=True] Baseline rule BASE-MGMT-NO-TELNET failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-MGMT-NO-TELNET detail=forbidden_ports_open=[23]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-BEF8AC45 — Baseline Violation: Deprecated TLS Version (&lt; 1.2)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.10</code> &nbsp;|&nbsp;
+        Risk: <strong>6.46</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Management interfaces must negotiate TLS 1.2 or TLS 1.3 only.</p>
+      <p><strong>Business Impact:</strong> Management interfaces must negotiate TLS 1.2 or TLS 1.3 only.</p>
+      <p><strong>Remediation:</strong> Disable SSLv3, TLS 1.0, and TLS 1.1.</p>
+      
+      <pre class="evidence">[EVD-F851B00E | SHA-256: f851b00e3cf83a89… | redacted=True] Baseline rule BASE-TLS-REQUIRED failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-TLS-REQUIRED detail=port=443 tls_version=TLSv1.1
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-2627545E — Storage Protocol Exposed (NFS)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.40:2049/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>6.06</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>potential</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Network storage protocol is reachable; confirm export ACLs, CHAP/Kerberos auth, and dedicated storage VLAN isolation.</p>
+      <p><strong>Business Impact:</strong> Unauthorized access to backups, VM datastores, or sensitive enterprise repositories.</p>
+      <p><strong>Remediation:</strong> Isolate NFS/iSCSI on a non-routable storage VLAN with strict host ACLs and authentication.</p>
+      
+      <pre class="evidence">[EVD-40989FF9 | SHA-256: 435b60a5a19ec790… | redacted=True] Storage port exposed: port=2049 zone=server
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-85F30A16 — CVE-2023-2946: HP Enterprise Printer FutureSmart Firmware Security Advisory</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15</code> &nbsp;|&nbsp;
+        Risk: <strong>6.0</strong> &nbsp;|&nbsp;
+        CVSS: 8.1 &nbsp;|&nbsp; 
+        
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Outdated HP FutureSmart firmware versions lack documented security fixes for management services. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Outdated HP FutureSmart firmware versions lack documented security fixes for management services.</p>
+      <p><strong>Remediation:</strong> Update printer firmware to current HP FutureSmart release and restrict EWS access.</p>
+      
+      <pre class="evidence">[EVD-24B4AFE7 | SHA-256: 24b4afe728163733… | redacted=True] Firmware 5.3.0 &lt; advisory fixed version 5.6.0 (verify backports): cve=CVE-2023-2946 cpe=cpe:2.3:o:hp:futuresmart:*:*:*:*:*:*:*:* detected_fw=5.3.0 fixed_in=5.6.0 kev=False epss=0.15
+</pre>
+      
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>FND-B211559E — CVE-2024-27198: Outdated Dell iDRAC Firmware Exposure Indicator</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.10</code> &nbsp;|&nbsp;
+        Risk: <strong>5.52</strong> &nbsp;|&nbsp;
+        CVSS: 7.5 &nbsp;|&nbsp; 
+        
+        Confidence: <code>version_indication</code> &nbsp;|&nbsp;
+        Validation: <code>version_match</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Legacy iDRAC firmware builds miss cumulative OOB security patches. NOTE: Version-based match is NOT automatically confirmed; verify vendor build, backported patches, and feature exposure manually.</p>
+      <p><strong>Business Impact:</strong> Legacy iDRAC firmware builds miss cumulative OOB security patches.</p>
+      <p><strong>Remediation:</strong> Verify exact iDRAC build against Dell Security Advisories (DSA) and isolate on OOB VLAN.</p>
+      
+      <pre class="evidence">[EVD-2418C857 | SHA-256: 2418c8579b308e34… | redacted=True] Firmware 6.10.00 &lt; advisory fixed version 7.10.30 (verify backports): cve=CVE-2024-27198 cpe=cpe:2.3:o:dell:idrac9_firmware:*:*:*:*:*:*:*:* detected_fw=6.10.00 fixed_in=7.10.30 kev=False epss=0.18
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-4F2F8EB1 — Baseline Violation: Centralized Logging Not Enabled</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.30</code> &nbsp;|&nbsp;
+        Risk: <strong>5.32</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Critical infrastructure devices must forward logs to a central SIEM (180-day retention per CERT-In).</p>
+      <p><strong>Business Impact:</strong> Critical infrastructure devices must forward logs to a central SIEM (180-day retention per CERT-In).</p>
+      <p><strong>Remediation:</strong> Configure encrypted syslog forwarding to SIEM.</p>
+      
+      <pre class="evidence">[EVD-6FFEC6A8 | SHA-256: 6ffec6a8c76c1b5a… | redacted=True] Baseline rule BASE-LOGGING-REQ failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-LOGGING-REQ detail=config_facts.syslog_configured=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-164A6D49 — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>5.26</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-254302F7 | SHA-256: cc8f9bc28e28f528… | redacted=True] Cleartext HTTP service observed: port=80 headers={&#39;server&#39;: &#39;App-webs&#39;} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-7CDC9968 — Camera/NVR External Cloud/P2P Management Enabled</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21</code> &nbsp;|&nbsp;
+        Risk: <strong>5.26</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Surveillance device configuration enables vendor cloud/P2P remote access.</p>
+      <p><strong>Business Impact:</strong> Creates unauthorized outbound/remote viewing path bypassing perimeter controls.</p>
+      <p><strong>Remediation:</strong> Disable cloud/P2P access and require VPN + MFA for authorized security team viewing.</p>
+      
+      <pre class="evidence">[EVD-22774418 | SHA-256: 227744187f9bc143… | redacted=True] Profile rule PROF-HIK-CLOUD-P2P triggered: profile=hikvision_cctv v1.0.0 signals=config_facts.cloud_p2p_enabled=True
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-9A8A64DF — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21:8000/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>5.26</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-1098CD88 | SHA-256: 868681288c284b8b… | redacted=True] Cleartext HTTP service observed: port=8000 headers={} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-75403030 — Baseline Violation: Centralized Logging Not Enabled</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.40</code> &nbsp;|&nbsp;
+        Risk: <strong>4.87</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Critical infrastructure devices must forward logs to a central SIEM (180-day retention per CERT-In).</p>
+      <p><strong>Business Impact:</strong> Critical infrastructure devices must forward logs to a central SIEM (180-day retention per CERT-In).</p>
+      <p><strong>Remediation:</strong> Configure encrypted syslog forwarding to SIEM.</p>
+      
+      <pre class="evidence">[EVD-6FFEC6A8 | SHA-256: 6ffec6a8c76c1b5a… | redacted=True] Baseline rule BASE-LOGGING-REQ failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-LOGGING-REQ detail=config_facts.syslog_configured=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-B0612AC6 — Unencrypted RTSP Video Stream Service Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.5:554/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.87</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> RTSP typically carries surveillance video and Basic/Digest auth without TLS encryption. (No live video was extracted.)</p>
+      <p><strong>Business Impact:</strong> Surveillance privacy exposure and potential unauthorized monitoring if reachable from non-CCTV VLANs.</p>
+      <p><strong>Remediation:</strong> Isolate cameras/NVRs on a dedicated CCTV VLAN, enforce strong per-device credentials, and enable RTSPS where supported.</p>
+      
+      <pre class="evidence">[EVD-0BF6102A | SHA-256: dba3b8688192de45… | redacted=True] RTSP metadata indicator (no video extracted): port=554 auth_required=None tls=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-E1C5749F — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.40:5000/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.87</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-35C7E0A2 | SHA-256: 6476aa3766d47a5c… | redacted=True] Cleartext HTTP service observed: port=5000 headers={} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-85001D6E — Surveillance Discovery/Proprietary Service Exposed (hikvision-sdk)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21:8000/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.54</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>potential</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> ONVIF WS-Discovery or proprietary camera/NVR management protocol is reachable. Verify authentication and VLAN isolation.</p>
+      <p><strong>Business Impact:</strong> Facilitates automated surveillance enumeration and exposes vendor firmware services.</p>
+      <p><strong>Remediation:</strong> Restrict camera/NVR management ports exclusively to the NVR server and security console VLAN.</p>
+      
+      <pre class="evidence">[EVD-2A02D61E | SHA-256: ca53c0480fa05e31… | redacted=True] Surveillance protocol metadata: port=8000/tcp service=hikvision-sdk
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-3182382E — Insecure SMB Configuration (SMBv1 or Signing Disabled)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15:445/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> SMBv1 is deprecated and vulnerable to wormable exploits; disabled SMB signing enables relay attacks.</p>
+      <p><strong>Business Impact:</strong> Lateral movement, credential relay, or ransomware propagation across segments.</p>
+      <p><strong>Remediation:</strong> Disable SMBv1, enforce SMBv3 with mandatory signing and encryption where supported.</p>
+      
+      <pre class="evidence">[EVD-90CCDEF9 | SHA-256: fdb2a05d3d055a09… | redacted=True] SMB metadata indicators: smbv1=False signing_required=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-62FBFADF — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-A18B49D9 | SHA-256: 95e6f6e0d1fabb11… | redacted=True] Cleartext HTTP service observed: port=80 headers={&#39;server&#39;: &#39;HP HTTP Server&#39;, &#39;www-authenticate&#39;: &#39;Basic realm=HP&#39;} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-66A063A8 — HP JetDirect Port 9100 Unrestricted</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15</code> &nbsp;|&nbsp;
+        Risk: <strong>4.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Raw TCP/9100 JetDirect port exposed on HP MFP.</p>
+      <p><strong>Business Impact:</strong> Unauthorized job submission and PJL configuration queries.</p>
+      <p><strong>Remediation:</strong> Restrict 9100 to the central print server IP and enable IPPS with authentication.</p>
+      
+      <pre class="evidence">[EVD-7479F637 | SHA-256: 7479f637f2159e10… | redacted=True] Profile rule PROF-HP-RAW-9100 triggered: profile=hp_printer v1.0.0 signals=open_ports=[9100]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-9CC26167 — Unauthenticated Raw JetDirect Printing Port (9100) Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15:9100/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> JetDirect (TCP/9100) accepts raw print jobs without authentication or encryption.</p>
+      <p><strong>Business Impact:</strong> Permits unauthorized print jobs, queue disruption, or access to PJL configuration commands.</p>
+      <p><strong>Remediation:</strong> Disable port 9100 if unused, or restrict access strictly to the central print server VLAN.</p>
+      
+      <pre class="evidence">[EVD-31962D93 | SHA-256: 57c541f25af710d1… | redacted=True] Raw JetDirect port exposed: port=9100/tcp device=HP LaserJet Enterprise M507
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-B3125A15 — Unencrypted IPP Printing Service Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15:631/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> IPP is exposed without TLS (IPPS). Document metadata and payloads traverse unencrypted.</p>
+      <p><strong>Business Impact:</strong> Potential eavesdropping of sensitive printed documents on shared segments.</p>
+      <p><strong>Remediation:</strong> Enforce IPPS (TLS 1.2+) with print-server authentication; disable direct client printing.</p>
+      
+      <pre class="evidence">[EVD-6A17D8FE | SHA-256: 36cfc9e2f6db5663… | redacted=True] Plaintext IPP service: port=631/tcp tls_enabled=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-E2CBA34A — HP MFP Document Retention / Job Storage Unprotected</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15</code> &nbsp;|&nbsp;
+        Risk: <strong>4.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Configuration indicates stored print jobs lack encryption or short retention.</p>
+      <p><strong>Business Impact:</strong> Sensitive HR/finance printouts may remain recoverable from printer storage.</p>
+      <p><strong>Remediation:</strong> Enable encrypted storage, secure erase, PIN-release printing, and auto-purge &lt;= 24h.</p>
+      
+      <pre class="evidence">[EVD-08F355B4 | SHA-256: 08f355b41fdd50bb… | redacted=True] Profile rule PROF-HP-PRINT-STORAGE triggered: profile=hp_printer v1.0.0 signals=config_facts.storage_encrypted=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-CDBD130F — Baseline Violation: Centralized Logging Not Enabled</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2</code> &nbsp;|&nbsp;
+        Risk: <strong>4.48</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Critical infrastructure devices must forward logs to a central SIEM (180-day retention per CERT-In).</p>
+      <p><strong>Business Impact:</strong> Critical infrastructure devices must forward logs to a central SIEM (180-day retention per CERT-In).</p>
+      <p><strong>Remediation:</strong> Configure encrypted syslog forwarding to SIEM.</p>
+      
+      <pre class="evidence">[EVD-6FFEC6A8 | SHA-256: 6ffec6a8c76c1b5a… | redacted=True] Baseline rule BASE-LOGGING-REQ failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-LOGGING-REQ detail=config_facts.syslog_configured=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-2C64D79A — Unencrypted HTTP Administrative/Web Interface Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.60.11:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.24</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Device exposes an HTTP interface without transport encryption (TLS).</p>
+      <p><strong>Business Impact:</strong> Session cookies, admin credentials, or device settings can be intercepted or altered in transit.</p>
+      <p><strong>Remediation:</strong> Disable plaintext HTTP management and enforce HTTPS (TLS 1.2+) restricted to approved VLANs.</p>
+      
+      <pre class="evidence">[EVD-576CC5E4 | SHA-256: 05b6d86dcf901a63… | redacted=True] Cleartext HTTP service observed: port=80 headers={} banner=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-C077E5D4 — Smart Office IoT / Display Device Missing Cloud/Egress Restriction</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.60.11</code> &nbsp;|&nbsp;
+        Risk: <strong>4.24</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> IoT asset lacks egress allowlisting or dedicated IoT VLAN isolation.</p>
+      <p><strong>Business Impact:</strong> Compromised smart TV/display/gateway may pivot toward internal corporate systems.</p>
+      <p><strong>Remediation:</strong> Place on isolated IoT VLAN with egress restricted solely to required vendor cloud FQDNs.</p>
+      
+      <pre class="evidence">[EVD-877D4E49 | SHA-256: 877d4e493ed5160d… | redacted=True] Profile rule PROF-IOT-UNSEG triggered: profile=smart_office_iot v1.0.0 signals=config_facts.egress_restricted=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card medium">
+      <div><span class="badge sev-medium">medium</span> <strong>FND-681F544C — Surveillance Discovery/Proprietary Service Exposed (dahua-dvr)</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.5:37777/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>4.21</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>potential</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> ONVIF WS-Discovery or proprietary camera/NVR management protocol is reachable. Verify authentication and VLAN isolation.</p>
+      <p><strong>Business Impact:</strong> Facilitates automated surveillance enumeration and exposes vendor firmware services.</p>
+      <p><strong>Remediation:</strong> Restrict camera/NVR management ports exclusively to the NVR server and security console VLAN.</p>
+      
+      <pre class="evidence">[EVD-33391DC9 | SHA-256: 6b2f41479dd97e2d… | redacted=True] Surveillance protocol metadata: port=37777/tcp service=dahua-dvr
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-E0428C46 — Baseline Violation: Time Synchronization (NTP) Not Configured</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.40.12</code> &nbsp;|&nbsp;
+        Risk: <strong>3.39</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Devices must synchronize clocks with approved internal NTP sources.</p>
+      <p><strong>Business Impact:</strong> Devices must synchronize clocks with approved internal NTP sources.</p>
+      <p><strong>Remediation:</strong> Enable internal authenticated NTP servers.</p>
+      
+      <pre class="evidence">[EVD-C9F568AA | SHA-256: c9f568aa2be94ac2… | redacted=True] Baseline rule BASE-NTP-REQ failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-NTP-REQ detail=config_facts.ntp_configured=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-FE5177DE — Self-Signed TLS Certificate on Infrastructure Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.50.30:443/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.98</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Endpoint uses a self-signed certificate rather than an enterprise CA-issued certificate.</p>
+      <p><strong>Business Impact:</strong> Admins grow accustomed to bypassing TLS warnings, enabling man-in-the-middle interception.</p>
+      <p><strong>Remediation:</strong> Issue certificates from the internal enterprise PKI/CA with proper SAN entries.</p>
+      
+      <pre class="evidence">[EVD-80DC794F | SHA-256: 549424e3d98d9ace… | redacted=True] Certificate subject equals issuer: subject= issuer=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-ADE2D4B0 — Missing Defensive HTTP Security Headers on Web Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.21:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.95</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Web management interface omits recommended security headers: x-frame-options, x-content-type-options.</p>
+      <p><strong>Business Impact:</strong> Increases exposure to clickjacking, MIME-sniffing, or SSL-strip attacks against admins.</p>
+      <p><strong>Remediation:</strong> Enable HSTS, X-Frame-Options (DENY/SAMEORIGIN), and X-Content-Type-Options: nosniff where firmware supports it.</p>
+      
+      <pre class="evidence">[EVD-AD11D0F7 | SHA-256: 0c58055b2d2ed45f… | redacted=True] HTTP response headers analyzed: missing=[&#39;x-frame-options&#39;, &#39;x-content-type-options&#39;] observed_keys=[&#39;server&#39;]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-A5FCBB74 — Missing Defensive HTTP Security Headers on Web Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.5:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.73</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Web management interface omits recommended security headers: x-frame-options, x-content-type-options.</p>
+      <p><strong>Business Impact:</strong> Increases exposure to clickjacking, MIME-sniffing, or SSL-strip attacks against admins.</p>
+      <p><strong>Remediation:</strong> Enable HSTS, X-Frame-Options (DENY/SAMEORIGIN), and X-Content-Type-Options: nosniff where firmware supports it.</p>
+      
+      <pre class="evidence">[EVD-D743AB53 | SHA-256: 0c58055b2d2ed45f… | redacted=True] HTTP response headers analyzed: missing=[&#39;x-frame-options&#39;, &#39;x-content-type-options&#39;] observed_keys=[&#39;server&#39;]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-D849765C — Baseline Violation: Time Synchronization (NTP) Not Configured</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.30.5</code> &nbsp;|&nbsp;
+        Risk: <strong>2.73</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Devices must synchronize clocks with approved internal NTP sources.</p>
+      <p><strong>Business Impact:</strong> Devices must synchronize clocks with approved internal NTP sources.</p>
+      <p><strong>Remediation:</strong> Enable internal authenticated NTP servers.</p>
+      
+      <pre class="evidence">[EVD-C9F568AA | SHA-256: c9f568aa2be94ac2… | redacted=True] Baseline rule BASE-NTP-REQ failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-NTP-REQ detail=config_facts.ntp_configured=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-3CF822E0 — Legacy LPD Printing Service (515) Exposed</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15:515/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.53</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Legacy Line Printer Daemon lacks modern authentication and encryption.</p>
+      <p><strong>Business Impact:</strong> Unnecessary legacy attack surface and print queue abuse risk.</p>
+      <p><strong>Remediation:</strong> Disable LPD and standardize on IPPS (IPP over TLS) via authenticated print server.</p>
+      
+      <pre class="evidence">[EVD-CF99CFD5 | SHA-256: 86b94ac15aac2b54… | redacted=True] Legacy LPD service exposed: port=515/tcp
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-8EF77AD3 — Missing Defensive HTTP Security Headers on Web Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.20.15:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.53</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Web management interface omits recommended security headers: x-frame-options, x-content-type-options.</p>
+      <p><strong>Business Impact:</strong> Increases exposure to clickjacking, MIME-sniffing, or SSL-strip attacks against admins.</p>
+      <p><strong>Remediation:</strong> Enable HSTS, X-Frame-Options (DENY/SAMEORIGIN), and X-Content-Type-Options: nosniff where firmware supports it.</p>
+      
+      <pre class="evidence">[EVD-745228EB | SHA-256: ed45d34818b7a2cb… | redacted=True] HTTP response headers analyzed: missing=[&#39;x-frame-options&#39;, &#39;x-content-type-options&#39;] observed_keys=[&#39;server&#39;, &#39;www-authenticate&#39;]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-0E72E91F — Baseline Violation: Time Synchronization (NTP) Not Configured</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2</code> &nbsp;|&nbsp;
+        Risk: <strong>2.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Devices must synchronize clocks with approved internal NTP sources.</p>
+      <p><strong>Business Impact:</strong> Devices must synchronize clocks with approved internal NTP sources.</p>
+      <p><strong>Remediation:</strong> Enable internal authenticated NTP servers.</p>
+      
+      <pre class="evidence">[EVD-C9F568AA | SHA-256: c9f568aa2be94ac2… | redacted=True] Baseline rule BASE-NTP-REQ failed: baseline=cis_infra_baseline v1.0.0 rule=BASE-NTP-REQ detail=config_facts.ntp_configured=False
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-786CA662 — Self-Signed TLS Certificate on Infrastructure Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.10:443/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Endpoint uses a self-signed certificate rather than an enterprise CA-issued certificate.</p>
+      <p><strong>Business Impact:</strong> Admins grow accustomed to bypassing TLS warnings, enabling man-in-the-middle interception.</p>
+      <p><strong>Remediation:</strong> Issue certificates from the internal enterprise PKI/CA with proper SAN entries.</p>
+      
+      <pre class="evidence">[EVD-E7E27DBF | SHA-256: 549424e3d98d9ace… | redacted=True] Certificate subject equals issuer: subject= issuer=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-EED38C9F — Self-Signed TLS Certificate on Infrastructure Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.1:443/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Endpoint uses a self-signed certificate rather than an enterprise CA-issued certificate.</p>
+      <p><strong>Business Impact:</strong> Admins grow accustomed to bypassing TLS warnings, enabling man-in-the-middle interception.</p>
+      <p><strong>Remediation:</strong> Issue certificates from the internal enterprise PKI/CA with proper SAN entries.</p>
+      
+      <pre class="evidence">[EVD-5E503F75 | SHA-256: 549424e3d98d9ace… | redacted=True] Certificate subject equals issuer: subject= issuer=
+</pre>
+      
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>FND-F16A7CEA — Missing Defensive HTTP Security Headers on Web Interface</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.1.2:80/tcp</code> &nbsp;|&nbsp;
+        Risk: <strong>2.51</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>observed</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Web management interface omits recommended security headers: x-frame-options, x-content-type-options.</p>
+      <p><strong>Business Impact:</strong> Increases exposure to clickjacking, MIME-sniffing, or SSL-strip attacks against admins.</p>
+      <p><strong>Remediation:</strong> Enable HSTS, X-Frame-Options (DENY/SAMEORIGIN), and X-Content-Type-Options: nosniff where firmware supports it.</p>
+      
+      <pre class="evidence">[EVD-04ED7C9C | SHA-256: 0c58055b2d2ed45f… | redacted=True] HTTP response headers analyzed: missing=[&#39;x-frame-options&#39;, &#39;x-content-type-options&#39;] observed_keys=[&#39;server&#39;]
+</pre>
+      
+    </div>
+    
+    <div class="finding-card info">
+      <div><span class="badge sev-info">info</span> <strong>FND-75465B70 — OT/ICS/BMS Device Detected — Strict Passive-Only Protection Applied</strong></div>
+      <div class="meta-row">
+        Asset: <code>10.20.70.50</code> &nbsp;|&nbsp;
+        Risk: <strong>0.5</strong> &nbsp;|&nbsp;
+        
+        
+        Confidence: <code>configuration_weakness</code> &nbsp;|&nbsp;
+        Validation: <code>config_derived</code> &nbsp;|&nbsp;
+        Status: <strong>Open</strong>
+      </div>
+      <p><strong>Description:</strong> Asset matched OT/ICS/BMS or medical life-safety signatures. TIRinfra automatically skipped all active probing.</p>
+      <p><strong>Business Impact:</strong> Prevents accidental disruption to safety-critical building, industrial, or medical systems.</p>
+      <p><strong>Remediation:</strong> Confirm strict Purdue/VLAN isolation from IT networks and evaluate using vendor-approved offline assessments.</p>
+      
+      <pre class="evidence">[EVD-9E67C367 | SHA-256: 9e67c367cb237979… | redacted=True] Profile rule PROF-OT-SEGREGATION triggered: profile=ot_protected v1.0.0 signals=config_facts.ot_segmented=False
+</pre>
+      
+    </div>
+    
+  </section>
+
+  <!-- 11. Segmentation Assessment -->
+  <section>
+    <h2>11. Network Segmentation Assessment</h2>
+    
+    <table>
+      <thead><tr><th>Violation</th><th>Severity</th><th>Source</th><th>Destination</th><th>Recommended ACL</th></tr></thead>
+      <tbody>
+      
+      <tr>
+        <td>SEG-17C3EA51<br><small>SEG-006</small></td>
+        <td><span class="badge sev-critical">critical</span></td>
+        <td><code>10.20.100.42</code><br><small>user_corp (VLAN 100)</small></td>
+        <td><code>10.20.40.12:4370</code><br><small>biometric (VLAN 40)</small></td>
+        <td><code>DENY TCP src-zone=user_corp (100) -&gt; dst=10.20.40.12:4370 dst-zone=biometric (40)  # SEG-006</code></td>
+      </tr>
+      
+      <tr>
+        <td>SEG-01FE3BAD<br><small>SEG-001</small></td>
+        <td><span class="badge sev-critical">critical</span></td>
+        <td><code>10.20.80.100</code><br><small>guest (VLAN 80)</small></td>
+        <td><code>10.20.1.2:23</code><br><small>management (VLAN 10)</small></td>
+        <td><code>DENY TCP src-zone=guest (80) -&gt; dst=10.20.1.2:23 dst-zone=management (10)  # SEG-001</code></td>
+      </tr>
+      
+      <tr>
+        <td>SEG-65D77E23<br><small>SEG-008</small></td>
+        <td><span class="badge sev-critical">critical</span></td>
+        <td><code>10.20.100.42</code><br><small>user_corp (VLAN 100)</small></td>
+        <td><code>10.20.70.50:502</code><br><small>ot (VLAN 70)</small></td>
+        <td><code>DENY TCP src-zone=user_corp (100) -&gt; dst=10.20.70.50:502 dst-zone=ot (70)  # SEG-008</code></td>
+      </tr>
+      
+      <tr>
+        <td>SEG-BB4B6E45<br><small>SEG-005</small></td>
+        <td><span class="badge sev-high">high</span></td>
+        <td><code>10.20.100.42</code><br><small>user_corp (VLAN 100)</small></td>
+        <td><code>10.20.30.21:554</code><br><small>cctv (VLAN 30)</small></td>
+        <td><code>DENY TCP src-zone=user_corp (100) -&gt; dst=10.20.30.21:554 dst-zone=cctv (30)  # SEG-005</code></td>
+      </tr>
+      
+      <tr>
+        <td>SEG-97565126<br><small>SEG-002</small></td>
+        <td><span class="badge sev-high">high</span></td>
+        <td><code>10.20.80.100</code><br><small>guest (VLAN 80)</small></td>
+        <td><code>10.20.20.15:9100</code><br><small>printer (VLAN 20)</small></td>
+        <td><code>DENY TCP src-zone=guest (80) -&gt; dst=10.20.20.15:9100 dst-zone=printer (20)  # SEG-002</code></td>
+      </tr>
+      
+      <tr>
+        <td>SEG-B3E4E44B<br><small>SEG-009</small></td>
+        <td><span class="badge sev-high">high</span></td>
+        <td><code>10.20.60.11</code><br><small>iot (VLAN 60)</small></td>
+        <td><code>10.20.50.40:445</code><br><small>server (VLAN 50)</small></td>
+        <td><code>DENY TCP src-zone=iot (60) -&gt; dst=10.20.50.40:445 dst-zone=server (50)  # SEG-009</code></td>
+      </tr>
+      
+      </tbody>
+    </table>
+    
+  </section>
+
+  <!-- 12 & 13. Risk Analysis & Attack Path Observations -->
+  <section>
+    <h2>12. Risk Analysis &amp; 13. Attack Path Observations</h2>
+    <p><em>All attack paths represent evidence-based correlation hypotheses and are never automatically executed against production devices.</em></p>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>AP-74A6B158 — USER_CORP Exposure -&gt; BIOMETRIC (bio-gate-01.demo.local)</strong> (<code>theoretical</code>, Risk 10.0)</div>
+      <ul><li>1. Observed allowed flow (SEG-006): 10.20.100.42 [user_corp] reaches 10.20.40.12:4370/tcp [biometric].</li><li>2. Target exposes weakness: Attendance / Employee Database Server Exposure Indicator (critical, configuration_weakness).</li><li>3. Potential business impact on biometric asset (criticality: critical).</li></ul>
+      <p><strong>Business Impact:</strong> Exposure of sensitive employee biometric/attendance PII (DPDP Act / GDPR impact).<br><strong>Priority Action:</strong> Block user_corp-&gt;biometric ACL and remediate FND-27B57B39.</p>
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>AP-8F101F8E — Direct Risk Chain: BIOMETRIC (bio-gate-01.demo.local)</strong> (<code>theoretical</code>, Risk 10.0)</div>
+      <ul><li>1. Asset sits in zone &#39;biometric&#39; (criticality: critical).</li><li>2. Attendance / Employee Database Server Exposure Indicator [configuration_weakness]</li><li>3. ZKTeco Terminal Missing Communication Key / Encryption [configuration_weakness]</li><li>4. Cleartext Telnet Management Interface Exposed [configuration_weakness]</li></ul>
+      <p><strong>Business Impact:</strong> Potential tampering with attendance records, employee PII, or physical door access.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.40.12.</p>
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>AP-CC373E4E — Direct Risk Chain: HYPERVISOR (esxi-01.demo.local)</strong> (<code>theoretical</code>, Risk 9.98)</div>
+      <ul><li>1. Asset sits in zone &#39;server&#39; (criticality: critical).</li><li>2. Hypervisor Management Console Exposed to Broad Network [configuration_weakness]</li><li>3. CVE-2024-37085: VMware ESXi AD Authentication Bypass Advisory [version_indication]</li></ul>
+      <p><strong>Business Impact:</strong> Potential encryption/destruction of all hosted virtual machines.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.50.30.</p>
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>AP-268A9669 — USER_CORP Exposure -&gt; IP_CAMERA (cam-lobby-01.demo.local)</strong> (<code>theoretical</code>, Risk 8.84)</div>
+      <ul><li>1. Observed allowed flow (SEG-005): 10.20.100.42 [user_corp] reaches 10.20.30.21:554/tcp [cctv].</li><li>2. Target exposes weakness: CVE-2021-36260: Hikvision Web Server Command Injection Advisory (critical, version_indication).</li><li>3. Potential business impact on ip_camera asset (criticality: high).</li></ul>
+      <p><strong>Business Impact:</strong> Known exploited vulnerability (CISA KEV). Widely exploited flaw affecting unpatched legacy Hikvision IP cameras and NVRs.<br><strong>Priority Action:</strong> Block user_corp-&gt;cctv ACL and remediate FND-279F26CC.</p>
+    </div>
+    
+    <div class="finding-card critical">
+      <div><span class="badge sev-critical">critical</span> <strong>AP-5DF8658C — GUEST Exposure -&gt; ROUTER (core-rtr-01.demo.local)</strong> (<code>theoretical</code>, Risk 8.67)</div>
+      <ul><li>1. Observed allowed flow (SEG-001): 10.20.80.100 [guest] reaches 10.20.1.2:23/tcp [management].</li><li>2. Target exposes weakness: Cleartext Telnet Management Interface Exposed (critical, configuration_weakness).</li><li>3. Potential business impact on router asset (criticality: critical).</li></ul>
+      <p><strong>Business Impact:</strong> Network observers can capture admin credentials and take over the device.<br><strong>Priority Action:</strong> Block guest-&gt;management ACL and remediate FND-CEE3135E.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-18ED86BC — Direct Risk Chain: FIREWALL (fw-edge-01.demo.local)</strong> (<code>theoretical</code>, Risk 8.47)</div>
+      <ul><li>1. Asset sits in zone &#39;management&#39; (criticality: critical).</li><li>2. FortiGate SSL-VPN Portal Missing MFA Enforcement Indicator [configuration_weakness]</li><li>3. FortiGate Administrative Interface Exposed on Untrusted Interface [configuration_weakness]</li><li>4. CVE-2024-21762: Fortinet FortiOS SSL-VPN Out-of-Bounds Write Advisory [version_indication]</li></ul>
+      <p><strong>Business Impact:</strong> Potential perimeter bypass, VPN compromise, or network-wide outage.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.1.1.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-0B532FF8 — Direct Risk Chain: BMC_OOB (idrac-srv-01.demo.local)</strong> (<code>theoretical</code>, Risk 8.47)</div>
+      <ul><li>1. Asset sits in zone &#39;management&#39; (criticality: critical).</li><li>2. BMC/iDRAC/iLO Interface Not Isolated to OOB Management VLAN [configuration_weakness]</li><li>3. Out-of-Band Management (IPMI/BMC) Exposed [configuration_weakness]</li><li>4. Deprecated TLS Protocol Version Negotiated (TLSv1.1) [configuration_weakness]</li></ul>
+      <p><strong>Business Impact:</strong> Potential bare-metal server takeover, BIOS tampering, or destructive power control.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.1.10.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-9D22154E — Direct Risk Chain: ROUTER (core-rtr-01.demo.local)</strong> (<code>theoretical</code>, Risk 8.47)</div>
+      <ul><li>1. Asset sits in zone &#39;management&#39; (criticality: critical).</li><li>2. Cleartext Telnet Management Interface Exposed [configuration_weakness]</li><li>3. CVE-2023-20198: Cisco IOS XE Web UI Privilege Escalation Advisory [version_indication]</li><li>4. Legacy SNMPv1/v2c Protocol Enabled [configuration_weakness]</li></ul>
+      <p><strong>Business Impact:</strong> Potential routing hijacking, traffic interception, or core outage.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.1.2.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-CB16A6BD — Direct Risk Chain: NVR_DVR (nvr-hq-01.demo.local)</strong> (<code>theoretical</code>, Risk 8.4)</div>
+      <ul><li>1. Asset sits in zone &#39;cctv&#39; (criticality: high).</li><li>2. CVE-2021-33044: Dahua Authentication Bypass Advisory [version_indication]</li><li>3. Dahua Proprietary DVR/Camera Port (37777) Exposed [configuration_weakness]</li><li>4. Unencrypted HTTP Administrative/Web Interface Exposed [configuration_weakness]</li></ul>
+      <p><strong>Business Impact:</strong> Potential loss of surveillance recordings and multi-camera control plane compromise.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.30.5.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-SHARED-9F2258 — Systemic Shared Weakness: PROTO-HTTP-001 (3 assets)</strong> (<code>theoretical</code>, Risk 8.2)</div>
+      <ul><li>1. Common weakness &#39;PROTO-HTTP-001&#39; appears across 3 infrastructure assets.</li><li>2. Enables repeatable lateral compromise or wide-area disruption.</li></ul>
+      <p><strong>Business Impact:</strong> Amplified blast radius across multiple infrastructure components.<br><strong>Priority Action:</strong> Deploy fleet-wide hardening/template fix for PROTO-HTTP-001.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-FDC412A0 — IOT Exposure -&gt; NAS_STORAGE (nas-backup-01.demo.local)</strong> (<code>theoretical</code>, Risk 7.62)</div>
+      <ul><li>1. Observed allowed flow (SEG-009): 10.20.60.11 [iot] reaches 10.20.50.40:445/tcp [server].</li><li>2. Target exposes weakness: Insecure SMB Configuration (SMBv1 or Signing Disabled) (high, configuration_weakness).</li><li>3. Potential business impact on nas_storage asset (criticality: high).</li></ul>
+      <p><strong>Business Impact:</strong> Lateral movement, credential relay, or ransomware propagation across segments.<br><strong>Priority Action:</strong> Block iot-&gt;server ACL and remediate FND-9309639A.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-92FAE636 — Direct Risk Chain: NAS_STORAGE (nas-backup-01.demo.local)</strong> (<code>theoretical</code>, Risk 7.42)</div>
+      <ul><li>1. Asset sits in zone &#39;server&#39; (criticality: high).</li><li>2. Insecure SMB Configuration (SMBv1 or Signing Disabled) [configuration_weakness]</li><li>3. Backup/NAS Storage Lacks Immutable Snapshot / MFA Indicator [configuration_weakness]</li><li>4. Storage Protocol Exposed (NFS) [potential]</li></ul>
+      <p><strong>Business Impact:</strong> Infrastructure compromise risk.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.50.40.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-51BEF082 — Direct Risk Chain: PRINTER (prt-fin-01.demo.local)</strong> (<code>theoretical</code>, Risk 6.9)</div>
+      <ul><li>1. Asset sits in zone &#39;printer&#39; (criticality: medium).</li><li>2. HTTP Basic Authentication Over Cleartext Transport [configuration_weakness]</li><li>3. CVE-2023-2946: HP Enterprise Printer FutureSmart Firmware Security Advisory [version_indication]</li></ul>
+      <p><strong>Business Impact:</strong> Potential access to stored documents, scan-to-email SMTP/LDAP credentials, and pivot risk.<br><strong>Priority Action:</strong> Prioritize patching/hardening and VLAN isolation for 10.20.20.15.</p>
+    </div>
+    
+    <div class="finding-card high">
+      <div><span class="badge sev-high">high</span> <strong>AP-EF9CE8E3 — GUEST Exposure -&gt; PRINTER (prt-fin-01.demo.local)</strong> (<code>theoretical</code>, Risk 6.7)</div>
+      <ul><li>1. Observed allowed flow (SEG-002): 10.20.80.100 [guest] reaches 10.20.20.15:9100/tcp [printer].</li><li>2. Target exposes weakness: HTTP Basic Authentication Over Cleartext Transport (high, configuration_weakness).</li><li>3. Potential business impact on printer asset (criticality: medium).</li></ul>
+      <p><strong>Business Impact:</strong> Base64-encoded administrative credentials are exposed in plaintext on the wire.<br><strong>Priority Action:</strong> Block guest-&gt;printer ACL and remediate FND-8D5A6457.</p>
+    </div>
+    
+    <div class="finding-card low">
+      <div><span class="badge sev-low">low</span> <strong>AP-E3CE7271 — USER_CORP Exposure -&gt; OT_ICS (bms-chiller-plc-01.demo.local)</strong> (<code>theoretical</code>, Risk 1.1)</div>
+      <ul><li>1. Observed allowed flow (SEG-008): 10.20.100.42 [user_corp] reaches 10.20.70.50:502/tcp [ot].</li><li>2. Target exposes weakness: OT/ICS/BMS Device Detected — Strict Passive-Only Protection Applied (info, configuration_weakness).</li><li>3. Potential business impact on ot_ics asset (criticality: critical).</li></ul>
+      <p><strong>Business Impact:</strong> Prevents accidental disruption to safety-critical building, industrial, or medical systems.<br><strong>Priority Action:</strong> Block user_corp-&gt;ot ACL and remediate FND-75465B70.</p>
+    </div>
+    
+  </section>
+
+  <!-- 14. Evidence & Validation Results -->
+  <section>
+    <h2>14. Evidence Integrity &amp; Validation Results</h2>
+    <p>Total SHA-256 hashed evidence artifacts: <strong>69</strong>. Full chain-of-custody manifest exported alongside this report as <code>evidence_manifest.json</code>. Audit hash chain status: <strong>INTACT (2 events — Audit hash chain intact)</strong>.</p>
+  </section>
+
+  <!-- 15 & 16. Remediation & Retest Summary -->
+  <section>
+    <h2>15. Remediation Recommendations &amp; 16. Retest Results</h2>
+    <table>
+      <thead><tr><th>Status</th><th>Count</th></tr></thead>
+      <tbody>
+      
+      <tr><td>Open</td><td>69</td></tr>
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      </tbody>
+    </table>
+    <p><strong>Overdue Open Findings:</strong> 0</p>
+  </section>
+
+  <!-- 17. Technical Appendices -->
+  <section>
+    <h2>17. Technical Appendices — Execution &amp; Intelligence Metadata</h2>
+    <p><strong>Active Intelligence Pack:</strong> tirinfra-intel-core v2026.12.1 (10 CVEs, 6 EOL trains, signature: <code>seed-unsigned-local</code>)</p>
+    <p><strong>Skipped Safety Checks Logged:</strong> 0</p>
+    
+  </section>
+</main>
+<footer>Generated offline by <strong>TIRinfra v1.0.0</strong> • Staarken InfoSec • No external CDN or network dependencies</footer>
+</body>
+</html>

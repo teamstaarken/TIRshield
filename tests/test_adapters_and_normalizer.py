@@ -41,11 +41,11 @@ def _make_spec(tmp_path: Path, artifacts: list[ArtifactRecord] | None = None, ta
     )
 
 
-def test_registry_contains_all_11_engines(tmp_path: Path) -> None:
+def test_registry_contains_all_12_engines(tmp_path: Path) -> None:
     cfg = Settings(workspace_root=WORKSPACE_ROOT, data_dir=tmp_path / "data")
     reg = create_default_registry(cfg)
     assert set(reg.list_ids()) == set(DEFAULT_ENGINE_FOLDERS.keys())
-    assert len(reg.list_ids()) == 11
+    assert len(reg.list_ids()) == 12
 
 
 def test_doctor_detects_real_workspace_and_broken_venv(tmp_path: Path) -> None:
@@ -122,6 +122,9 @@ def test_cli_adapters_build_safe_commands_without_shell(tmp_path: Path) -> None:
         argv, _, _, _ = reg.get("siig").build_command(_make_spec(tmp_path, parameters={"domains": ["example.com"]}), out)
         assert "--offline" in argv and "example.com" in argv
 
+        argv, _, _, _ = reg.get("tirinfra").build_command(_make_spec(tmp_path, parameters={"action": "demo"}), out)
+        assert "demo" in argv and "seed" in argv and "--reports" in argv
+
 
 @pytest.mark.asyncio
 async def test_staarken_ai_offline_deterministic_fallback(tmp_path: Path) -> None:
@@ -193,6 +196,13 @@ def test_normalizer_on_real_workspace_samples() -> None:
     if web_sample.exists():
         findings = normalize_report_file("tirweb", web_sample, engagement_id="ENG-1", run_id="R1", job_id="J1")
         assert len(findings) > 0
+
+    infra_sample = WORKSPACE_ROOT / "TIRinfra" / "samples" / "reports" / "ENG-DEMO-001_report.json"
+    if infra_sample.exists():
+        infra_findings = normalize_report_file("tirinfra", infra_sample, engagement_id="ENG-1", run_id="R1", job_id="J1")
+        assert len(infra_findings) > 0
+        assert any(f.severity == Severity.CRITICAL for f in infra_findings)
+        assert any("ZKTeco" in f.asset or "Fortinet" in f.asset for f in infra_findings)
 
     # Synthetic SARIF + cross-engine correlation test
     sarif = {

@@ -1,0 +1,43 @@
+engagement_id: ENG-DEMO-001
+client_name: Acme Meridian Demo Corp (SYNTHETIC)
+assessment_name: Q4 Enterprise Campus Infrastructure Assessment (Offline Demo)
+profile: passive
+authorization:
+  approved: true
+  ticket_id: ROE-DEMO-2026-001
+  approved_by: CISO Office (Demo)
+  valid_from: '2026-01-01T00:00:00Z'
+  valid_until: '2027-12-31T23:59:59Z'
+  maintenance_window: false
+allowed_cidrs:
+- 10.20.0.0/16
+exclusions:
+- 10.20.70.50/32
+vlans:
+  '10':
+    cidr: 10.20.1.0/24
+    zone: management
+  '20':
+    cidr: 10.20.20.0/24
+    zone: printer
+  '30':
+    cidr: 10.20.30.0/24
+    zone: cctv
+  '40':
+    cidr: 10.20.40.0/24
+    zone: biometric
+  '50':
+    cidr: 10.20.50.0/24
+    zone: server
+  '60':
+    cidr: 10.20.60.0/24
+    zone: iot
+  '70':
+    cidr: 10.20.70.0/24
+    zone: ot
+  '80':
+    cidr: 10.20.80.0/24
+    zone: guest
+  '100':
+    cidr: 10.20.100.0/24
+    zone: user_corp

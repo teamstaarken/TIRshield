@@ -1,6 +1,6 @@
 # Engine Snapshots (`engines/`)
 
-Clean snapshots of **all 11 integrated TIR ecosystem engines** so `teamstaarken/TIRshield` is self-contained and easy to maintain/backup from a single repository:
+Clean snapshots of **all 12 integrated TIR ecosystem engines** so `teamstaarken/TIRshield` is self-contained and easy to maintain/backup from a single repository:
 
 - `engines/SIIG` — OSINT & External Footprint Recon
 - `engines/TIRwifi` — Wi-Fi & Bluetooth / BLE
@@ -11,6 +11,7 @@ Clean snapshots of **all 11 integrated TIR ecosystem engines** so `teamstaarken/
 - `engines/TIR` — Android APK / AAB Security
 - `engines/TIRiOS` — iOS IPA Security
 - `engines/TIRtcp` — Thick Client, TIRnet & TIRad
+- `engines/TIRinfra` — Infrastructure Posture (Net / OT / IoT)
 - `engines/TIRllm` — Defensive LLM Security
 - `engines/staarken-ai` — Local Ollama / AAI Report Copilot
 

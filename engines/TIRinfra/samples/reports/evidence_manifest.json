@@ -1,0 +1,692 @@
+[
+  {
+    "finding_id": "FND-27B57B39",
+    "evidence_id": "EVD-B2D83922",
+    "evidence_type": "metadata",
+    "sha256": "b2d83922fec882487c79ef3fcb073f960f55503a97afe161a1a3a8de8a4d6b29",
+    "collected_at_utc": "2026-12-27T13:28:43.552353+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-3842A239",
+    "evidence_id": "EVD-393CE19B",
+    "evidence_type": "metadata",
+    "sha256": "393ce19b3227db4936fa6f5c26fa8a9285a66990f7a21b862c5524704c7d7033",
+    "collected_at_utc": "2026-12-27T13:28:43.552193+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-82D059C0",
+    "evidence_id": "EVD-DD7B73A0",
+    "evidence_type": "metadata",
+    "sha256": "afdbe5802a5cc25255cd272e3272754457804340e3ad89b482981443ebc48cc1",
+    "collected_at_utc": "2026-12-27T13:28:43.551854+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-AA31EF9E",
+    "evidence_id": "EVD-FA57CC22",
+    "evidence_type": "metadata",
+    "sha256": "fa57cc22b80e5d1583506f547f17c2fc911bae5df202d5f388e90ed7d496dd88",
+    "collected_at_utc": "2026-12-27T13:28:43.764942+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-AB7FB6BA",
+    "evidence_id": "EVD-4D51BB53",
+    "evidence_type": "metadata",
+    "sha256": "4d51bb532c9ff4d1f7ccea28a1b83204e5a89ffdc0466b339ea7cb22165619fa",
+    "collected_at_utc": "2026-12-27T13:28:43.558196+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-58302BDB",
+    "evidence_id": "EVD-2C9C0636",
+    "evidence_type": "metadata",
+    "sha256": "9eb2c8b756f8d9ad87c2eafb2136b6d09bdb0788a19e81b7a0049b8c5ebbeba0",
+    "collected_at_utc": "2026-12-27T13:28:43.551736+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-8FA92340",
+    "evidence_id": "EVD-7BE7E9D0",
+    "evidence_type": "metadata",
+    "sha256": "7be7e9d08d6d354f55e901934daa8b0c657d19fd97c48a2b99b602456a80c68c",
+    "collected_at_utc": "2026-12-27T13:28:43.562223+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-9548C10F",
+    "evidence_id": "EVD-AF4B36D5",
+    "evidence_type": "metadata",
+    "sha256": "05b6d86dcf901a63c92ee0785714a14bb171e7dfce82149a42b7efc6fb2760ad",
+    "collected_at_utc": "2026-12-27T13:28:43.551946+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-279F26CC",
+    "evidence_id": "EVD-ED06941B",
+    "evidence_type": "metadata",
+    "sha256": "ed06941b0e4ee9a80bac09a5a28e58f8c6be12e97b791896d5c0eb75f25ba0f1",
+    "collected_at_utc": "2026-12-27T13:28:43.227728+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-11F71E47",
+    "evidence_id": "EVD-41917C63",
+    "evidence_type": "metadata",
+    "sha256": "41917c634d631e50e95d6ce27744a8e9606b215ce652bfd0fb3fd7092e32a5d5",
+    "collected_at_utc": "2026-12-27T13:28:42.516528+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-6D6C7B3D",
+    "evidence_id": "EVD-BCDE3A99",
+    "evidence_type": "metadata",
+    "sha256": "bcde3a993440d32801101fb8ef1f5546f57a688bc68721721a089feec7ccf57d",
+    "collected_at_utc": "2026-12-27T13:28:42.516350+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-827FAB96",
+    "evidence_id": "EVD-560C372B",
+    "evidence_type": "metadata",
+    "sha256": "560c372b1bfc56d3a068d3e12599ac87d394183ca83558381780faf3c2699baa",
+    "collected_at_utc": "2026-12-27T13:28:42.652045+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-ACC9C573",
+    "evidence_id": "EVD-7F486DFE",
+    "evidence_type": "metadata",
+    "sha256": "25b1eda691fe9cf0103f3de6e156821a1bc1da7ad6ed1c43966f84fc194e1e18",
+    "collected_at_utc": "2026-12-27T13:28:42.651516+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-CEE3135E",
+    "evidence_id": "EVD-A32D84CD",
+    "evidence_type": "metadata",
+    "sha256": "a8fccec5c3b402c14ce8f97c06238143c1427d90f48124f87d297959af553178",
+    "collected_at_utc": "2026-12-27T13:28:42.785440+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-EFA4EEE7",
+    "evidence_id": "EVD-FAC44BBF",
+    "evidence_type": "metadata",
+    "sha256": "fac44bbf599340c5bb45356babe77aa237d3d25d8dfa92f00e35950e330a95a4",
+    "collected_at_utc": "2026-12-27T13:28:43.404895+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-75D3C017",
+    "evidence_id": "EVD-039B0EB9",
+    "evidence_type": "metadata",
+    "sha256": "88c2554655181f90ed6da93941ddc8756a8b876d19d1b29a5d8ecdf3221b1356",
+    "collected_at_utc": "2026-12-27T13:28:43.221958+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-9D2AF816",
+    "evidence_id": "EVD-862B95BD",
+    "evidence_type": "metadata",
+    "sha256": "862b95bd62ef6078525aa203b9c3015717ea8e67c1c83da9aa9ee77a276acf89",
+    "collected_at_utc": "2026-12-27T13:28:43.222334+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-F2C6CC0F",
+    "evidence_id": "EVD-734075C6",
+    "evidence_type": "metadata",
+    "sha256": "734075c6c283600994a582e15d8aaf015b35b74ba0390cb3d8c351bba1d5d8d1",
+    "collected_at_utc": "2026-12-27T13:28:43.771819+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-037EA2EC",
+    "evidence_id": "EVD-8C767227",
+    "evidence_type": "metadata",
+    "sha256": "8c767227679f75b8dffce32b212e51679d8748800a5cc0c7826b328cdac58fc6",
+    "collected_at_utc": "2026-12-27T13:28:43.552015+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-0A3BCDB4",
+    "evidence_id": "EVD-93DB50F1",
+    "evidence_type": "metadata",
+    "sha256": "93db50f19a29408f6bb0e7c72d615cba5640e7ba7417d2e18e010bf6a356853d",
+    "collected_at_utc": "2026-12-27T13:28:42.521280+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-D6A492A1",
+    "evidence_id": "EVD-3E9FFA67",
+    "evidence_type": "metadata",
+    "sha256": "3e9ffa6715c8b31beff3f1f46d41782e5193d2cfa376a2fae1609f3367023f1f",
+    "collected_at_utc": "2026-12-27T13:28:42.791731+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-04869792",
+    "evidence_id": "EVD-44D4F66E",
+    "evidence_type": "metadata",
+    "sha256": "44d4f66ec2c9a02248f87090b892fc399e764247ddc46d25876ce1784d503f70",
+    "collected_at_utc": "2026-12-27T13:28:43.399337+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-657F142D",
+    "evidence_id": "EVD-0CD08614",
+    "evidence_type": "metadata",
+    "sha256": "93e505bf8ce6a43e73bcd1b626193fef3f2c8ed2d09896bd9024dfd51191698b",
+    "collected_at_utc": "2026-12-27T13:28:43.398258+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-9309639A",
+    "evidence_id": "EVD-ABB9E723",
+    "evidence_type": "metadata",
+    "sha256": "fd98030d7a53921c951099b9b9c96e6f39f14ff784500cd8b733a08da26828bb",
+    "collected_at_utc": "2026-12-27T13:28:43.879327+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-BF166CE5",
+    "evidence_id": "EVD-CC822839",
+    "evidence_type": "metadata",
+    "sha256": "cc82283934cc62e654135d6758380ed85c7e0894b3554909d545d4fb4025e41f",
+    "collected_at_utc": "2026-12-27T13:28:43.880111+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-335023BD",
+    "evidence_id": "EVD-EE806C60",
+    "evidence_type": "metadata",
+    "sha256": "ee806c60829ce28158917b857ba5e122c5f343e4bfb5a8af0e736fb6ac67b2fb",
+    "collected_at_utc": "2026-12-27T13:28:43.222153+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-8D5A6457",
+    "evidence_id": "EVD-45055F65",
+    "evidence_type": "metadata",
+    "sha256": "137cd8c5f9442620c305440cbd1dc31e4b97517e6c11308cf51d51de3e64759d",
+    "collected_at_utc": "2026-12-27T13:28:43.034163+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-320E4110",
+    "evidence_id": "EVD-9AF8E8B0",
+    "evidence_type": "metadata",
+    "sha256": "e27bb2b4df5ca71a1ccd780af31b1a1d7e7ac16d2215f88ac3d1b827a6b0c55e",
+    "collected_at_utc": "2026-12-27T13:28:42.785741+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-40B8E3A0",
+    "evidence_id": "EVD-47C9D056",
+    "evidence_type": "metadata",
+    "sha256": "47c9d056f65ae6c8a529b0cbb014354d0cb40ba099bbe69066f48137122864bd",
+    "collected_at_utc": "2026-12-27T13:28:42.786117+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-41A922AD",
+    "evidence_id": "EVD-D47A31B1",
+    "evidence_type": "metadata",
+    "sha256": "86596dc923a5b56ba0748f8ea40b537b05c64a0d40aaf7754a7777959d909b55",
+    "collected_at_utc": "2026-12-27T13:28:42.651668+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-4BCD3982",
+    "evidence_id": "EVD-7C2A77E3",
+    "evidence_type": "metadata",
+    "sha256": "7c2a77e34cba046be5c9ea910fa9baf82216a5067bb18aef36eeda1a353ea9d2",
+    "collected_at_utc": "2026-12-27T13:28:42.785955+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-7BBBEA63",
+    "evidence_id": "EVD-180C942D",
+    "evidence_type": "metadata",
+    "sha256": "180c942de460f826e9b717c72eda646e1d7f0e0e6f0eca62c62dba45660ff3f9",
+    "collected_at_utc": "2026-12-27T13:28:42.526806+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-890EAE92",
+    "evidence_id": "EVD-B284562B",
+    "evidence_type": "metadata",
+    "sha256": "75e22957800131d537dceee2e710e758b9ab40447d4fa123b9526d5aa67f6072",
+    "collected_at_utc": "2026-12-27T13:28:42.785586+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-92149CD6",
+    "evidence_id": "EVD-749B0B64",
+    "evidence_type": "metadata",
+    "sha256": "4afdedb91ea5f539b956d26e88cdfe74e8e204136199f01e1fc634f007829b6d",
+    "collected_at_utc": "2026-12-27T13:28:42.516121+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-AC1A0129",
+    "evidence_id": "EVD-7BE7E9D0",
+    "evidence_type": "metadata",
+    "sha256": "7be7e9d08d6d354f55e901934daa8b0c657d19fd97c48a2b99b602456a80c68c",
+    "collected_at_utc": "2026-12-27T13:28:42.796161+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-BEF8AC45",
+    "evidence_id": "EVD-F851B00E",
+    "evidence_type": "metadata",
+    "sha256": "f851b00e3cf83a897c60e6194de9fd58719a9852779184ba06bdb572d9652f69",
+    "collected_at_utc": "2026-12-27T13:28:42.661186+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-2627545E",
+    "evidence_id": "EVD-40989FF9",
+    "evidence_type": "metadata",
+    "sha256": "435b60a5a19ec79087494cfc6fb8a5284eacc5a9cf29296e64332259bb46b51f",
+    "collected_at_utc": "2026-12-27T13:28:43.879204+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-85F30A16",
+    "evidence_id": "EVD-24B4AFE7",
+    "evidence_type": "metadata",
+    "sha256": "24b4afe728163733fdc53126a2baff9f2fd9e2f32777bc46f16e0f9877005397",
+    "collected_at_utc": "2026-12-27T13:28:43.040065+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-B211559E",
+    "evidence_id": "EVD-2418C857",
+    "evidence_type": "metadata",
+    "sha256": "2418c8579b308e348182b2022b794152f4c6d75f12df70986ab5e7b796d85454",
+    "collected_at_utc": "2026-12-27T13:28:42.657197+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-4F2F8EB1",
+    "evidence_id": "EVD-6FFEC6A8",
+    "evidence_type": "metadata",
+    "sha256": "6ffec6a8c76c1b5aa0aefef387a5c8fd38eb83694c7a339f87dbc13f6c6c765a",
+    "collected_at_utc": "2026-12-27T13:28:43.775956+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-164A6D49",
+    "evidence_id": "EVD-254302F7",
+    "evidence_type": "metadata",
+    "sha256": "cc8f9bc28e28f5283f8a1a57d52f2d55afe68ace32b0030e635c210bbeb23933",
+    "collected_at_utc": "2026-12-27T13:28:43.221745+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-7CDC9968",
+    "evidence_id": "EVD-22774418",
+    "evidence_type": "metadata",
+    "sha256": "227744187f9bc143179c7a7eb3c4b97f3875344f63ace1e0bc77e8e9ec24ce6e",
+    "collected_at_utc": "2026-12-27T13:28:43.222480+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-9A8A64DF",
+    "evidence_id": "EVD-1098CD88",
+    "evidence_type": "metadata",
+    "sha256": "868681288c284b8b7b4fe7b02e4181b46bf85c9a306a7bab9233034bcbfc57b6",
+    "collected_at_utc": "2026-12-27T13:28:43.222022+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-75403030",
+    "evidence_id": "EVD-6FFEC6A8",
+    "evidence_type": "metadata",
+    "sha256": "6ffec6a8c76c1b5aa0aefef387a5c8fd38eb83694c7a339f87dbc13f6c6c765a",
+    "collected_at_utc": "2026-12-27T13:28:43.894676+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-B0612AC6",
+    "evidence_id": "EVD-0BF6102A",
+    "evidence_type": "metadata",
+    "sha256": "dba3b8688192de45b54edf70e69bbce3433b849dea0390bf29e5853ef43cda11",
+    "collected_at_utc": "2026-12-27T13:28:43.398946+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-E1C5749F",
+    "evidence_id": "EVD-35C7E0A2",
+    "evidence_type": "metadata",
+    "sha256": "6476aa3766d47a5c914b8eaff7ba8fd00fb5970127a8d3bcfc3fbfb3cb82783d",
+    "collected_at_utc": "2026-12-27T13:28:43.879063+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-85001D6E",
+    "evidence_id": "EVD-2A02D61E",
+    "evidence_type": "metadata",
+    "sha256": "ca53c0480fa05e3138f977e184e9977e8f5fdc3f297df05e854337c3a02ae0b5",
+    "collected_at_utc": "2026-12-27T13:28:43.222088+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-3182382E",
+    "evidence_id": "EVD-90CCDEF9",
+    "evidence_type": "metadata",
+    "sha256": "fdb2a05d3d055a09e640906d702d5cc2e945e761a4bde13d02741b1d7ebc8b29",
+    "collected_at_utc": "2026-12-27T13:28:43.034512+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-62FBFADF",
+    "evidence_id": "EVD-A18B49D9",
+    "evidence_type": "metadata",
+    "sha256": "95e6f6e0d1fabb11be7cfefd7ce72d14d3136967567d012e0d7d05e33fbfc87e",
+    "collected_at_utc": "2026-12-27T13:28:43.033984+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-66A063A8",
+    "evidence_id": "EVD-7479F637",
+    "evidence_type": "metadata",
+    "sha256": "7479f637f2159e106295e643f82db4e7fa487bb50a1ef17bb8576c7a39bae03a",
+    "collected_at_utc": "2026-12-27T13:28:43.034877+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-9CC26167",
+    "evidence_id": "EVD-31962D93",
+    "evidence_type": "metadata",
+    "sha256": "57c541f25af710d1a87015aa47737baf2c46933c8f75c68d89f8b5eecb7cfd7f",
+    "collected_at_utc": "2026-12-27T13:28:43.034340+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-B3125A15",
+    "evidence_id": "EVD-6A17D8FE",
+    "evidence_type": "metadata",
+    "sha256": "36cfc9e2f6db5663b7481e7580b5fd99f32e9429ce3f231fc8b50a962167dc49",
+    "collected_at_utc": "2026-12-27T13:28:43.034241+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-E2CBA34A",
+    "evidence_id": "EVD-08F355B4",
+    "evidence_type": "metadata",
+    "sha256": "08f355b41fdd50bbc185ab5e99fa5f9634a0d4608b1cb21f4dd6ff725c733b62",
+    "collected_at_utc": "2026-12-27T13:28:43.034719+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-CDBD130F",
+    "evidence_id": "EVD-6FFEC6A8",
+    "evidence_type": "metadata",
+    "sha256": "6ffec6a8c76c1b5aa0aefef387a5c8fd38eb83694c7a339f87dbc13f6c6c765a",
+    "collected_at_utc": "2026-12-27T13:28:42.796455+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-2C64D79A",
+    "evidence_id": "EVD-576CC5E4",
+    "evidence_type": "metadata",
+    "sha256": "05b6d86dcf901a63c92ee0785714a14bb171e7dfce82149a42b7efc6fb2760ad",
+    "collected_at_utc": "2026-12-27T13:28:44.027877+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-C077E5D4",
+    "evidence_id": "EVD-877D4E49",
+    "evidence_type": "metadata",
+    "sha256": "877d4e493ed5160da443f4843aaf7628ec7af18d9a93aaae2370014a1148098c",
+    "collected_at_utc": "2026-12-27T13:28:44.028259+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-681F544C",
+    "evidence_id": "EVD-33391DC9",
+    "evidence_type": "metadata",
+    "sha256": "6b2f41479dd97e2db0544ed96eda0a7ba255c1a814fe0eccff1eb6e00658d6c2",
+    "collected_at_utc": "2026-12-27T13:28:43.398750+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-E0428C46",
+    "evidence_id": "EVD-C9F568AA",
+    "evidence_type": "metadata",
+    "sha256": "c9f568aa2be94ac25f3459ad368c6406abdbd22e47dbc0ce8ecb01fa677cf983",
+    "collected_at_utc": "2026-12-27T13:28:43.562350+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-FE5177DE",
+    "evidence_id": "EVD-80DC794F",
+    "evidence_type": "metadata",
+    "sha256": "549424e3d98d9ace354fd6e3b3b2b10e480fbcf314ceabe855a71d5f859c8f4b",
+    "collected_at_utc": "2026-12-27T13:28:43.764535+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-ADE2D4B0",
+    "evidence_id": "EVD-AD11D0F7",
+    "evidence_type": "metadata",
+    "sha256": "0c58055b2d2ed45f60e79ee24ad6895f34f3abb1beb126d20ada89e885d917e2",
+    "collected_at_utc": "2026-12-27T13:28:43.221878+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-A5FCBB74",
+    "evidence_id": "EVD-D743AB53",
+    "evidence_type": "metadata",
+    "sha256": "0c58055b2d2ed45f60e79ee24ad6895f34f3abb1beb126d20ada89e885d917e2",
+    "collected_at_utc": "2026-12-27T13:28:43.398564+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-D849765C",
+    "evidence_id": "EVD-C9F568AA",
+    "evidence_type": "metadata",
+    "sha256": "c9f568aa2be94ac25f3459ad368c6406abdbd22e47dbc0ce8ecb01fa677cf983",
+    "collected_at_utc": "2026-12-27T13:28:43.409020+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-3CF822E0",
+    "evidence_id": "EVD-CF99CFD5",
+    "evidence_type": "metadata",
+    "sha256": "86b94ac15aac2b544a88b8d67c52a3d08126392e18c2a4a2217ed5b8dcef3cee",
+    "collected_at_utc": "2026-12-27T13:28:43.034448+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-8EF77AD3",
+    "evidence_id": "EVD-745228EB",
+    "evidence_type": "metadata",
+    "sha256": "ed45d34818b7a2cb9c6751e1f247be53733cbc7dcb4c0155d2492888330eadbb",
+    "collected_at_utc": "2026-12-27T13:28:43.034097+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-0E72E91F",
+    "evidence_id": "EVD-C9F568AA",
+    "evidence_type": "metadata",
+    "sha256": "c9f568aa2be94ac25f3459ad368c6406abdbd22e47dbc0ce8ecb01fa677cf983",
+    "collected_at_utc": "2026-12-27T13:28:42.796741+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-786CA662",
+    "evidence_id": "EVD-E7E27DBF",
+    "evidence_type": "metadata",
+    "sha256": "549424e3d98d9ace354fd6e3b3b2b10e480fbcf314ceabe855a71d5f859c8f4b",
+    "collected_at_utc": "2026-12-27T13:28:42.651768+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-EED38C9F",
+    "evidence_id": "EVD-5E503F75",
+    "evidence_type": "metadata",
+    "sha256": "549424e3d98d9ace354fd6e3b3b2b10e480fbcf314ceabe855a71d5f859c8f4b",
+    "collected_at_utc": "2026-12-27T13:28:42.516006+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-F16A7CEA",
+    "evidence_id": "EVD-04ED7C9C",
+    "evidence_type": "metadata",
+    "sha256": "0c58055b2d2ed45f60e79ee24ad6895f34f3abb1beb126d20ada89e885d917e2",
+    "collected_at_utc": "2026-12-27T13:28:42.785661+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  },
+  {
+    "finding_id": "FND-75465B70",
+    "evidence_id": "EVD-9E67C367",
+    "evidence_type": "metadata",
+    "sha256": "9e67c367cb2379792bc55eaac554e21e514710c331f0e886bed24b0d6f8e59d3",
+    "collected_at_utc": "2026-12-27T13:28:44.111931+00:00",
+    "collector_version": "1.0.0",
+    "rule_version": "1.0.0",
+    "redacted": true
+  }
+]

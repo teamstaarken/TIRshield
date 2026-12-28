@@ -1,0 +1,18 @@
+profile_id: bmc_oob
+name: Out-of-Band Management (BMC / IPMI / iDRAC / iLO / Redfish)
+vendor: Dell / HPE / Supermicro
+categories: [bmc_oob]
+passive_only: false
+safety_restrictions:
+  - Never trigger power cycles, BIOS changes, or virtual media mounts
+applicable_protocols: [ipmi, https, ssh, snmp, tls]
+version: "1.0.0"
+checks:
+  - check_id: PROF-BMC-OOB-VLAN
+    title: "BMC/iDRAC/iLO Interface Not Isolated to OOB Management VLAN"
+    severity: critical
+    description: "Bare-metal management interface reachable outside a dedicated air-gapped OOB VLAN."
+    business_impact: "Compromise grants total physical server takeover, BIOS tampering, and data destruction."
+    remediation: "Move all BMCs to dedicated non-routed OOB VLAN with bastion/MFA access and disable IPMI v1.5."
+    match_config_false: [oob_isolated]
+    compliance: { cis: ["CIS-12.2"], nist_800_53: ["SC-7", "AC-17"] }

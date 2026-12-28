@@ -182,6 +182,7 @@ def normalize_payload(
         "tirweb": _normalize_tirweb,
         "tirscr": _normalize_tirscr,
         "tirtcp": _normalize_tirtcp,
+        "tirinfra": _normalize_tirinfra,
         "tirdb": _normalize_generic,
         "tirllm": _normalize_generic,
         "tirwifi": _normalize_generic,
@@ -499,6 +500,67 @@ def _extract_siig_target_str(val: Any) -> str:
                 return str(val[k])
         return ""
     return str(val) if val else ""
+
+
+def _normalize_tirinfra(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    out: list[UnifiedFinding] = []
+    for item in payload.get("findings") or []:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("status") or "").lower() in {"fixed", "remediated", "closed", "false positive"}:
+            continue
+        ip = str(item.get("ip") or "")
+        port = item.get("port")
+        loc = f"{ip}:{port}" if (ip and port) else ip
+        vendor = str(item.get("vendor") or "").strip()
+        model = str(item.get("model") or "").strip()
+        asset = " ".join(x for x in (vendor, model) if x) or ip or str(item.get("device_category") or "Infrastructure Asset")
+        cwes: list[str] = []
+        refs: list[str] = []
+        comp = item.get("compliance")
+        if isinstance(comp, dict):
+            for cwe in comp.get("cwe") or []:
+                cwes.append(str(cwe).upper())
+            for rk in ("cis", "nist_csf", "nist_800_53", "iso_27001", "pci_dss", "cert_in", "mitre_attack"):
+                vals = comp.get(rk)
+                if isinstance(vals, list):
+                    refs.extend(f"{rk.upper()}:{v}" for v in vals)
+        ev_items = item.get("evidence") or []
+        if isinstance(ev_items, list) and ev_items:
+            ev_text = "\n".join(
+                f"{e.get('summary', '')}: {e.get('content', '')}".strip(": ")
+                for e in ev_items
+                if isinstance(e, dict)
+            )
+        else:
+            ev_text = str(ev_items or "")
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("finding_id") or item.get("rule_id") or ""),
+                title=str(item.get("title") or "Infrastructure Posture Finding"),
+                severity=item.get("severity"),
+                cvss_score=item.get("cvss_score") or item.get("risk_score"),
+                status=item.get("status"),
+                category=str(item.get("device_category") or item.get("category") or "Infrastructure"),
+                asset=asset,
+                location=loc,
+                description=str(item.get("description") or item.get("business_impact") or ""),
+                evidence=ev_text,
+                remediation=str(item.get("remediation") or ""),
+                cwe_ids=cwes or _extract_cwes(item),
+                compliance_refs=refs,
+                raw_source_file=src,
+            )
+        )
+    return out
 
 
 def _normalize_siig(
