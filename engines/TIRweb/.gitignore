@@ -1,0 +1,35 @@
+# Python & Virtual Environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.pytest_tmp/
+.ruff_cache/
+.mypy_cache/
+
+# TIRweb Scan Outputs & Sensitive Auth Session Files
+report.json
+report.html
+report.pdf
+tirweb_report.json
+tirweb_report.html
+tirweb_dashboard.html
+tirweb_compliance_report.pdf
+tirweb_compliance_report.html
+*.db
+reports/
+*auth*.yaml
+*auth*.json
+!rules/*.yaml
+!samples/auth_sample.yaml
+
+# OS & IDE
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

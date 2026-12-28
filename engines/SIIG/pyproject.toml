@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "siig"
+version = "0.1.0"
+description = "SIIG — Staarken Infosec Information Gathering tool (clean-room phone & email OSINT engine)."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Staarken Infosec" }]
+license = "LicenseRef-Proprietary"
+dependencies = [
+    "pydantic>=2.6,<3.0",
+    "dnspython>=2.6",
+    "httpx>=0.27",
+    "beautifulsoup4>=4.12",
+    "pyyaml>=6.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.27",
+    "jinja2>=3.1",
+    "rich>=13.7",
+]
+
+[project.optional-dependencies]
+browser = [
+    "playwright>=1.44",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+]
+
+[project.scripts]
+siig = "siig.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["siig*"]
+
+[tool.setuptools.package-data]
+siig = ["templates/*.j2", "data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers"

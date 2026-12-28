@@ -1,0 +1,17 @@
+syntax = "proto3";
+package acme.orders.v1;
+
+message OrderLookupRequest {
+  string order_id = 1;
+}
+
+message OrderSummary {
+  string order_id = 1;
+  string status = 2;
+  double total = 3;
+}
+
+service OrderService {
+  rpc GetOrder(OrderLookupRequest) returns (OrderSummary);
+  rpc StreamOrderEvents(OrderLookupRequest) returns (stream OrderSummary);
+}

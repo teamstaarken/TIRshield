@@ -12,6 +12,7 @@
       "venv_path": "SIIG/.venv",
       "standalone_git_repo": true,
       "remote_url": "https://github.com/Vj/SIIG.git",
+      "snapshot_path": "engines/SIIG",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e \".[dev]\""
     },
     {
@@ -68,6 +69,7 @@
       "venv_path": "TIRweb/.venv",
       "standalone_git_repo": true,
       "remote_url": "https://github.com/Vj/TIRweb.git",
+      "snapshot_path": "engines/TIRweb",
       "setup_cmd": ".\\scripts\\installation\\install_windows.ps1"
     },
     {
@@ -79,6 +81,7 @@
       "venv_path": "TIR/venv",
       "standalone_git_repo": true,
       "remote_url": "https://github.com/Vj/TIR.git",
+      "snapshot_path": "engines/TIR",
       "setup_cmd": "python -m venv venv; .\\venv\\Scripts\\pip install -r requirements.txt"
     },
     {
@@ -90,6 +93,7 @@
       "venv_path": "TIRiOS/.venv",
       "standalone_git_repo": true,
       "remote_url": "https://github.com/Vj/TIRiOS.git",
+      "snapshot_path": "engines/TIRiOS",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e \".[dev]\""
     },
     {
@@ -101,6 +105,7 @@
       "venv_path": "TIRtcp/.venv",
       "standalone_git_repo": true,
       "remote_url": "https://github.com/Vj/TIRtcp.git",
+      "snapshot_path": "engines/TIRtcp",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt"
     },
     {

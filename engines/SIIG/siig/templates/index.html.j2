@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_full_name }}</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111b2e;
+      --panel-2: #16233a;
+      --border: #253653;
+      --ink: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-hover: #0d9488;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #132a46 0%, #0b1220 55%);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    h1 {
+      margin: 4px 0 2px;
+      font-size: 26px;
+      font-weight: 700;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .health-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .health-pill.ok { color: #86efac; border-color: #166534; }
+    .health-pill.fail { color: #fca5a5; border-color: #991b1b; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input[type="text"], input[type="email"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+    }
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .toggles {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin: 16px 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .toggles label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 500;
+      margin: 0;
+      cursor: pointer;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #062522;
+    }
+    .btn-primary:hover { background: var(--accent-hover); color: #ffffff; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      background: var(--panel-2);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .error-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+      font-size: 13px;
+    }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .collector {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .collector .name { font-weight: 700; font-size: 13px; }
+    .collector .state {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: #1e293b;
+      color: var(--muted);
+    }
+    .state-running { color: #fde68a !important; background: rgba(245,158,11,0.18) !important; }
+    .state-completed { color: #86efac !important; background: rgba(34,197,94,0.18) !important; }
+    .state-partial, .state-stub { color: #fde68a !important; background: rgba(245,158,11,0.18) !important; }
+    .state-error, .state-timed_out, .state-unavailable { color: #fca5a5 !important; background: rgba(239,68,68,0.18) !important; }
+    .collector .meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi .k { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kpi .v { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 12px 0 16px;
+    }
+    .hash-line {
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+      background: var(--bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    a { color: #5eead4; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="eyebrow">Staarken Infosec &bull; Clean-Room OSINT</div>
+        <h1>SIIG — Information Gathering</h1>
+        <div class="sub">Phone number &amp; email public-source correlation engine (v{{ siig_version }})</div>
+      </div>
+      <div id="healthPill" class="health-pill">Checking environment…</div>
+    </header>
+
+    <section class="card">
+      <form id="scanForm">
+        <div class="grid">
+          <div>
+            <label for="phone">Phone Number</label>
+            <input id="phone" name="phone" type="text" placeholder="+91 98765 43210 or 9876543210">
+          </div>
+          <div>
+            <label for="email">Email ID</label>
+            <input id="email" name="email" type="email" placeholder="analyst@example.com">
+          </div>
+          <div>
+            <label for="domain">Organization Domain</label>
+            <input id="domain" name="domain" type="text" placeholder="example.com">
+          </div>
+          <div>
+            <label for="companyName">Company Name</label>
+            <input id="companyName" name="companyName" type="text" placeholder="Acme Infosec Pvt Ltd">
+          </div>
+          <div>
+            <label for="cin">MCA CIN (21 chars)</label>
+            <input id="cin" name="cin" type="text" placeholder="U72900MH2020PTC123456">
+          </div>
+          <div>
+            <label for="gstin">GSTIN (15 chars)</label>
+            <input id="gstin" name="gstin" type="text" placeholder="27AABCU9603R1ZM">
+          </div>
+          <div>
+            <label for="usernames">Known Handle(s)</label>
+            <input id="usernames" name="usernames" type="text" placeholder="handle1, handle2">
+          </div>
+          <div>
+            <label for="profileUrls">Seed Profile URL(s)</label>
+            <input id="profileUrls" name="profile_urls" type="text" placeholder="https://github.com/handle, https://www.linkedin.com/in/...">
+          </div>
+          <div style="max-width:140px;">
+            <label for="maxPivotHops">Pivot Hops (0-3)</label>
+            <input id="maxPivotHops" name="max_pivot_hops" type="number" min="0" max="3" value="2">
+          </div>
+          <div style="max-width:140px;">
+            <label for="region">Default Region</label>
+            <input id="region" name="region" type="text" value="{{ default_region }}" maxlength="2">
+          </div>
+        </div>
+
+        <div class="toggles">
+          <label><input id="checkMx" type="checkbox" checked> Check MX</label>
+          <label><input id="checkRdap" type="checkbox" checked> RDAP &amp; crt.sh</label>
+          <label><input id="pivotUsername" type="checkbox" checked> Pivot handles</label>
+          <label><input id="dnsBrute" type="checkbox" checked> Scoped DNS</label>
+          <label><input id="lookalike" type="checkbox" checked> Lookalikes</label>
+          <label><input id="opsecHashOnly" type="checkbox"> OPSEC hash-only</label>
+          <label><input id="redact" type="checkbox"> Redact PII</label>
+          <label><input id="offline" type="checkbox"> Offline mode</label>
+        </div>
+
+        <button id="submitBtn" class="btn btn-primary" type="submit">Run Scan</button>
+        <div id="errorBanner" class="error-banner"></div>
+      </form>
+    </section>
+
+    <section id="statusCard" class="card" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <strong id="scanHeadline">Initializing scan…</strong>
+        <span id="scanIdBadge" class="sub"></span>
+      </div>
+      <div id="collectorGrid" class="status-grid"></div>
+    </section>
+
+    <section id="resultsCard" class="card" style="display:none;">
+      <h2 style="margin:0 0 6px;font-size:18px;">Scan Results</h2>
+      <div id="kpiRow" class="kpi-row"></div>
+      <div class="actions-row">
+        <a id="openHtmlBtn" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Open HTML Report</a>
+        <a id="dlHtmlBtn" class="btn btn-secondary">Download HTML</a>
+        <a id="dlJsonBtn" class="btn btn-secondary">Download JSON</a>
+      </div>
+      <div id="hashLine" class="hash-line"></div>
+
+      <h3 style="margin:18px 0 4px;font-size:15px;">Ranked Candidate Identities</h3>
+      <div id="namesContainer"></div>
+
+      <h3 style="margin:18px 0 4px;font-size:15px;">Positive Findings (Provenance &amp; Two-Signal Verification)</h3>
+      <div id="hitsContainer"></div>
+
+      <h3 style="margin:18px 0 4px;font-size:15px;">Relationship Graph Edges</h3>
+      <div id="graphContainer"></div>
+
+      <h3 style="margin:18px 0 4px;font-size:15px;">Platform &amp; Social Coverage Matrix</h3>
+      <div id="coverageContainer"></div>
+
+      <h3 style="margin:18px 0 4px;font-size:15px;">Manual Dorks (Meta, Social &amp; India Corporate)</h3>
+      <div id="dorksContainer"></div>
+    </section>
+
+    <footer>
+      SIIG queries only publicly accessible records &bull; Local audit logs store SHA-256 input hashes only.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById("scanForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const errorBanner = document.getElementById("errorBanner");
+      const statusCard = document.getElementById("statusCard");
+      const scanHeadline = document.getElementById("scanHeadline");
+      const scanIdBadge = document.getElementById("scanIdBadge");
+      const collectorGrid = document.getElementById("collectorGrid");
+      const resultsCard = document.getElementById("resultsCard");
+      const kpiRow = document.getElementById("kpiRow");
+      const hashLine = document.getElementById("hashLine");
+      const namesContainer = document.getElementById("namesContainer");
+      const hitsContainer = document.getElementById("hitsContainer");
+      const graphContainer = document.getElementById("graphContainer");
+      const coverageContainer = document.getElementById("coverageContainer");
+      const dorksContainer = document.getElementById("dorksContainer");
+      const openHtmlBtn = document.getElementById("openHtmlBtn");
+      const dlHtmlBtn = document.getElementById("dlHtmlBtn");
+      const dlJsonBtn = document.getElementById("dlJsonBtn");
+      const healthPill = document.getElementById("healthPill");
+
+      let pollTimer = null;
+
+      function showError(msg) {
+        errorBanner.textContent = msg;
+        errorBanner.style.display = "block";
+      }
+
+      function clearError() {
+        errorBanner.textContent = "";
+        errorBanner.style.display = "none";
+      }
+
+      function safeHttpUrl(raw) {
+        if (!raw) return null;
+        try {
+          const parsed = new URL(raw);
+          if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+            return parsed.href;
+          }
+        } catch (_e) {
+          return null;
+        }
+        return null;
+      }
+
+      async function loadDoctor() {
+        try {
+          const res = await fetch("/api/doctor");
+          if (!res.ok) throw new Error("status " + res.status);
+          const data = await res.json();
+          healthPill.textContent = data.ready ? "Environment Ready" : "Environment Warning";
+          healthPill.classList.add(data.ready ? "ok" : "fail");
+        } catch (_err) {
+          healthPill.textContent = "Health Check Unavailable";
+        }
+      }
+
+      function renderStatuses(statuses) {
+        collectorGrid.replaceChildren();
+        for (const st of statuses || []) {
+          const box = document.createElement("div");
+          box.className = "collector";
+
+          const name = document.createElement("div");
+          name.className = "name";
+          name.textContent = st.name;
+
+          const badge = document.createElement("span");
+          badge.className = "state state-" + st.status;
+          badge.textContent = st.status;
+
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = st.findings_count + " item(s) • " + Math.round(st.duration_ms || 0) + " ms";
+
+          box.append(name, badge, meta);
+          collectorGrid.appendChild(box);
+        }
+      }
+
+      function renderReport(scanId, report) {
+        resultsCard.style.display = "block";
+        openHtmlBtn.href = "/api/scans/" + scanId + "/report.html";
+        dlHtmlBtn.href = "/api/scans/" + scanId + "/report.html?download=1";
+        dlJsonBtn.href = "/api/scans/" + scanId + "/report.json?download=1";
+
+        const s = report.summary;
+        const kpis = [
+          ["Positive Hits", s.positive_findings],
+          ["Metadata", s.metadata_findings],
+          ["Correlations", s.correlations_count],
+          ["Not Found", s.negative_findings],
+          ["Errors", s.error_findings],
+          ["Duration (ms)", Math.round(report.duration_ms)],
+        ];
+        kpiRow.replaceChildren();
+        for (const [k, v] of kpis) {
+          const el = document.createElement("div");
+          el.className = "kpi";
+          const kEl = document.createElement("div");
+          kEl.className = "k";
+          kEl.textContent = k;
+          const vEl = document.createElement("div");
+          vEl.className = "v";
+          vEl.textContent = String(v);
+          el.append(kEl, vEl);
+          kpiRow.appendChild(el);
+        }
+
+        hashLine.textContent = "SHA-256 (raw findings): " + report.raw_findings_sha256;
+
+        // Ranked Candidate Names
+        namesContainer.replaceChildren();
+        const names = report.candidate_names || [];
+        if (!names.length) {
+          const np = document.createElement("p");
+          np.className = "sub";
+          np.textContent = "No candidate identity names extracted yet.";
+          namesContainer.appendChild(np);
+        } else {
+          const nTable = document.createElement("table");
+          const nHead = document.createElement("thead");
+          const nHr = document.createElement("tr");
+          for (const h of ["Candidate Name", "Tier", "Sources", "Platforms", "Roles / Locations"]) {
+            const th = document.createElement("th");
+            th.textContent = h;
+            nHr.appendChild(th);
+          }
+          nHead.appendChild(nHr);
+          const nBody = document.createElement("tbody");
+          for (const cn of names) {
+            const tr = document.createElement("tr");
+            const tdName = document.createElement("td");
+            tdName.textContent = cn.canonical_name;
+            const tdTier = document.createElement("td");
+            tdTier.textContent = cn.tier + " (" + Math.round((cn.confidence || 0) * 100) + "%)";
+            const tdCnt = document.createElement("td");
+            tdCnt.textContent = String(cn.source_count);
+            const tdPlats = document.createElement("td");
+            tdPlats.textContent = (cn.sources || []).join(", ");
+            const tdMeta = document.createElement("td");
+            const parts = [];
+            if (cn.designations && cn.designations.length) parts.push("Roles: " + cn.designations.join(", "));
+            if (cn.locations && cn.locations.length) parts.push("Loc: " + cn.locations.join(", "));
+            tdMeta.textContent = parts.join(" • ") || "—";
+            tr.append(tdName, tdTier, tdCnt, tdPlats, tdMeta);
+            nBody.appendChild(tr);
+          }
+          nTable.append(nHead, nBody);
+          namesContainer.appendChild(nTable);
+        }
+
+        const hits = (report.findings || []).filter((f) => f.exists === true);
+        hitsContainer.replaceChildren();
+        if (!hits.length) {
+          const p = document.createElement("p");
+          p.className = "sub";
+          p.textContent = "No confirmed public account matches found. Check the Coverage Matrix and Manual Dorks below for login-walled platforms.";
+          hitsContainer.appendChild(p);
+        } else {
+          const table = document.createElement("table");
+          const thead = document.createElement("thead");
+          const hr = document.createElement("tr");
+          for (const h of ["Platform", "Entity", "Source", "Match / Date", "Conf", "URL"]) {
+            const th = document.createElement("th");
+            th.textContent = h;
+            hr.appendChild(th);
+          }
+          thead.appendChild(hr);
+          const tbody = document.createElement("tbody");
+          for (const f of hits) {
+            const tr = document.createElement("tr");
+            const cPlat = document.createElement("td");
+            cPlat.textContent = f.platform;
+            const cEnt = document.createElement("td");
+            cEnt.textContent = f.entity_type;
+            const cSrc = document.createElement("td");
+            cSrc.textContent = f.source_tool;
+            const cMatch = document.createElement("td");
+            const rule = f.corroborated ? "Verified (2+ signals)" : "1-Signal (Verify)";
+            cMatch.textContent = f.data_date ? (rule + " • " + f.data_date) : rule;
+            const cConf = document.createElement("td");
+            cConf.textContent = Math.round((f.confidence || 0) * 100) + "%";
+            const cUrl = document.createElement("td");
+            const safe = safeHttpUrl(f.url);
+            if (safe) {
+              const a = document.createElement("a");
+              a.href = safe;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.textContent = safe;
+              cUrl.appendChild(a);
+            } else {
+              cUrl.textContent = "—";
+            }
+            tr.append(cPlat, cEnt, cSrc, cMatch, cConf, cUrl);
+            tbody.appendChild(tr);
+          }
+          table.append(thead, tbody);
+          hitsContainer.appendChild(table);
+        }
+
+        // Relationship graph edges
+        graphContainer.replaceChildren();
+        const edges = (report.graph && report.graph.edges) ? report.graph.edges : [];
+        if (!edges.length) {
+          const gp = document.createElement("p");
+          gp.className = "sub";
+          gp.textContent = "No relationship graph edges.";
+          graphContainer.appendChild(gp);
+        } else {
+          const gTable = document.createElement("table");
+          const gHead = document.createElement("thead");
+          const gHr = document.createElement("tr");
+          for (const h of ["Source", "Relation", "Target", "Verified", "Evidence"]) {
+            const th = document.createElement("th");
+            th.textContent = h;
+            gHr.appendChild(th);
+          }
+          gHead.appendChild(gHr);
+          const gBody = document.createElement("tbody");
+          for (const e of edges) {
+            const tr = document.createElement("tr");
+            const c1 = document.createElement("td");
+            c1.textContent = e.source;
+            const c2 = document.createElement("td");
+            c2.textContent = e.relation;
+            const c3 = document.createElement("td");
+            c3.textContent = e.target;
+            const c4 = document.createElement("td");
+            c4.textContent = e.verified ? "Yes" : "Single-Signal";
+            const c5 = document.createElement("td");
+            c5.textContent = e.evidence || "";
+            tr.append(c1, c2, c3, c4, c5);
+            gBody.appendChild(tr);
+          }
+          gTable.append(gHead, gBody);
+          graphContainer.appendChild(gTable);
+        }
+
+        // Inline Coverage Matrix (Meta, Social, Rate Limits, Optional APIs)
+        coverageContainer.replaceChildren();
+        const cov = report.coverage_matrix || [];
+        if (cov.length) {
+          const cTable = document.createElement("table");
+          const cHead = document.createElement("thead");
+          const cHr = document.createElement("tr");
+          for (const h of ["Platform", "Category", "Coverage", "Link", "Note"]) {
+            const th = document.createElement("th");
+            th.textContent = h;
+            cHr.appendChild(th);
+          }
+          cHead.appendChild(cHr);
+          const cBody = document.createElement("tbody");
+          for (const item of cov) {
+            const tr = document.createElement("tr");
+            const tdP = document.createElement("td");
+            tdP.textContent = item.platform;
+            const tdC = document.createElement("td");
+            tdC.textContent = item.category;
+            const tdS = document.createElement("td");
+            tdS.textContent = String(item.coverage_status || "").replaceAll("_", " ");
+            const tdL = document.createElement("td");
+            const safe = safeHttpUrl(item.url);
+            if (safe) {
+              const a = document.createElement("a");
+              a.href = safe;
+              a.target = "_blank";
+              a.rel = "noopener noreferrer";
+              a.textContent = "Open";
+              tdL.appendChild(a);
+            } else {
+              tdL.textContent = "—";
+            }
+            const tdN = document.createElement("td");
+            tdN.textContent = item.note || "";
+            tr.append(tdP, tdC, tdS, tdL, tdN);
+            cBody.appendChild(tr);
+          }
+          cTable.append(cHead, cBody);
+          coverageContainer.appendChild(cTable);
+        }
+
+        // Clickable Dorks
+        dorksContainer.replaceChildren();
+        const stubRec = (report.findings || []).find((f) => f.platform === "india_public_records");
+        const dorks = stubRec && stubRec.metadata ? (stubRec.metadata.dork_links || []) : [];
+        if (dorks.length) {
+          const dTable = document.createElement("table");
+          const dHead = document.createElement("thead");
+          const dHr = document.createElement("tr");
+          for (const h of ["Pivot", "Query", "Search"]) {
+            const th = document.createElement("th");
+            th.textContent = h;
+            dHr.appendChild(th);
+          }
+          dHead.appendChild(dHr);
+          const dBody = document.createElement("tbody");
+          for (const dk of dorks) {
+            const tr = document.createElement("tr");
+            const tdLab = document.createElement("td");
+            tdLab.textContent = dk.label || "";
+            const tdQ = document.createElement("td");
+            const code = document.createElement("code");
+            code.textContent = dk.query || "";
+            tdQ.appendChild(code);
+            const tdS = document.createElement("td");
+            const gSafe = safeHttpUrl(dk.google_url);
+            const dSafe = safeHttpUrl(dk.ddg_url);
+            if (gSafe) {
+              const ag = document.createElement("a");
+              ag.href = gSafe;
+              ag.target = "_blank";
+              ag.rel = "noopener noreferrer";
+              ag.textContent = "Google";
+              tdS.appendChild(ag);
+            }
+            if (gSafe && dSafe) {
+              tdS.appendChild(document.createTextNode(" • "));
+            }
+            if (dSafe) {
+              const ad = document.createElement("a");
+              ad.href = dSafe;
+              ad.target = "_blank";
+              ad.rel = "noopener noreferrer";
+              ad.textContent = "DDG";
+              tdS.appendChild(ad);
+            }
+            tr.append(tdLab, tdQ, tdS);
+            dBody.appendChild(tr);
+          }
+          dTable.append(dHead, dBody);
+          dorksContainer.appendChild(dTable);
+        }
+      }
+
+      async function pollScan(scanId) {
+        try {
+          const res = await fetch("/api/scans/" + scanId);
+          if (!res.ok) throw new Error("Polling failed (" + res.status + ")");
+          const data = await res.json();
+          renderStatuses(data.tool_statuses);
+          if (data.status === "completed" && data.report) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            scanHeadline.textContent = "Scan Completed";
+            submitBtn.disabled = false;
+            renderReport(scanId, data.report);
+          } else if (data.status === "error") {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            scanHeadline.textContent = "Scan Failed";
+            showError(data.error || "Unknown error");
+            submitBtn.disabled = false;
+          } else {
+            scanHeadline.textContent = "Running collectors…";
+          }
+        } catch (err) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          showError(String(err));
+          submitBtn.disabled = false;
+        }
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearError();
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        resultsCard.style.display = "none";
+        const rawHops = Number.parseInt(document.getElementById("maxPivotHops").value, 10);
+        const payload = {
+          phone: document.getElementById("phone").value.trim() || null,
+          email: document.getElementById("email").value.trim() || null,
+          domain: document.getElementById("domain").value.trim() || null,
+          company_name: document.getElementById("companyName").value.trim() || null,
+          cin: document.getElementById("cin").value.trim() || null,
+          gstin: document.getElementById("gstin").value.trim() || null,
+          profile_urls: document.getElementById("profileUrls").value.trim(),
+          usernames: document.getElementById("usernames").value.trim(),
+          max_pivot_hops: Number.isNaN(rawHops) ? 2 : Math.max(0, Math.min(3, rawHops)),
+          region: document.getElementById("region").value.trim() || "IN",
+          check_mx: document.getElementById("checkMx").checked,
+          check_rdap: document.getElementById("checkRdap").checked,
+          pivot_username: document.getElementById("pivotUsername").checked,
+          enable_dns_bruteforce: document.getElementById("dnsBrute").checked,
+          enable_lookalike: document.getElementById("lookalike").checked,
+          opsec_hash_only: document.getElementById("opsecHashOnly").checked,
+          redact: document.getElementById("redact").checked,
+          offline: document.getElementById("offline").checked,
+        };
+        if (!payload.phone && !payload.email && !payload.domain && !payload.company_name && !payload.cin && !payload.gstin && !payload.profile_urls && !payload.usernames) {
+          showError("Enter at least one target: phone, email, domain, company name, CIN, GSTIN, profile URL, or handle.");
+          return;
+        }
+
+        submitBtn.disabled = true;
+        try {
+          const res = await fetch("/api/scan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const body = await res.json();
+          if (!res.ok) {
+            showError(body.detail || "Scan request rejected.");
+            submitBtn.disabled = false;
+            return;
+          }
+          const scanId = body.scan_id;
+          statusCard.style.display = "block";
+          scanIdBadge.textContent = "ID: " + scanId;
+          scanHeadline.textContent = "Starting collectors…";
+          collectorGrid.replaceChildren();
+          pollScan(scanId);
+          pollTimer = setInterval(() => pollScan(scanId), 600);
+        } catch (err) {
+          showError(String(err));
+          submitBtn.disabled = false;
+        }
+      });
+
+      loadDoctor();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIRweb — Unified Web &amp; API Security Posture Dashboard</title>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #475569;
+      --border: #e2e8f0; --primary: #1e3a8a; --primary-soft: #eff6ff;
+      --crit: #991b1b; --crit-bg: #fee2e2; --high: #9a3412; --high-bg: #ffedd5;
+      --med: #92400e; --med-bg: #fef3c7; --low: #1e40af; --low-bg: #dbeafe;
+      --pass: #166534; --pass-bg: #dcfce7;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; }
+    .container { max-width: 1240px; margin: 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); padding-bottom: 14px; margin-bottom: 20px; gap: 16px; flex-wrap: wrap; }
+    .header h1 { margin: 0; font-size: 21px; color: var(--primary); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 22px; }
+    .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 12px; text-align: center; background: #fff; }
+    .kpi .num { font-size: 22px; font-weight: 700; color: var(--primary); }
+    .kpi.crit .num { color: var(--crit); }
+    .kpi.pass .num { color: var(--pass); }
+    .kpi .lbl { font-size: 10.5px; text-transform: uppercase; color: var(--muted); }
+    h2 { font-size: 16px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin: 26px 0 12px 0; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; background: var(--primary-soft); padding: 10px 14px; border-radius: 8px; border: 1px solid #bfdbfe; }
+    .toolbar select, .toolbar input, .wizard input, .wizard select { padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 12px; background: #fff; }
+    .btn { background: var(--primary); color: #fff; border: none; border-radius: 5px; padding: 7px 13px; cursor: pointer; font-size: 12px; font-weight: 600; }
+    .btn.danger { background: var(--crit); }
+    .btn.secondary { background: #475569; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 12.5px; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .sev-Critical { background: var(--crit-bg); color: var(--crit); }
+    .sev-High { background: var(--high-bg); color: var(--high); }
+    .sev-Medium { background: var(--med-bg); color: var(--med); }
+    .sev-Low, .sev-Info { background: var(--low-bg); color: var(--low); }
+    .st-FIXED, .st-COMPLETED { background: var(--pass-bg); color: var(--pass); }
+    .st-OPEN, .st-REOPENED { background: var(--crit-bg); color: var(--crit); }
+    .st-FALSE_POSITIVE, .st-RISK_ACCEPTED { background: #f1f5f9; color: #334155; }
+    .wizard { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 22px; }
+    .wizard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+    code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-size: 11.5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>TIRweb — Unified Web &amp; API Security Posture Dashboard</h1>
+        <div style="color: var(--muted);">Attack Surface Management, Deduplicated Findings, Trends &amp; Guided Assessment</div>
+      </div>
+      <div style="text-align: right; font-size: 12px; color: var(--muted);">
+        TIRweb v1.0.0 (Production)<br />
+        Environment Scope: <strong>ALL ENVIRONMENTS</strong><br />
+        Generated: 05 Dec 2026, 11:12 UTC
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi"><div class="num">1</div><div class="lbl">Registered APIs</div></div>
+      <div class="kpi"><div class="num">9</div><div class="lbl">Total Endpoints</div></div>
+      <div class="kpi pass"><div class="num">3</div><div class="lbl">Auth Endpoints</div></div>
+      <div class="kpi crit"><div class="num">0</div><div class="lbl">Unauth Endpoints</div></div>
+      <div class="kpi crit"><div class="num">7</div><div class="lbl">Critical / High Open</div></div>
+      <div class="kpi"><div class="num">1</div><div class="lbl">Missing Auth Signals</div></div>
+      <div class="kpi"><div class="num">5</div><div class="lbl">Weak Authz (BOLA/BFLA)</div></div>
+      <div class="kpi"><div class="num">1</div><div class="lbl">Deprecated APIs</div></div>
+      <div class="kpi"><div class="num">57.1%</div><div class="lbl">Latest Coverage</div></div>
+    </div>
+
+    <div class="wizard">
+      <strong style="color: var(--primary);">Guided Assessment Workflow (Steps 1–13)</strong>
+      <div style="color: var(--muted); font-size: 12px; margin-top: 4px;">
+        1. Target &amp; Scope → 2. Web/API Ruleset → 3. OpenAPI/GraphQL/Proto/HAR → 4. Auth &amp; Identities → 5. Safe Mode → 6. Execute &amp; Triage
+      </div>
+      <div class="wizard-grid">
+        <input id="wizTarget" type="text" placeholder="Target URL (e.g. https://staging.example.in)" value="https://staging.example.in" />
+        <select id="wizChecklist">
+          <option value="rules/tirweb_api_v1.yaml">API Security (OWASP API Top 10 + DPDP)</option>
+          <option value="rules/tirweb_checklist_v1.yaml">Web + API Compliance (42 Controls)</option>
+          <option value="rules/tirweb_wstg_v42_full.yaml">Full OWASP WSTG v4.2 (99 Controls)</option>
+        </select>
+        <select id="wizProfile">
+          <option value="core">Profile: core</option>
+          <option value="bfsi_fintech">Profile: bfsi_fintech</option>
+          <option value="saas_multitenant">Profile: saas_multitenant</option>
+          <option value="healthcare_pii">Profile: healthcare_pii</option>
+          <option value="ecommerce">Profile: ecommerce</option>
+        </select>
+        <select id="wizMode">
+          <option value="safe_active">Mode 2: safe_active</option>
+          <option value="passive">Mode 1: passive</option>
+          <option value="comprehensive">Mode 3: comprehensive</option>
+          <option value="manual_assist">Mode 4: manual_assist</option>
+        </select>
+      </div>
+      <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        
+        <button class="btn secondary" onclick="buildCliCmd()">Generate CLI Command</button>
+        <code id="cliPreview">tirweb scan --target https://staging.example.in --checklist rules/tirweb_api_v1.yaml --client "Assessment" --mode safe_active</code>
+        
+      </div>
+    </div>
+
+    <h2>1. API Inventory &amp; Attack Surface Ownership</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Application</th>
+          <th>API Name</th>
+          <th>Environment</th>
+          <th>Owner / Team</th>
+          <th>Exposure</th>
+          <th>Criticality</th>
+          <th>Endpoints</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><strong>OrdersPlatform</strong></td>
+          <td>FinTechOrdersAPI</td>
+          <td>staging</td>
+          <td>PlatformSecTeam (Payments)</td>
+          <td>public</td>
+          <td>critical</td>
+          <td>9</td>
+        </tr>
+        
+      </tbody>
+    </table>
+
+    <h2>2. Deduplicated Findings &amp; Analyst Triage</h2>
+    <div class="toolbar">
+      <strong>Filter:</strong>
+      <select id="fltApp" onchange="filterFindings()">
+        <option value="">All Applications / Targets</option>
+        
+        <option value="http://127.0.0.1:54842">OrdersPlatform — FinTechOrdersAPI</option>
+        
+      </select>
+      <select id="fltEnv" onchange="filterFindings()">
+        <option value="">All Environments</option>
+        <option value="development">development</option>
+        <option value="testing">testing</option>
+        <option value="staging">staging</option>
+        <option value="production">production</option>
+      </select>
+      <select id="fltSev" onchange="filterFindings()">
+        <option value="">All Severities</option>
+        <option value="Critical">Critical</option>
+        <option value="High">High</option>
+        <option value="Medium">Medium</option>
+        <option value="Low">Low</option>
+      </select>
+      <select id="fltStatus" onchange="filterFindings()">
+        <option value="">All Triage States</option>
+        <option value="OPEN">OPEN</option>
+        <option value="CONFIRMED">CONFIRMED</option>
+        <option value="REOPENED">REOPENED</option>
+        <option value="FALSE_POSITIVE">FALSE_POSITIVE</option>
+        <option value="RISK_ACCEPTED">RISK_ACCEPTED</option>
+        <option value="FIXED">FIXED</option>
+      </select>
+      <input id="fltDate" type="date" onchange="filterFindings()" title="Filter findings seen on/after date" />
+      <input id="fltSearch" type="text" placeholder="Search endpoint, rule, title..." oninput="filterFindings()" style="min-width: 220px;" />
+    </div>
+    <table id="findingsTable">
+      <thead>
+        <tr>
+          <th>UID</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Env</th>
+          <th>Check / Endpoint</th>
+          <th>Title &amp; Evidence</th>
+          
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Low" data-status="OPEN" data-date="2026-12-05">
+          <td><code>e1c4019b4d</code></td>
+          <td><span class="badge sev-Low">Low</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Technology Stack Disclosure via &#39;server&#39; Header</strong><br /><span style="color: var(--muted);">server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Low" data-status="OPEN" data-date="2026-12-05">
+          <td><code>0a575d489f</code></td>
+          <td><span class="badge sev-Low">Low</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Missing Permissions-Policy Header</strong><br /><span style="color: var(--muted);">Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;permissions-policy&#39;.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Low" data-status="OPEN" data-date="2026-12-05">
+          <td><code>93e120381a</code></td>
+          <td><span class="badge sev-Low">Low</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Missing Referrer-Policy Header</strong><br /><span style="color: var(--muted);">Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;referrer-policy&#39;.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Low" data-status="OPEN" data-date="2026-12-05">
+          <td><code>06b1507bf4</code></td>
+          <td><span class="badge sev-Low">Low</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Missing X-Content-Type-Options: nosniff Header</strong><br /><span style="color: var(--muted);">Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;x-content-type-options&#39;.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>c8b411f041</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Missing Clickjacking Protection (X-Frame-Options / CSP frame-ancestors)</strong><br /><span style="color: var(--muted);">Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;x-frame-options&#39;.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>39fe6694ed</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Missing Content-Security-Policy (CSP) Header</strong><br /><span style="color: var(--muted);">Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;content-security-policy&#39;.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>62c4a613b7</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Missing Automatic HTTP-to-HTTPS Redirect</strong><br /><span style="color: var(--muted);">GET http://127.0.0.1:54842 returned HTTP 200 (Location: &#39;none&#39;).</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="High" data-status="OPEN" data-date="2026-12-05">
+          <td><code>e3ff6e161c</code></td>
+          <td><span class="badge sev-High">High</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-004</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>Target Configured Over Cleartext HTTP (No TLS)</strong><br /><span style="color: var(--muted);">Target URL &#39;http://127.0.0.1:54842&#39; uses unencrypted &#39;http://&#39; transport.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>e3b2f590d2</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-003</strong><br /><code>POST /graphql</code></td>
+          <td><strong>Missing GraphQL Query Depth Limit (/graphql)</strong><br /><span style="color: var(--muted);">POST http://127.0.0.1:54842/graphql accepted a 12-level nested query without depth rejection.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>26f253bcdd</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-003</strong><br /><code>POST /graphql</code></td>
+          <td><strong>GraphQL Schema Introspection Enabled (/graphql)</strong><br /><span style="color: var(--muted);">POST http://127.0.0.1:54842/graphql returned full schema (2 types, 0 queries, 0 mutations).</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>2aeb098d09</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-002</strong><br /><code>GET /graphql</code></td>
+          <td><strong>No Rate-Limiting Headers or Throttling Observed on &#39;/graphql&#39;</strong><br /><span style="color: var(--muted);">Sent 8 rapid GET requests to http://127.0.0.1:54842/graphql; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>cbfdc8c9bd</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-002</strong><br /><code>GET /api/v1/admin/audit-export</code></td>
+          <td><strong>No Rate-Limiting Headers or Throttling Observed on &#39;/api/v1/admin/audit-export&#39;</strong><br /><span style="color: var(--muted);">Sent 8 rapid GET requests to http://127.0.0.1:54842/api/v1/admin/audit-export; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Medium" data-status="OPEN" data-date="2026-12-05">
+          <td><code>d39c3699c5</code></td>
+          <td><span class="badge sev-Medium">Medium</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-INF-002</strong><br /><code>GET /api/v1/orders</code></td>
+          <td><strong>No Rate-Limiting Headers or Throttling Observed on &#39;/api/v1/orders&#39;</strong><br /><span style="color: var(--muted);">Sent 8 rapid GET requests to http://127.0.0.1:54842/api/v1/orders; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Critical" data-status="OPEN" data-date="2026-12-05">
+          <td><code>595855db98</code></td>
+          <td><span class="badge sev-Critical">Critical</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-IAM-003</strong><br /><code>GET http://127.0.0.1:54842</code></td>
+          <td><strong>API Endpoint Accepted Malformed Bearer Token (&#39;/api/v1/orders&#39;)</strong><br /><span style="color: var(--muted);">GET http://127.0.0.1:54842/api/v1/orders with malformed JWT returned HTTP 200.</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Critical" data-status="OPEN" data-date="2026-12-05">
+          <td><code>757fe181d1</code></td>
+          <td><span class="badge sev-Critical">Critical</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-IAM-002</strong><br /><code>GET /api/v1/admin/audit-export</code></td>
+          <td><strong>BFLA: &#39;user&#39; Role Reached GET &#39;/api/v1/admin/audit-export&#39; (HTTP 200)</strong><br /><span style="color: var(--muted);">GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for &#39;user_alice&#39; (role=user) and HTTP 200 for &#39;admin&#39; (role=admin).</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Critical" data-status="OPEN" data-date="2026-12-05">
+          <td><code>2ba229fe57</code></td>
+          <td><span class="badge sev-Critical">Critical</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-IAM-002</strong><br /><code>GET /api/v1/admin/audit-export</code></td>
+          <td><strong>BFLA: &#39;anonymous&#39; Role Reached GET &#39;/api/v1/admin/audit-export&#39; (HTTP 200)</strong><br /><span style="color: var(--muted);">GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for &#39;anonymous&#39; (role=anonymous) and HTTP 200 for &#39;admin&#39; (role=admin).</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="High" data-status="OPEN" data-date="2026-12-05">
+          <td><code>d586ac443d</code></td>
+          <td><span class="badge sev-High">High</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-IAM-002</strong><br /><code>GET /api/v1/orders/ORD-101</code></td>
+          <td><strong>BFLA: &#39;user&#39; Role Reached GET &#39;/api/v1/orders/ORD-101&#39; (HTTP 200)</strong><br /><span style="color: var(--muted);">GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for &#39;user_alice&#39; (role=user) and HTTP 200 for &#39;admin&#39; (role=admin).</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="High" data-status="OPEN" data-date="2026-12-05">
+          <td><code>52c11ab636</code></td>
+          <td><span class="badge sev-High">High</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-IAM-002</strong><br /><code>GET /api/v1/orders/ORD-101</code></td>
+          <td><strong>BFLA: &#39;anonymous&#39; Role Reached GET &#39;/api/v1/orders/ORD-101&#39; (HTTP 200)</strong><br /><span style="color: var(--muted);">GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for &#39;anonymous&#39; (role=anonymous) and HTTP 200 for &#39;admin&#39; (role=admin).</span></td>
+          
+        </tr>
+        
+        <tr class="finding-row" data-env="staging" data-sev="Critical" data-status="OPEN" data-date="2026-12-05">
+          <td><code>bdb4d0f1bd</code></td>
+          <td><span class="badge sev-Critical">Critical</span></td>
+          <td><span class="badge st-OPEN">OPEN</span></td>
+          <td>staging</td>
+          <td><strong>API-IAM-001</strong><br /><code>GET /api/v1/orders/ORD-101</code></td>
+          <td><strong>Potential BOLA / Cross-User Object Access on &#39;/api/v1/orders/ORD-101&#39;</strong><br /><span style="color: var(--muted);">GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for &#39;admin&#39; (admin) and HTTP 200 for &#39;user_alice&#39; (user) with matching payload digest.</span></td>
+          
+        </tr>
+        
+      </tbody>
+    </table>
+
+    <h2>3. Security Posture Trend History</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Timestamp (UTC)</th>
+          <th>Target</th>
+          <th>Environment</th>
+          <th>Findings</th>
+          <th>Conclusiveness</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td>#1</td>
+          <td>2026-12-05T11:12:30.533129+00:00</td>
+          <td>http://127.0.0.1:54842</td>
+          <td>staging</td>
+          <td>23</td>
+          <td>8 / 14</td>
+        </tr>
+        
+      </tbody>
+    </table>
+
+    <h2>4. Scheduled Assessments</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Schedule</th>
+          <th>Target</th>
+          <th>Environment</th>
+          <th>Mode</th>
+          <th>Window (UTC)</th>
+          <th>Last Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr><td colspan="6" style="color: var(--muted);">No scheduled assessments configured.</td></tr>
+        
+      </tbody>
+    </table>
+    
+  </div>
+
+  <script>
+    function filterFindings() {
+      const env = document.getElementById('fltEnv').value;
+      const appF = document.getElementById('fltApp')?.value.toLowerCase() || '';
+      const sev = document.getElementById('fltSev').value;
+      const st = document.getElementById('fltStatus').value;
+      const dt = document.getElementById('fltDate')?.value || '';
+      const q = document.getElementById('fltSearch').value.toLowerCase();
+      document.querySelectorAll('.finding-row').forEach(row => {
+        const okApp = !appF || row.innerText.toLowerCase().includes(appF);
+        const okEnv = !env || row.dataset.env === env;
+        const okSev = !sev || row.dataset.sev === sev;
+        const okSt = !st || row.dataset.status === st;
+        const okDt = !dt || (row.dataset.date || '') >= dt;
+        const okQ = !q || row.innerText.toLowerCase().includes(q);
+        row.style.display = (okApp && okEnv && okSev && okSt && okDt && okQ) ? '' : 'none';
+      });
+    }
+    async function runManualAssist() {
+      const tok = document.getElementById('wizToken')?.value || '';
+      const out = document.getElementById('manOutput');
+      out.textContent = 'Sending request...';
+      const res = await fetch('/api/manual-test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+        body: JSON.stringify({
+          target: document.getElementById('manTarget').value,
+          endpoint: document.getElementById('manEndpoint').value,
+          method: document.getElementById('manMethod').value,
+          body: document.getElementById('manBody').value || null
+        })
+      });
+      out.textContent = JSON.stringify(await res.json(), null, 2);
+    }
+    function buildCliCmd() {
+      const t = document.getElementById('wizTarget').value || 'https://staging.example.in';
+      const c = document.getElementById('wizChecklist').value;
+      const p = document.getElementById('wizProfile').value;
+      const m = document.getElementById('wizMode').value;
+      document.getElementById('cliPreview').textContent = `tirweb scan --target "${t}" --checklist ${c} --client "Assessment" --profile ${p} --mode ${m} --out report.html`;
+    }
+    async function launchScan() {
+      const tok = document.getElementById('wizToken').value;
+      const st = document.getElementById('wizStatus');
+      st.textContent = 'Running guided scan...';
+      const res = await fetch('/api/scans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+        body: JSON.stringify({
+          target: document.getElementById('wizTarget').value,
+          checklist: document.getElementById('wizChecklist').value,
+          profile: document.getElementById('wizProfile').value,
+          mode: document.getElementById('wizMode').value,
+          client: 'Guided Web Assessment'
+        })
+      });
+      const data = await res.json();
+      st.textContent = res.ok ? `Completed (#${data.assessment_id})` : `Error: ${data.error || res.status}`;
+      if (res.ok) setTimeout(() => location.reload(), 800);
+    }
+    async function emergencyStop() {
+      const tok = document.getElementById('wizToken').value;
+      await fetch('/api/scans/stop', { method: 'POST', headers: { 'Authorization': 'Bearer ' + tok } });
+      document.getElementById('wizStatus').textContent = 'Emergency stop triggered.';
+    }
+    async function triageFinding(uid, status) {
+      const tok = document.getElementById('wizToken')?.value || prompt('Enter Analyst/Admin Bearer Token:');
+      if (!tok) return;
+      const justification = status === 'FALSE_POSITIVE' ? (prompt('Justification:') || 'Verified safe') : 'Analyst validated';
+      const res = await fetch('/api/findings/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok },
+        body: JSON.stringify({ finding_uid: uid, status, justification })
+      });
+      if (res.ok) location.reload();
+      else alert('Triage failed: ' + res.status);
+    }
+  </script>
+</body>
+</html>

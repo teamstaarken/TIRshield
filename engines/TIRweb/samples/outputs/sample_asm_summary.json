@@ -1,0 +1,27 @@
+{
+  "registered_assets_count": 1,
+  "registered_endpoints_count": 9,
+  "exposure_breakdown": {
+    "public": 1,
+    "internal": 0,
+    "partner": 0,
+    "other": 0
+  },
+  "shadow_apis": [],
+  "deprecated_endpoints": [
+    {
+      "application": "OrdersPlatform",
+      "api": "FinTechOrdersAPI",
+      "method": "POST",
+      "path": "/graphql#query:legacyExport"
+    },
+    {
+      "application": "observed",
+      "api": "http://127.0.0.1:54842",
+      "method": "POST",
+      "path": "/graphql#query:legacyExport"
+    }
+  ],
+  "unauthenticated_endpoints": [],
+  "unused_documented_endpoints": []
+}

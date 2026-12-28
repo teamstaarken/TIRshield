@@ -1,0 +1,15 @@
+type Query {
+  order(id: ID!): Order
+  publicCatalog: [String!]!
+  legacyExport: String @deprecated(reason: "Use v2 reporting API")
+}
+
+type Mutation {
+  approveOrder(id: ID!, approved: Boolean!): Order
+}
+
+type Order {
+  id: ID!
+  customerEmail: String
+  totalAmount: Float
+}

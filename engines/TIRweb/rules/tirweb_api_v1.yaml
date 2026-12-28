@@ -1,0 +1,314 @@
+schema_version: "1.0.0"
+tool_suite: "TIRweb"
+metadata:
+  description: "TIRweb Unified OWASP API Security Top 10 (2023) & Indian Regulatory Compliance Ruleset"
+  supported_profiles:
+    - "core"
+    - "bfsi_fintech"
+    - "saas_multitenant"
+    - "healthcare_pii"
+    - "ecommerce"
+
+modules:
+  - module_id: "TIR-API"
+    name: "Unified API Security, Specification & Authorization Engine"
+    checks:
+      - id: "API-INF-001"
+        title: "[API9:2023] API Specification Validation & Consolidated Endpoint Inventory"
+        category: "Improper Inventory Management"
+        severity: "Medium"
+        execution_mode: "automated"
+        protocol: "rest"
+        tool_binding: ["api_spec_validate"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Ingest OpenAPI 2.0/3.0/3.1, GraphQL schemas, HAR archives, and JS bundles to build a deduplicated API inventory."
+          - "Validate specifications for missing authentication schemes, cleartext servers, undeclared parameters, and deprecated operations."
+        compliance:
+          india:
+            - "CERT-In CISG-2024-01 (API & Asset Inventory Governance)"
+            - "CERT-In CISG-2026-02 (Shadow & Deprecated API Exposure Reduction)"
+          global:
+            - "OWASP API Top 10: API9:2023 Improper Inventory Management"
+            - "ISO 27001:2022: A.5.9, A.8.9"
+          owasp_api: ["API9:2023"]
+          owasp_asvs: ["V13.1"]
+          nist_csf: ["ID.AM-2", "PR.DS-5"]
+
+      - id: "API-IAM-001"
+        title: "[API1:2023] Broken Object Level Authorization (BOLA / IDOR) Multi-Identity Matrix"
+        category: "Broken Object Level Authorization"
+        severity: "Critical"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_bola_matrix", "httpx_idor_diff", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Compare object-parameterized API endpoint responses across User A, User B, and low-privilege tokens."
+          - "Confirm cross-user and cross-tenant object identifier substitution is rejected with HTTP 403/404."
+        compliance:
+          india:
+            - "DPDP Rules 2025 - Rule 6(1)(b) (Access Control Safeguards)"
+            - "RBI Digital Payment Security Controls (Customer Data Isolation)"
+          global:
+            - "OWASP API Top 10: API1:2023 BOLA"
+            - "PCI DSS v4.0: Req. 6.2.4, 7.2"
+          owasp_api: ["API1:2023"]
+          owasp_asvs: ["V4.2.1"]
+          nist_csf: ["PR.AC-4"]
+
+      - id: "API-IAM-002"
+        title: "[API5:2023] Broken Function Level Authorization (BFLA) Multi-Role Matrix"
+        category: "Broken Function Level Authorization"
+        severity: "Critical"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_bfla_matrix", "nuclei_bfla", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Evaluate endpoint and HTTP method access across anonymous, standard user, manager, admin, and service identities."
+          - "Verify administrative and state-changing operations enforce strict server-side role authorization."
+        compliance:
+          india:
+            - "DPDP Rules 2025 - Rule 6(1)(b) (Role-Based Access Enforcement)"
+            - "CERT-In CISG-2024-01 (API Authorization)"
+          global:
+            - "OWASP API Top 10: API5:2023 BFLA"
+            - "ISO 27001:2022: A.8.2, A.8.3"
+          owasp_api: ["API5:2023"]
+          owasp_asvs: ["V4.1.1", "V4.2.2"]
+          nist_csf: ["PR.AC-4"]
+
+      - id: "API-IAM-003"
+        title: "[API2:2023] Broken Authentication, JWT Signature Bypass & OAuth 2.0 / OIDC Security"
+        category: "Broken Authentication"
+        severity: "Critical"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_jwt_oauth", "httpx_jwt", "httpx_api_auth", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Verify endpoints reject alg=none, stripped signatures, and tampered JWT claims."
+          - "Audit OAuth 2.0 / OIDC discovery metadata for HTTPS issuers, PKCE S256 support, implicit flow disabled, and strict redirect_uri validation."
+        compliance:
+          india:
+            - "RBI Digital Payment Security Controls (Token & OAuth Hygiene)"
+            - "CERT-In CISG-2024-01 (Authentication Controls)"
+          global:
+            - "OWASP API Top 10: API2:2023 Broken Authentication"
+            - "PCI DSS v4.0: Req. 8.3, 8.4"
+          owasp_api: ["API2:2023"]
+          owasp_asvs: ["V2.1", "V3.5"]
+          nist_csf: ["PR.AC-1", "PR.AC-7"]
+
+      - id: "API-IAM-004"
+        title: "[API3:2023] Broken Object Property Level Authorization (BOPLA / Mass Assignment)"
+        category: "Broken Object Property Level Authorization"
+        severity: "High"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_bopla", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Compare live API JSON responses against documented OpenAPI schemas to detect excessive or sensitive property exposure."
+          - "Verify write endpoints reject unexpected privilege attributes (role, is_admin, account_status)."
+        compliance:
+          india:
+            - "DPDP Rules 2025 - Rule 6(1)(a) & (b) (Data Minimization & Property Protection)"
+            - "CERT-In CISG-2024-01"
+          global:
+            - "OWASP API Top 10: API3:2023 BOPLA"
+            - "ISO 27001:2022: A.8.26"
+          owasp_api: ["API3:2023"]
+          owasp_asvs: ["V13.2.3"]
+          nist_csf: ["PR.DS-5"]
+
+      - id: "API-INF-002"
+        title: "[API4:2023] Unrestricted Resource Consumption & Rate Limiting Controls"
+        category: "Unrestricted Resource Consumption"
+        severity: "Medium"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_rate_limit", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Inspect API responses for standard RateLimit headers and verify bounded burst throttling (HTTP 429)."
+          - "Verify pagination limits and payload sizes are bounded server-side."
+        compliance:
+          india:
+            - "RBI Digital Payment Security Controls (API Throttling & Availability)"
+            - "CERT-In CISG-2024-01"
+          global:
+            - "OWASP API Top 10: API4:2023 Unrestricted Resource Consumption"
+            - "ISO 27001:2022: A.8.6"
+          owasp_api: ["API4:2023"]
+          owasp_asvs: ["V13.1.4"]
+          nist_csf: ["PR.PT-4"]
+
+      - id: "API-INF-003"
+        title: "[API8:2023] GraphQL Deep Security (Introspection, Depth, Aliases, Batching & Authz)"
+        category: "GraphQL Security"
+        severity: "High"
+        execution_mode: "hybrid"
+        protocol: "graphql"
+        tool_binding: ["api_graphql_deep", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Verify GraphQL introspection and GraphiQL IDE are disabled in production."
+          - "Verify query depth limits, alias limits, array batching limits, and field-level authentication are enforced."
+        compliance:
+          india:
+            - "CERT-In CISG-2024-01 (API & GraphQL Security Hardening)"
+          global:
+            - "OWASP API Top 10: API4:2023 / API8:2023"
+            - "OWASP WSTG v4.2: WSTG-APIT-01"
+          owasp_api: ["API4:2023", "API8:2023"]
+          owasp_asvs: ["V13.4"]
+          nist_csf: ["PR.AC-4", "PR.IP-1"]
+
+      - id: "API-CRY-001"
+        title: "[API3:2023 / DPDP] Sensitive Data & PII Exposure in API Payloads"
+        category: "Sensitive Data Exposure"
+        severity: "High"
+        execution_mode: "automated"
+        protocol: "rest"
+        tool_binding: ["api_sensitive_data"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Inspect API responses for unmasked personal data (PAN, Aadhaar, mobile, email), embedded JWTs, and secret keys."
+        compliance:
+          india:
+            - "DPDP Act 2023 & DPDP Rules 2025 - Rule 6(1)(a) (Personal Data Protection)"
+            - "RBI Digital Payment Security Controls"
+          global:
+            - "OWASP API Top 10: API3:2023 BOPLA"
+            - "PCI DSS v4.0: Req. 3.4"
+          owasp_api: ["API3:2023"]
+          owasp_asvs: ["V8.3"]
+          nist_csf: ["PR.DS-1", "PR.DS-2"]
+
+      - id: "API-INJ-001"
+        title: "[API8:2023] Schema-Aware API Input Validation, Injection & Error Handling"
+        category: "Input Validation & Fuzzing"
+        severity: "High"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_fuzz_input", "httpx_canary_inj", "httpx_errors", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Fuzz documented query/body parameters with type mismatches, boundary values, malformed JSON, SQL/NoSQL operators, SSTI, and path traversal probes."
+          - "Verify malformed inputs return structured 4xx validation errors without stack traces or unhandled 500s."
+        compliance:
+          india:
+            - "CERT-In CISG-2024-01 (Input Validation & Safe Error Handling)"
+          global:
+            - "OWASP API Top 10: API8:2023 Security Misconfiguration"
+            - "OWASP Top 10: A03 Injection"
+          owasp_api: ["API8:2023"]
+          owasp_asvs: ["V5.1", "V13.2"]
+          nist_csf: ["PR.DS-5"]
+
+      - id: "API-INF-004"
+        title: "[API8:2023] API Security Misconfiguration (TLS, CORS, Headers & Methods)"
+        category: "Security Misconfiguration"
+        severity: "Medium"
+        execution_mode: "automated"
+        protocol: "rest"
+        tool_binding: ["httpx_tls", "httpx_headers", "httpx_cors", "httpx_methods"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Validate HTTPS/TLS 1.2+, strict CORS origin allowlisting, security headers, and disabled TRACE/WebDAV methods."
+        compliance:
+          india:
+            - "CERT-In CISG-2024-01 (Hardening & Transport Security)"
+          global:
+            - "OWASP API Top 10: API8:2023 Security Misconfiguration"
+          owasp_api: ["API8:2023"]
+          owasp_asvs: ["V9.1", "V14.4"]
+          nist_csf: ["PR.IP-1"]
+
+      - id: "API-PRO-001"
+        title: "[gRPC] gRPC Service Reflection, TLS/mTLS, Metadata & RPC Authorization"
+        category: "gRPC Security"
+        severity: "High"
+        execution_mode: "hybrid"
+        protocol: "grpc"
+        tool_binding: ["api_grpc_security", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Ingest .proto service definitions and check whether unauthenticated Server Reflection is exposed."
+          - "Verify TLS/mTLS enforcement (no cleartext h2c), metadata auth interceptors, and role-based RPC authorization."
+        compliance:
+          india:
+            - "CERT-In CISG-2024-01 (API & Microservice Security)"
+            - "RBI Digital Payment Security Controls (Microservice Transport & Auth)"
+          global:
+            - "OWASP API Top 10: API2:2023, API5:2023, API8:2023"
+            - "ISO 27001:2022: A.8.24, A.8.26"
+          owasp_api: ["API2:2023", "API5:2023", "API8:2023"]
+          owasp_asvs: ["V13.1", "V9.1"]
+          nist_csf: ["PR.DS-2", "PR.AC-4"]
+
+      - id: "API-PRO-002"
+        title: "[WebSocket] Upgrade Origin (CSWSH), wss:// TLS, Authentication & Message Validation"
+        category: "WebSocket Security"
+        severity: "High"
+        execution_mode: "hybrid"
+        protocol: "websocket"
+        tool_binding: ["api_websocket_security", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Verify WebSocket endpoints enforce encrypted wss:// transport and strict Origin allowlisting (CSWSH defense)."
+          - "Verify handshake authentication, message schema sanitization, and absence of leaked secrets/PII in server frames."
+        compliance:
+          india:
+            - "CERT-In CISG-2024-01 (Transport & Real-Time Channel Security)"
+            - "DPDP Rules 2025 - Rule 6(1)(a)"
+          global:
+            - "OWASP WSTG v4.2: WSTG-CLNT-10"
+            - "OWASP API Top 10: API2:2023, API8:2023"
+          owasp_api: ["API2:2023", "API8:2023"]
+          owasp_asvs: ["V14.5"]
+          nist_csf: ["PR.DS-2", "PR.AC-4"]
+
+      - id: "API-LOG-001"
+        title: "[API6:2023] Business Logic & Multi-Step Workflow Integrity"
+        category: "Business Logic Security"
+        severity: "Critical"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_business_logic", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Execute multi-step workflow sequences to verify state-transition enforcement (step skip prevention), role approval isolation, price/quantity/coupon tampering resistance, and duplicate transaction replay protection."
+        compliance:
+          india:
+            - "RBI Digital Payment Security Controls (Transaction Integrity & Dual Control)"
+            - "CERT-In CISG-2024-01 (Business Logic Validation)"
+          global:
+            - "OWASP API Top 10: API6:2023 Unrestricted Access to Sensitive Business Flows"
+            - "PCI DSS v4.0: Req. 6.2.4"
+          owasp_api: ["API6:2023"]
+          owasp_asvs: ["V11.1"]
+          nist_csf: ["PR.DS-5"]
+
+      - id: "API-INJ-002"
+        title: "[API7:2023] Server-Side Request Forgery (SSRF) Controlled OOB Verification"
+        category: "Server-Side Request Forgery"
+        severity: "Critical"
+        execution_mode: "hybrid"
+        protocol: "rest"
+        tool_binding: ["api_ssrf_oob", "nuclei_ssrf", "manual_proxy"]
+        profiles: ["core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"]
+        test_procedures:
+          - "Identify URL, webhook, callback, and redirect parameters and verify via controlled OOB callbacks that arbitrary external/internal fetches are blocked."
+        compliance:
+          india:
+            - "CERT-In CISG-2024-01 (SSRF & Egress Isolation)"
+            - "CERT-In CISG-2026-02 (Cloud Metadata Isolation)"
+          global:
+            - "OWASP API Top 10: API7:2023 Server Side Request Forgery"
+            - "OWASP Top 10: A10 SSRF"
+          owasp_api: ["API7:2023"]
+          owasp_asvs: ["V12.6"]
+          nist_csf: ["PR.PT-4"]

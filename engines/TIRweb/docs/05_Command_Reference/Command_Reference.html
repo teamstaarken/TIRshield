@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TIRweb Complete CLI &amp; REST API Command Reference — TIRweb v1.0.0</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm 18mm 14mm;
+    @bottom-left {
+      content: "TIRweb v1.0.0 (Production) — End-User Documentation";
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+  }
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #1e3a8a;
+    --accent-soft: #eff6ff;
+    --border: #cbd5e1;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    margin: 0;
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 18px 28px;
+    border-bottom: 3px solid #3b82f6;
+  }
+  .topbar .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.16);
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    border: none;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 24px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+  .sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    height: fit-content;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .sidebar li {
+    margin: 4px 0;
+    font-size: 12.5px;
+  }
+  .sidebar li.lvl-3 {
+    padding-left: 14px;
+    font-size: 12px;
+  }
+  .sidebar a {
+    color: #1e40af;
+    text-decoration: none;
+  }
+  .sidebar a:hover { text-decoration: underline; }
+  .content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 34px;
+    min-width: 0;
+  }
+  h1 { font-size: 24px; color: var(--accent); border-bottom: 2px solid var(--border); padding-bottom: 8px; margin-top: 0; }
+  h2 { font-size: 19px; color: var(--accent); border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-top: 28px; page-break-after: avoid; }
+  h3 { font-size: 15.5px; color: #0f172a; margin-top: 18px; page-break-after: avoid; }
+  h4 { font-size: 14px; color: #334155; margin-top: 14px; }
+  p { margin: 8px 0 12px 0; }
+  ul, ol { margin: 6px 0 14px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 12px 14px;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    page-break-inside: avoid;
+  }
+  pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px 0;
+    font-size: 12.5px;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  blockquote {
+    border-left: 4px solid #3b82f6;
+    background: #eff6ff;
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    color: #1e3a8a;
+  }
+  figure {
+    margin: 14px 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #f8fafc;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  figure img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+  figcaption {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+  hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; max-height: none; }
+  }
+  @media print {
+    body { background: #fff; font-size: 10.5pt; }
+    .layout { display: block; padding: 0; max-width: 100%; }
+    .sidebar { display: none; }
+    .content { border: none; padding: 8px 0; }
+    .topbar { border-radius: 0; margin-bottom: 14px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="badge">TIRweb &middot; Version 1.0.0 (Production)</div>
+    <h1>TIRweb Complete CLI &amp; REST API Command Reference</h1>
+  </header>
+  <div class="layout">
+    <nav class="sidebar">
+      <h3>Contents</h3>
+      <ul>
+        <li class="lvl-2"><a href="#1-global-options">1. Global Options</a></li>
+<li class="lvl-2"><a href="#2-subcommand-directory">2. Subcommand Directory</a></li>
+<li class="lvl-2"><a href="#3-detailed-reference-by-command">3. Detailed Reference by Command</a></li>
+<li class="lvl-3"><a href="#3-1-tirweb-version">3.1 `tirweb version`</a></li>
+<li class="lvl-3"><a href="#3-2-tirweb-doctor">3.2 `tirweb doctor`</a></li>
+<li class="lvl-3"><a href="#3-3-tirweb-validate">3.3 `tirweb validate`</a></li>
+<li class="lvl-3"><a href="#3-4-tirweb-scan">3.4 `tirweb scan`</a></li>
+<li class="lvl-3"><a href="#3-5-tirweb-discover">3.5 `tirweb discover`</a></li>
+<li class="lvl-3"><a href="#3-6-tirweb-triage">3.6 `tirweb triage`</a></li>
+<li class="lvl-3"><a href="#3-7-tirweb-asm">3.7 `tirweb asm`</a></li>
+<li class="lvl-3"><a href="#3-8-tirweb-diff-tirweb-regression">3.8 `tirweb diff` &amp; `tirweb regression`</a></li>
+<li class="lvl-3"><a href="#3-9-tirweb-schedule">3.9 `tirweb schedule`</a></li>
+<li class="lvl-3"><a href="#3-10-tirweb-serve-tirweb-user-tirweb-db">3.10 `tirweb serve`, `tirweb user`, `tirweb db`</a></li>
+<li class="lvl-2"><a href="#4-platform-rest-api-endpoints-tirweb-serve">4. Platform REST API Endpoints (`tirweb serve`)</a></li>
+      </ul>
+    </nav>
+    <main class="content">
+      <h1 id="tirweb-version-1-0-0-complete-cli-rest-api-command-reference">TIRweb Version 1.0.0 — Complete CLI &amp; REST API Command Reference</h1>
+<p><strong>Product:</strong> TIRweb (<code>Version 1.0.0 — Production</code>) <strong>Entrypoint:</strong> <code>tirweb</code> (or <code>python -m tirweb.cli</code>)</p>
+<hr />
+<h2 id="1-global-options">1. Global Options</h2>
+<table><thead><tr><th>Option</th><th>Short</th><th>Description</th></tr></thead><tbody><tr><td><code>--version</code></td><td><code>-V</code></td><td>Print official TIRweb product name, version (<code>1.0.0</code>), release type (<code>Production</code>), and exit.</td></tr><tr><td><code>--help</code></td><td></td><td>Display CLI help text and available subcommands.</td></tr></tbody></table>
+<hr />
+<h2 id="2-subcommand-directory">2. Subcommand Directory</h2>
+<table><thead><tr><th>Command</th><th>Category</th><th>Purpose</th></tr></thead><tbody><tr><td><code>version</code></td><td>Diagnostics</td><td>Display official TIRweb version and release metadata.</td></tr><tr><td><code>doctor</code></td><td>Diagnostics</td><td>Inspect Python runtime, built-in 24+ probes, WeasyPrint PDF status, and external scanners (<code>nuclei</code>, <code>trivy</code>, <code>testssl.sh</code>).</td></tr><tr><td><code>validate</code></td><td>Governance</td><td>Validate checklist YAML syntax, regex patterns, tool bindings, and Indian/Global regulatory mappings.</td></tr><tr><td><code>scan</code></td><td>Assessment</td><td>Run unified Web &amp; API security assessment (all 4 execution modes) and generate reports/persisted findings.</td></tr><tr><td><code>discover</code></td><td>Discovery</td><td>Aggregate OpenAPI/Swagger, GraphQL SDL/Introspection, gRPC <code>.proto</code>, HAR, and JS routes into a unified API inventory JSON.</td></tr><tr><td><code>report</code></td><td>Reporting</td><td>Render a standalone HTML or PDF compliance report from an existing TIRweb JSON report.</td></tr><tr><td><code>manual-test</code></td><td>Assisted</td><td>Execute a controlled Mode 4 single-endpoint HTTP test with redacted evidence and reproduction <code>curl</code>.</td></tr><tr><td><code>triage</code></td><td>Platform</td><td>List deduplicated findings from SQLite or update finding lifecycle status (<code>OPEN</code>, <code>CONFIRMED</code>, <code>FALSE_POSITIVE</code>, <code>RISK_ACCEPTED</code>, <code>FIXED</code>, <code>REOPENED</code>).</td></tr><tr><td><code>asm</code></td><td>Platform</td><td>Register/inspect API Attack Surface Management ownership, criticality, shadow/deprecated/unauthenticated posture.</td></tr><tr><td><code>diff</code></td><td>Platform</td><td>Compare two inventory or assessment JSON snapshots for API drift and environment posture comparison.</td></tr><tr><td><code>regression</code></td><td>Verification</td><td>Deterministically retest prior open/confirmed API findings against a live target to verify fixes.</td></tr><tr><td><code>schedule</code></td><td>Automation</td><td>Create/update recurring scheduled scans with maintenance windows and execute due schedules.</td></tr><tr><td><code>dashboard</code></td><td>Reporting</td><td>Export a standalone interactive HTML Posture Dashboard &amp; Trend Report from SQLite.</td></tr><tr><td><code>serve</code></td><td>Web UI</td><td>Start the local RBAC-authenticated TIRweb Platform Web UI &amp; REST API (<code>http://127.0.0.1:8787</code>).</td></tr><tr><td><code>user</code></td><td>Security</td><td>Provision, update Role (<code>admin</code>/<code>analyst</code>/<code>viewer</code>), or list RBAC users (<code>--list</code>).</td></tr><tr><td><code>db</code></td><td>Operations</td><td>Inspect SQLite table counts (<code>--stats</code>), create verified backups (<code>--backup</code>), or restore (<code>--restore</code>).</td></tr><tr><td><code>init-config</code></td><td>Usability</td><td>Scaffold starter YAML templates (<code>auth</code>, <code>identities</code>, <code>openapi</code>, <code>workflow</code>) for analysts.</td></tr><tr><td><code>profile</code></td><td>Usability</td><td>List reusable scan profiles saved under <code>~/.tirweb/profiles/</code>.</td></tr></tbody></table>
+<hr />
+<h2 id="3-detailed-reference-by-command">3. Detailed Reference by Command</h2>
+<h3 id="3-1-tirweb-version">3.1 <code>tirweb version</code></h3>
+<pre><code class="language-bash">tirweb version
+tirweb --version</code></pre>
+<p>Displays:</p>
+<pre><code class="language-text">TIRweb
+Version: 1.0.0
+Release Type: Production</code></pre>
+<h3 id="3-2-tirweb-doctor">3.2 <code>tirweb doctor</code></h3>
+<pre><code class="language-bash">tirweb doctor</code></pre>
+<p>Checks Python version, 24+ native HTTPx probes, WeasyPrint PDF readiness (<code>READY</code> vs <code>HTML-ONLY</code>), and external binaries (<code>nuclei</code>, <code>trivy</code>, <code>testssl.sh</code>).</p>
+<h3 id="3-3-tirweb-validate">3.3 <code>tirweb validate</code></h3>
+<pre><code class="language-bash">tirweb validate --checklist &lt;path&gt;</code></pre>
+<table><thead><tr><th>Parameter</th><th>Short</th><th>Required</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--checklist</code></td><td><code>-c</code></td><td>Yes</td><td>—</td><td>Path to checklist YAML (<code>rules/tirweb_checklist_v1.yaml</code>, <code>rules/tirweb_wstg_v42_full.yaml</code>, <code>rules/tirweb_api_v1.yaml</code>).</td></tr></tbody></table>
+<h3 id="3-4-tirweb-scan">3.4 <code>tirweb scan</code></h3>
+<pre><code class="language-bash">tirweb scan --target &lt;url&gt; --checklist &lt;path&gt; --client &lt;name&gt; [OPTIONS]</code></pre>
+<p><strong>Core Assessment Options:</strong></p>
+<table><thead><tr><th>Parameter</th><th>Short</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--target</code></td><td><code>-t</code></td><td>Required</td><td>Target base URL (e.g., <code>https://staging.example.in</code>).</td></tr><tr><td><code>--checklist</code></td><td><code>-c</code></td><td>Required</td><td>Path to TIRweb YAML checklist.</td></tr><tr><td><code>--client</code></td><td></td><td>Required</td><td>Client or entity name displayed on cover header.</td></tr><tr><td><code>--profile</code></td><td><code>-p</code></td><td><code>core</code></td><td>Application profile: <code>core</code>, <code>bfsi_fintech</code>, <code>saas_multitenant</code>, <code>healthcare_pii</code>, <code>ecommerce</code>.</td></tr><tr><td><code>--auditor</code></td><td></td><td><code>Security Assessment Team</code></td><td>Assessing organization name.</td></tr><tr><td><code>--mode</code></td><td></td><td><code>safe_active</code></td><td>Execution mode: <code>passive</code>, <code>safe_active</code>, <code>comprehensive</code>, <code>manual_assist</code>.</td></tr><tr><td><code>--dry-run</code></td><td></td><td><code>false</code></td><td>Plan execution and validate checks without network probes or external binaries.</td></tr><tr><td><code>--automated-only</code></td><td></td><td><code>false</code></td><td>Skip checks marked purely manual-only.</td></tr></tbody></table>
+<p><strong>Authentication &amp; Multi-Role Options:</strong></p>
+<table><thead><tr><th>Parameter</th><th>Short</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--header</code></td><td><code>-H</code></td><td><code>None</code></td><td>Custom request header <code>&#x27;Name: Value&#x27;</code> (repeatable).</td></tr><tr><td><code>--bearer-token</code></td><td></td><td>Env <code>TIRWEB_BEARER_TOKEN</code></td><td>Bearer token for primary identity.</td></tr><tr><td><code>--cookie</code></td><td><code>-b</code></td><td><code>None</code></td><td>Session cookie <code>&#x27;name=value&#x27;</code> (repeatable).</td></tr><tr><td><code>--auth-file</code></td><td></td><td><code>None</code></td><td>Primary JSON/YAML auth file (headers, bearer_token, cookies, OAuth2).</td></tr><tr><td><code>--secondary-auth-file</code></td><td></td><td><code>None</code></td><td>Secondary identity file for differential IDOR/BOLA comparison.</td></tr><tr><td><code>--identities</code></td><td></td><td><code>None</code></td><td>Multi-role identity matrix YAML (User A, User B, Manager, Admin, tenant/owned IDs).</td></tr></tbody></table>
+<p><strong>API Discovery, Protocol &amp; Safety Guardrails:</strong></p>
+<table><thead><tr><th>Parameter</th><th>Short</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--endpoint</code></td><td><code>-e</code></td><td><code>None</code></td><td>Explicit relative paths to probe (repeatable, e.g., <code>/api/v1/orders</code>).</td></tr><tr><td><code>--spec</code></td><td></td><td><code>None</code></td><td>Local file path or HTTP/S URL to OpenAPI v3 / Swagger v2 spec.</td></tr><tr><td><code>--har</code></td><td></td><td><code>None</code></td><td>HAR traffic capture file for passive endpoint &amp; parameter extraction.</td></tr><tr><td><code>--graphql-schema</code></td><td></td><td><code>None</code></td><td>GraphQL SDL (<code>.graphql</code>) or introspection JSON for query/mutation testing.</td></tr><tr><td><code>--proto</code></td><td></td><td><code>None</code></td><td>gRPC <code>.proto</code> contract file for RPC security analysis.</td></tr><tr><td><code>--workflow</code></td><td></td><td><code>None</code></td><td>Stateful business-logic sequence YAML (<code>rules/workflows/*.yaml</code>).</td></tr><tr><td><code>--ssrf-callback-url</code></td><td></td><td><code>None</code></td><td>Explicitly authorized controlled OOB SSRF listener URL.</td></tr><tr><td><code>--env</code></td><td></td><td><code>staging</code></td><td>Environment tier: <code>development</code>, <code>testing</code>, <code>staging</code>, <code>production</code>.</td></tr><tr><td><code>--engagement-id</code></td><td></td><td><code>LOCAL-ENGAGEMENT</code></td><td>Signed engagement/authorization ticket ID logged in audit evidence.</td></tr><tr><td><code>--confirm-authorized</code></td><td></td><td><code>false</code></td><td>Explicit authorization flag required before non-passive probes on <code>production</code>.</td></tr><tr><td><code>--audit-log</code></td><td></td><td><code>None</code></td><td>Optional JSONL structured audit trail file path.</td></tr></tbody></table>
+<p><strong>Network, Transport &amp; Rate Control Options:</strong></p>
+<table><thead><tr><th>Parameter</th><th>Short</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--proxy</code></td><td></td><td><code>None</code></td><td>HTTP/SOCKS proxy URL (e.g., <code>http://127.0.0.1:8080</code> for Burp/MITM observation).</td></tr><tr><td><code>--insecure</code></td><td><code>-k</code></td><td><code>false</code></td><td>Disable TLS certificate verification (staging/self-signed targets).</td></tr><tr><td><code>--ca-bundle</code></td><td></td><td><code>None</code></td><td>Custom CA certificate <code>.pem</code> bundle path.</td></tr><tr><td><code>--timeout</code></td><td></td><td><code>60</code></td><td>Subprocess timeout in seconds per external scanner binding.</td></tr><tr><td><code>--rate-limit</code></td><td></td><td><code>15.0</code></td><td>Maximum HTTP probe requests per second (<code>&lt;= 0</code> unlimited).</td></tr><tr><td><code>--max-requests</code></td><td></td><td><code>250</code></td><td>Maximum HTTP probe requests across the entire scan budget.</td></tr><tr><td><code>--allow-host</code></td><td></td><td><code>None</code></td><td>Additional authorized hostname for scope guard (repeatable).</td></tr><tr><td><code>--strict-scope</code></td><td></td><td><code>true</code></td><td>Restrict probe requests exclusively to target host and <code>--allow-host</code>.</td></tr></tbody></table>
+<p><strong>Output, Persistence &amp; Profile Options:</strong></p>
+<table><thead><tr><th>Parameter</th><th>Short</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--out</code></td><td><code>-o</code></td><td><code>tirweb_audit_report.html</code></td><td>Primary report output (<code>.html</code>, <code>.pdf</code>, <code>.json</code>, <code>.sarif</code>, <code>.csv</code>).</td></tr><tr><td><code>--json-out</code></td><td></td><td><code>None</code></td><td>Additional JSON report export path.</td></tr><tr><td><code>--sarif-out</code></td><td></td><td><code>None</code></td><td>Additional SARIF 2.1.0 CI/CD code-scanning export path.</td></tr><tr><td><code>--csv-out</code></td><td></td><td><code>None</code></td><td>Additional flat CSV export path.</td></tr><tr><td><code>--fail-on</code></td><td></td><td><code>none</code></td><td>Exit non-zero (<code>code 2</code>) if findings meet threshold: <code>critical</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>none</code>.</td></tr><tr><td><code>--db</code></td><td></td><td><code>None</code></td><td>SQLite database path for deduplication, trend storage, and ASM.</td></tr><tr><td><code>--save-profile</code></td><td></td><td><code>None</code></td><td>Save scan flags as a reusable named profile under <code>~/.tirweb/profiles/</code>.</td></tr><tr><td><code>--load-profile</code></td><td></td><td><code>None</code></td><td>Load saved defaults before running scan.</td></tr></tbody></table>
+<h3 id="3-5-tirweb-discover">3.5 <code>tirweb discover</code></h3>
+<pre><code class="language-bash">tirweb discover --target &lt;url&gt; [--spec &lt;path&gt;] [--har &lt;path&gt;] [--graphql-schema &lt;path&gt;] [--proto &lt;path&gt;] [--auth-file &lt;path&gt;] [--insecure] [--out tirweb_api_inventory.json]</code></pre>
+<h3 id="3-6-tirweb-triage">3.6 <code>tirweb triage</code></h3>
+<pre><code class="language-bash">tirweb triage [--db tirweb.db] [--uid &lt;uid&gt; --status &lt;STATE&gt; --analyst &lt;name&gt; --justification &lt;reason&gt;]</code></pre>
+<p>Supported triage states: <code>OPEN</code>, <code>CONFIRMED</code>, <code>FALSE_POSITIVE</code>, <code>RISK_ACCEPTED</code>, <code>FIXED</code>, <code>REOPENED</code>.</p>
+<h3 id="3-7-tirweb-asm">3.7 <code>tirweb asm</code></h3>
+<pre><code class="language-bash">tirweb asm --db tirweb.db [--app &lt;name&gt; --api-name &lt;name&gt; --env &lt;env&gt; --owner &lt;owner&gt; --team &lt;team&gt; --exposure &lt;public|internal|partner&gt; --criticality &lt;critical|high|medium|low&gt; --inventory &lt;inventory.json&gt;] [--out asm_summary.json]</code></pre>
+<h3 id="3-8-tirweb-diff-tirweb-regression">3.8 <code>tirweb diff</code> &amp; <code>tirweb regression</code></h3>
+<pre><code class="language-bash">tirweb diff --baseline baseline.json --current current.json [--baseline-env staging] [--compare-env production] [--out diff.json]
+
+tirweb regression --target https://staging.target --checklist rules/tirweb_api_v1.yaml [--db tirweb.db | --baseline-report old.json] [--auth-file auth.yaml] [--out retests.json]</code></pre>
+<h3 id="3-9-tirweb-schedule">3.9 <code>tirweb schedule</code></h3>
+<pre><code class="language-bash">tirweb schedule --db tirweb.db [--name nightly_api --target https://staging.target --checklist rules/tirweb_api_v1.yaml --env staging --interval 1440 --window-start 01:00 --window-end 04:00] [--confirm-authorized] [--run-due]</code></pre>
+<h3 id="3-10-tirweb-serve-tirweb-user-tirweb-db">3.10 <code>tirweb serve</code>, <code>tirweb user</code>, <code>tirweb db</code></h3>
+<pre><code class="language-bash"># User management
+tirweb user --db tirweb.db --add analyst1 --role analyst --token &quot;StrongTokenHere&quot;
+tirweb user --db tirweb.db --list
+
+# Web UI &amp; REST API server
+tirweb serve --db tirweb.db --host 127.0.0.1 --port 8787
+
+# Database maintenance
+tirweb db --db tirweb.db --stats
+tirweb db --db tirweb.db --backup backups/tirweb_20261205.db
+tirweb db --db tirweb.db --restore backups/tirweb_20261205.db</code></pre>
+<hr />
+<h2 id="4-platform-rest-api-endpoints-tirweb-serve">4. Platform REST API Endpoints (<code>tirweb serve</code>)</h2>
+<p>All <code>/api/*</code> endpoints (except <code>/api/health</code>) require <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+<table><thead><tr><th>Method &amp; Path</th><th>Minimum Role</th><th>Request / Response Behavior</th></tr></thead><tbody><tr><td><code>GET /</code></td><td>Public (static UI shell; API calls require token)</td><td>Serves interactive Posture Dashboard HTML (<code>TIRweb v1.0.0</code>).</td></tr><tr><td><code>GET /api/health</code></td><td>Public</td><td>Returns <code>{&quot;status&quot;: &quot;ok&quot;, &quot;version&quot;: &quot;1.0.0&quot;, &quot;release_type&quot;: &quot;Production&quot;}</code>.</td></tr><tr><td><code>GET /api/dashboard</code></td><td><code>viewer</code></td><td>JSON Posture KPIs, API assets, schedules, trends, and findings.</td></tr><tr><td><code>GET /api/findings</code></td><td><code>viewer</code></td><td>Deduplicated findings list (supports query filters <code>env</code>, <code>severity</code>, <code>status</code>).</td></tr><tr><td><code>POST /api/triage</code></td><td><code>analyst</code></td><td>Body: <code>{&quot;uid&quot;: &quot;...&quot;, &quot;status&quot;: &quot;...&quot;, &quot;analyst&quot;: &quot;...&quot;, &quot;justification&quot;: &quot;...&quot;}</code>.</td></tr><tr><td><code>GET /api/asm</code></td><td><code>viewer</code></td><td>Attack Surface Management summary &amp; asset list.</td></tr><tr><td><code>POST /api/asm</code></td><td><code>analyst</code></td><td>Register/update an API asset ownership record.</td></tr><tr><td><code>GET /api/schedules</code></td><td><code>viewer</code></td><td>List configured recurring scan schedules.</td></tr><tr><td><code>POST /api/scans</code></td><td><code>admin</code></td><td>Trigger scan synchronously (body <code>&lt;= 10 MiB</code>; <code>checklist</code> restricted inside <code>rules/</code>).</td></tr><tr><td><code>POST /api/manual-test</code></td><td><code>analyst</code></td><td>Execute single controlled HTTP probe and return masked evidence + curl.</td></tr><tr><td><code>GET /api/export/json</code></td><td><code>viewer</code></td><td>Download full persisted database snapshot as JSON.</td></tr></tbody></table>
+    </main>
+  </div>
+</body>
+</html>

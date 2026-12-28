@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIIG Report — {{ report.scan_id[:8] }} | Staarken Infosec</title>
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --navy: #0b1f3a;
+      --teal: #0f766e;
+      --teal-soft: #ccfbf1;
+      --green: #166534;
+      --green-bg: #dcfce7;
+      --amber: #92400e;
+      --amber-bg: #fef3c7;
+      --red: #991b1b;
+      --red-bg: #fee2e2;
+      --slate-bg: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.48;
+      font-size: 14px;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header.banner {
+      background: linear-gradient(135deg, #0b1f3a 0%, #123456 60%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 24px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .brand {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #99f6e4;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .subtitle {
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+    .actions button {
+      background: rgba(255,255,255,0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .actions button:hover { background: rgba(255,255,255,0.24); }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .kpi .value {
+      font-size: 26px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .kpi.positive .value { color: var(--green); }
+    .kpi.warn .value { color: var(--amber); }
+    section.card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: var(--navy);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .kv {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 6px 10px;
+      font-size: 13px;
+    }
+    .kv dt { color: var(--muted); font-weight: 600; }
+    .kv dd { margin: 0; word-break: break-word; }
+    .hash-box {
+      margin-top: 14px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--navy);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-ok, .badge-completed, .badge-found, .badge-checked_api, .badge-checked_offline { background: var(--green-bg); color: var(--green); }
+    .badge-partial, .badge-stub, .badge-warn, .badge-login_walled_manual, .badge-api_key_required, .badge-skipped_opsec { background: var(--amber-bg); color: var(--amber); }
+    .badge-error, .badge-timed_out, .badge-unavailable, .badge-rate_limited_or_timeout { background: var(--red-bg); color: var(--red); }
+    .badge-skipped, .badge-muted { background: var(--slate-bg); color: var(--muted); }
+    .badge-info, .badge-checked_manual_link { background: var(--teal-soft); color: var(--teal); }
+    .redacted-banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    pre.meta {
+      margin: 0;
+      padding: 8px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 240px;
+      overflow: auto;
+    }
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--navy);
+      padding: 4px 0;
+    }
+    a { color: #0369a1; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 24px;
+    }
+    .empty { color: var(--muted); font-style: italic; margin: 6px 0; }
+    @media print {
+      body { background: #ffffff; font-size: 12px; }
+      .wrap { max-width: 100%; padding: 0; }
+      .actions { display: none; }
+      header.banner { background: #0b1f3a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      section.card { break-inside: avoid; border-color: #94a3b8; }
+      pre.meta { max-height: none; overflow: visible; }
+      details { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="banner">
+      <div>
+        <div class="brand">{{ report.organization }} &bull; OSINT Report</div>
+        <h1>SIIG — Information Gathering Report</h1>
+        <div class="subtitle">
+          Scan ID: <code>{{ report.scan_id }}</code> &bull;
+          Started: {{ report.started_at.strftime("%Y-%m-%d %H:%M:%S UTC") }} &bull;
+          Duration: {{ "%.0f"|format(report.duration_ms) }} ms &bull;
+          Mode: {% if report.offline_mode %}Offline{% else %}Live Public APIs{% endif %}
+          {% if report.opsec_hash_only %} &bull; <strong>OPSEC Hash-Only</strong>{% endif %}
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" onclick="window.print()">Print / Save PDF</button>
+      </div>
+    </header>
+
+    {% if report.redacted %}
+    <div class="redacted-banner">
+      REDACTED DEMO REPORT — Raw phone numbers, email addresses, and manual handles have been masked. SHA-256 digests reflect the original canonical findings.
+    </div>
+    {% endif %}
+
+    <div class="kpi-grid">
+      <div class="kpi positive">
+        <div class="label">Positive Hits</div>
+        <div class="value">{{ report.summary.positive_findings }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Candidate Names</div>
+        <div class="value">{{ report.candidate_names | length }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Metadata Items</div>
+        <div class="value">{{ report.summary.metadata_findings }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Correlations</div>
+        <div class="value">{{ report.summary.correlations_count }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Checked / Not Found</div>
+        <div class="value">{{ report.summary.negative_findings }}</div>
+      </div>
+      <div class="kpi {% if report.summary.error_findings > 0 %}warn{% endif %}">
+        <div class="label">Errors / Rate Limits</div>
+        <div class="value">{{ report.summary.error_findings }}</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Collectors Run</div>
+        <div class="value">{{ report.summary.tools_run }}</div>
+      </div>
+    </div>
+
+    {% if report.candidate_names %}
+    <section class="card">
+      <h2>Ranked Candidate Identities ({{ report.candidate_names | length }})</h2>
+      <p style="margin:0 0 10px;font-size:12px;color:#475569;">
+        Clustered across Stage 1 and Stage 2 platforms (case, initials, and fuzzy variants merged). Names corroborated across 3+ independent platforms score High Confidence.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Canonical Name</th>
+            <th>Confidence Tier</th>
+            <th>Sources</th>
+            <th>Platforms</th>
+            <th>Variants / Designations / Locations</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cn in report.candidate_names %}
+          <tr>
+            <td><strong>{{ cn.canonical_name }}</strong></td>
+            <td>
+              <span class="badge {% if cn.tier == 'High' %}badge-ok{% elif cn.tier == 'Medium' %}badge-warn{% else %}badge-muted{% endif %}">
+                {{ cn.tier }} ({{ "%.0f"|format(cn.confidence * 100) }}%)
+              </span>
+            </td>
+            <td>{{ cn.source_count }}</td>
+            <td>{{ cn.sources | join(", ") }}</td>
+            <td style="font-size:12px;">
+              {% if cn.variants %}<div><strong>Variants:</strong> {{ cn.variants | join(", ") }}</div>{% endif %}
+              {% if cn.designations %}<div><strong>Roles:</strong> {{ cn.designations | join(", ") }}</div>{% endif %}
+              {% if cn.locations %}<div><strong>Locations:</strong> {{ cn.locations | join(", ") }}</div>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Target Summary &amp; Integrity</h2>
+      <div class="target-grid">
+        {% if report.target.phone %}
+        <div>
+          <h3 style="margin:0 0 8px;font-size:14px;color:#0f766e;">Phone Target</h3>
+          <dl class="kv">
+            <dt>E.164</dt><dd><strong>{{ report.target.phone.e164 }}</strong></dd>
+            <dt>International</dt><dd>{{ report.target.phone.international }}</dd>
+            <dt>Region / Circle</dt><dd>{{ report.target.phone.region_code or "unknown" }}{% if report.target.phone.location %} &mdash; {{ report.target.phone.location }}{% endif %}</dd>
+            <dt>Carrier (prefix)</dt><dd>{{ report.target.phone.carrier or "unknown" }}</dd>
+            <dt>Line Type</dt><dd>{{ report.target.phone.line_type }}</dd>
+            <dt>Timezones</dt><dd>{{ report.target.phone.timezones | join(", ") if report.target.phone.timezones else "unknown" }}</dd>
+            <dt>Validity</dt><dd>{% if report.target.phone.is_valid %}<span class="badge badge-ok">Valid</span>{% else %}<span class="badge badge-warn">Possible Only</span>{% endif %}</dd>
+          </dl>
+        </div>
+        {% endif %}
+
+        {% if report.target.email %}
+        <div>
+          <h3 style="margin:0 0 8px;font-size:14px;color:#0f766e;">Email Target</h3>
+          <dl class="kv">
+            <dt>Normalized</dt><dd><strong>{{ report.target.email.normalized }}</strong></dd>
+            <dt>Domain</dt><dd>{{ report.target.email.domain }}</dd>
+            <dt>Base Prefix</dt><dd><code>{{ report.target.email.email_prefix }}</code>{% if report.target.email.is_role_prefix %} <span class="badge badge-warn">Role Mailbox</span>{% endif %}</dd>
+            <dt>Pivot Handles</dt><dd>{{ report.target.all_candidate_usernames | join(", ") if report.target.all_candidate_usernames else "none" }}</dd>
+            {% if auth_grade %}
+            <dt>Email Auth Grade</dt>
+            <dd>
+              <span class="badge {% if auth_grade in ['A','B'] %}badge-ok{% elif auth_grade == 'C' %}badge-warn{% else %}badge-error{% endif %}">
+                Grade {{ auth_grade }} &bull; Spoofing Risk: {{ spoofing_risk }}
+              </span>
+              {% if spf_status or dmarc_status %}
+                <div style="margin-top:4px;font-size:12px;color:#475569;">SPF: {{ spf_status or "unknown" }} &bull; DMARC: {{ dmarc_status or "unknown" }}</div>
+              {% endif %}
+              {% if spf_errors or dmarc_errors %}
+                <div style="margin-top:4px;font-size:12px;color:#991b1b;">{{ (spf_errors + dmarc_errors) | join("; ") }}</div>
+              {% endif %}
+            </dd>
+            {% endif %}
+            <dt>MX Status</dt>
+            <dd>
+              {% if not report.target.email.mx_checked %}
+                <span class="badge badge-muted">Not Checked</span>
+              {% elif report.target.email.mx_valid is true %}
+                <span class="badge badge-ok">Valid MX</span>
+              {% elif report.target.email.mx_valid is false %}
+                <span class="badge badge-error">No MX</span>
+              {% else %}
+                <span class="badge badge-warn">Indeterminate</span>
+              {% endif %}
+              {% if report.target.email.mx_records %}
+                <div style="margin-top:4px;font-size:12px;color:#475569;">{{ report.target.email.mx_records | join(", ") }}</div>
+              {% elif report.target.email.mx_error %}
+                <div style="margin-top:4px;font-size:12px;color:#92400e;">{{ report.target.email.mx_error }}</div>
+              {% endif %}
+            </dd>
+          </dl>
+        </div>
+        {% endif %}
+        {% if report.target.domain or report.target.company or report.target.profile_urls %}
+        <div>
+          <h3 style="margin:0 0 8px;font-size:14px;color:#0f766e;">Organization &amp; Asset Target</h3>
+          <dl class="kv">
+            {% if report.target.company and report.target.company.normalized_name %}
+            <dt>Company Name</dt><dd><strong>{{ report.target.company.normalized_name }}</strong></dd>
+            {% endif %}
+            {% if report.target.domain %}
+            <dt>Target Domain</dt><dd><strong>{{ report.target.domain.normalized }}</strong> ({{ report.target.domain.lookalike_candidates | length }} lookalike permutations)</dd>
+            {% endif %}
+            {% if report.target.profile_urls %}
+            <dt>Seed Profiles</dt>
+            <dd>
+              {% for seed in report.target.profile_urls %}
+                {% set shref = seed.url | safe_url %}
+                <div>
+                  <strong>{{ seed.platform }}</strong>{% if seed.handle %} (<code>@{{ seed.handle }}</code>){% endif %}:
+                  {% if shref %}<a href="{{ shref }}" target="_blank" rel="noopener noreferrer">{{ seed.url }}</a>{% else %}{{ seed.url }}{% endif %}
+                </div>
+              {% endfor %}
+            </dd>
+            {% endif %}
+            {% if report.target.company and report.target.company.cin %}
+            <dt>MCA CIN</dt><dd><code>{{ report.target.company.cin.cin }}</code> ({{ report.target.company.cin.listing_status }}, {{ report.target.company.cin.company_type }}, {{ report.target.company.cin.state_code }}/{{ report.target.company.cin.incorporation_year }})</dd>
+            {% endif %}
+            {% if report.target.company and report.target.company.gstin %}
+            <dt>GSTIN</dt><dd><code>{{ report.target.company.gstin.gstin }}</code> ({{ report.target.company.gstin.state_name }}, PAN: <code>{{ report.target.company.gstin.pan }}</code>, {{ report.target.company.gstin.taxpayer_type }})</dd>
+            {% endif %}
+            {% if auth_grade and not report.target.email %}
+            <dt>Email Auth Grade</dt>
+            <dd>
+              <span class="badge {% if auth_grade in ['A','B'] %}badge-ok{% elif auth_grade == 'C' %}badge-warn{% else %}badge-error{% endif %}">
+                Grade {{ auth_grade }} &bull; Spoofing Risk: {{ spoofing_risk }}
+              </span>
+              {% if spf_status or dmarc_status %}
+                <div style="margin-top:4px;font-size:12px;color:#475569;">SPF: {{ spf_status or "unknown" }} &bull; DMARC: {{ dmarc_status or "unknown" }}</div>
+              {% endif %}
+              {% if spf_errors or dmarc_errors %}
+                <div style="margin-top:4px;font-size:12px;color:#991b1b;">{{ (spf_errors + dmarc_errors) | join("; ") }}</div>
+              {% endif %}
+            </dd>
+            {% endif %}
+          </dl>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="hash-box">
+        <strong>SHA-256 (Canonical Raw Findings):</strong> {{ report.raw_findings_sha256 }}<br>
+        <strong>SHA-256 (Target Input Hash / Audit Key):</strong> {{ report.input_hash }}
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Collector Execution Status</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Collector</th>
+            <th>Status</th>
+            <th>Duration</th>
+            <th>Findings</th>
+            <th>Hits</th>
+            <th>Errors</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for st in report.tool_statuses %}
+          <tr>
+            <td><strong>{{ st.name }}</strong><div style="font-size:11px;color:#64748b;">{{ st.description }}</div></td>
+            <td><span class="badge badge-{{ st.status }}">{{ st.status }}</span></td>
+            <td>{{ "%.0f"|format(st.duration_ms) }} ms</td>
+            <td>{{ st.findings_count }}</td>
+            <td>{{ st.positive_count }}</td>
+            <td>{{ st.error_count }}</td>
+            <td>{{ st.message or "" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    {% if report.coverage_matrix %}
+    <section class="card">
+      <h2>Platform &amp; Social Coverage Matrix</h2>
+      <p style="margin:0 0 10px;font-size:12px;color:#475569;">
+        Discloses every API checked, rate-limited hosts, optional API-key connectors, and login-walled platforms (Meta/Facebook, Instagram, Threads, LinkedIn, X) that require manual review or official Search APIs.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Category</th>
+            <th>Coverage</th>
+            <th>Link</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in report.coverage_matrix %}
+          {% set href = item.url | safe_url %}
+          <tr>
+            <td><strong>{{ item.platform }}</strong></td>
+            <td>{{ item.category }}</td>
+            <td><span class="badge badge-{{ item.coverage_status }}">{{ item.coverage_status | replace("_", " ") }}</span></td>
+            <td>{% if href %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">Open</a>{% else %}—{% endif %}</td>
+            <td>{{ item.note }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if dork_links or manual_social_links %}
+    <section class="card">
+      <h2>Analyst Pivot &amp; Dork Launchpad (Manual Verification)</h2>
+      {% if manual_social_links %}
+      <h3 style="margin:4px 0 8px;font-size:13px;color:#0f766e;">Unverified Login-Walled Social Profile Links</h3>
+      <p style="margin:0 0 10px;font-size:12px;color:#475569;">Direct links only — SIIG does not probe or scrape login-walled platforms.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        {% for sl in manual_social_links %}
+        {% set href = sl.url | safe_url %}
+        {% if href %}
+        <a href="{{ href }}" target="_blank" rel="noopener noreferrer" class="badge badge-info" style="padding:5px 10px;font-size:12px;">{{ sl.platform | replace(" (manual link)", "") }} (@{{ sl.handle }})</a>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if manual_portal_links %}
+      <h3 style="margin:4px 0 8px;font-size:13px;color:#0f766e;">Indian Regulatory &amp; e-Courts Manual Portals</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        {% for pl in manual_portal_links %}
+        {% set phref = pl.url | safe_url %}
+        {% if phref %}
+        <a href="{{ phref }}" target="_blank" rel="noopener noreferrer" class="badge badge-muted" style="padding:5px 10px;font-size:12px;">{{ pl.platform }}</a>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if dork_links %}
+      <h3 style="margin:4px 0 8px;font-size:13px;color:#0f766e;">Clickable Search-Engine Dorks (Meta, Social &amp; India Corporate)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Pivot</th>
+            <th>Category</th>
+            <th>Query</th>
+            <th>Search</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for dk in dork_links %}
+          {% set gurl = dk.google_url | safe_url %}
+          {% set durl = dk.ddg_url | safe_url %}
+          <tr>
+            <td><strong>{{ dk.label }}</strong></td>
+            <td>{{ dk.category }}</td>
+            <td><code>{{ dk.query }}</code></td>
+            <td>
+              {% if gurl %}<a href="{{ gurl }}" target="_blank" rel="noopener noreferrer">Google</a>{% endif %}
+              {% if gurl and durl %} &bull; {% endif %}
+              {% if durl %}<a href="{{ durl }}" target="_blank" rel="noopener noreferrer">DDG</a>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if report.graph and report.graph.nodes %}
+    <section class="card">
+      <h2>Entity Relationship Graph ({{ report.graph.nodes | length }} Nodes &bull; {{ report.graph.edges | length }} Edges)</h2>
+      <p style="margin:0 0 10px;font-size:12px;color:#475569;">
+        Solid lines indicate verified/corroborated links (2+ independent signals or unique registry anchors); dashed amber lines indicate single-signal tentative matches.
+      </p>
+      {% if graph_svg %}
+      <div style="margin-bottom:14px;">{{ graph_svg | safe }}</div>
+      {% endif %}
+      {% if report.graph.edges %}
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Relation</th>
+            <th>Target</th>
+            <th>Signal Check</th>
+            <th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in report.graph.edges %}
+          <tr>
+            <td><code>{{ e.source }}</code></td>
+            <td><span class="badge badge-info">{{ e.relation }}</span></td>
+            <td><code>{{ e.target }}</code></td>
+            <td>{% if e.verified %}<span class="badge badge-ok">Verified</span>{% else %}<span class="badge badge-warn">Single-Signal</span>{% endif %}</td>
+            <td>{{ e.evidence }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2>Correlated Links</h2>
+      {% if report.correlations %}
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Relation</th>
+            <th>Target</th>
+            <th>Confidence</th>
+            <th>Platforms</th>
+            <th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for link in report.correlations %}
+          <tr>
+            <td><code>{{ link.source_entity }}</code></td>
+            <td><span class="badge badge-info">{{ link.relation }}</span></td>
+            <td><code>{{ link.target_entity }}</code></td>
+            <td>{{ "%.0f"|format(link.confidence * 100) }}%</td>
+            <td>{{ link.platforms | join(", ") if link.platforms else "—" }}</td>
+            <td>{{ link.evidence }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">No cross-entity correlations were derived for this scan.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Positive Findings ({{ positive_findings | length }})</h2>
+      {% if positive_findings %}
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Entity</th>
+            <th>Source</th>
+            <th>Provenance &amp; Signals</th>
+            <th>URL</th>
+            <th>Metadata</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in positive_findings %}
+          {% set href = f.url | safe_url %}
+          <tr>
+            <td><strong>{{ f.platform }}</strong></td>
+            <td><span class="badge badge-info">{{ f.entity_type }}</span></td>
+            <td><code>{{ f.source_tool }}</code></td>
+            <td style="font-size:12px;">
+              <div><strong>{{ "%.0f"|format(f.confidence * 100) }}%</strong> &bull;
+                {% if f.corroborated %}<span class="badge badge-ok">Corroborated</span>{% else %}<span class="badge badge-warn">1-Signal (Verify)</span>{% endif %}
+              </div>
+              <div style="color:#475569;margin-top:3px;">Fetched: {{ f.timestamp.strftime("%Y-%m-%d %H:%M UTC") }}</div>
+              {% if f.data_date %}<div style="color:#475569;">Data date: {{ f.data_date }}</div>{% endif %}
+              {% if f.signals %}<div style="color:#0f766e;">Signals: {{ f.signals | join(", ") }}</div>{% endif %}
+            </td>
+            <td>{% if href %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ href }}</a>{% else %}—{% endif %}</td>
+            <td>{% if f.metadata %}<pre class="meta">{{ f.metadata | pretty_json }}</pre>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">No confirmed public profiles or records matched this target.</p>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Metadata, Hashes &amp; Manual Reference Links ({{ metadata_findings | length }})</h2>
+      {% if metadata_findings %}
+      <table>
+        <thead>
+          <tr>
+            <th>Platform / Item</th>
+            <th>Entity</th>
+            <th>Source</th>
+            <th>URL</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in metadata_findings %}
+          {% set href = f.url | safe_url %}
+          <tr>
+            <td><strong>{{ f.platform }}</strong></td>
+            <td><span class="badge badge-muted">{{ f.entity_type }}</span></td>
+            <td><code>{{ f.source_tool }}</code></td>
+            <td>{% if href %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ href }}</a>{% else %}—{% endif %}</td>
+            <td>{% if f.metadata %}<pre class="meta">{{ f.metadata | pretty_json }}</pre>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">No additional metadata records.</p>
+      {% endif %}
+    </section>
+
+    {% if error_findings %}
+    <section class="card">
+      <h2>Errors &amp; Rate Limits ({{ error_findings | length }})</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Platform</th>
+            <th>Entity</th>
+            <th>Source</th>
+            <th>Error</th>
+            <th>Timestamp (UTC)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in error_findings %}
+          <tr>
+            <td>{{ f.platform }}</td>
+            <td>{{ f.entity_type }}</td>
+            <td><code>{{ f.source_tool }}</code></td>
+            <td><span class="badge badge-error">{{ f.error }}</span></td>
+            <td>{{ f.timestamp.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endif %}
+
+    {% if negative_findings %}
+    <section class="card">
+      <details>
+        <summary>Checked &amp; Not Found ({{ negative_findings | length }})</summary>
+        <table style="margin-top:10px;">
+          <thead>
+            <tr>
+              <th>Platform</th>
+              <th>Entity</th>
+              <th>Source</th>
+              <th>Checked URL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in negative_findings %}
+            {% set href = f.url | safe_url %}
+            <tr>
+              <td>{{ f.platform }}</td>
+              <td>{{ f.entity_type }}</td>
+              <td><code>{{ f.source_tool }}</code></td>
+              <td>{% if href %}<a href="{{ href }}" target="_blank" rel="noopener noreferrer">{{ href }}</a>{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </section>
+    {% endif %}
+
+    <footer>
+      Generated by <strong>{{ report.tool_name }}</strong> v{{ report.siig_version }} &bull;
+      Completed {{ report.completed_at.strftime("%Y-%m-%d %H:%M:%S UTC") }} &bull;
+      Publicly accessible sources only. Verify all correlations manually before taking action.
+    </footer>
+  </div>
+</body>
+</html>

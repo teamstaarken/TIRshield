@@ -1,0 +1,24 @@
+tirweb_api_security:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pip install -r requirements.txt
+    - pip install -e .
+    - >
+      tirweb scan
+      --target "$STAGING_API_URL"
+      --checklist rules/tirweb_api_v1.yaml
+      --client "$CI_PROJECT_NAME"
+      --spec openapi.yaml
+      --mode safe_active
+      --strict-scope
+      --fail-on high
+      --out tirweb_report.html
+      --json-out tirweb_report.json
+      --sarif-out tirweb_results.sarif
+  artifacts:
+    when: always
+    paths:
+      - tirweb_report.html
+      - tirweb_report.json
+      - tirweb_results.sarif

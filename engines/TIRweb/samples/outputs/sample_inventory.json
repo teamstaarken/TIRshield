@@ -1,0 +1,311 @@
+{
+  "target": "http://127.0.0.1:54842",
+  "api_versions": [
+    "v1"
+  ],
+  "security_schemes": {
+    "bearerAuth": {
+      "type": "http",
+      "scheme": "bearer",
+      "bearerFormat": "JWT"
+    }
+  },
+  "endpoints": [
+    {
+      "path": "/api/v1/orders/{orderId}",
+      "method": "GET",
+      "protocol": "rest",
+      "summary": "Fetch order details by ID",
+      "version": "v1",
+      "deprecated": false,
+      "auth_required": true,
+      "security_schemes": [
+        "bearerAuth"
+      ],
+      "parameters": [
+        {
+          "name": "orderId",
+          "location": "path",
+          "required": true,
+          "schema_type": "string",
+          "format": null,
+          "enum": [],
+          "example": "ORD-101"
+        }
+      ],
+      "request_body_fields": {},
+      "required_body_fields": [],
+      "response_fields": [],
+      "response_content_types": [],
+      "sources": [
+        "openapi:samples/openapi_sample.yaml"
+      ],
+      "risk_indicators": [
+        "object-id-parameter"
+      ]
+    },
+    {
+      "path": "/api/v1/orders",
+      "method": "POST",
+      "protocol": "rest",
+      "summary": "Create order",
+      "version": "v1",
+      "deprecated": false,
+      "auth_required": true,
+      "security_schemes": [
+        "bearerAuth"
+      ],
+      "parameters": [],
+      "request_body_fields": {
+        "item_id": "string",
+        "quantity": "integer",
+        "note": "string"
+      },
+      "required_body_fields": [
+        "item_id",
+        "quantity"
+      ],
+      "response_fields": [],
+      "response_content_types": [],
+      "sources": [
+        "openapi:samples/openapi_sample.yaml"
+      ],
+      "risk_indicators": []
+    },
+    {
+      "path": "/api/v1/admin/audit-export",
+      "method": "GET",
+      "protocol": "rest",
+      "summary": "Administrative audit export",
+      "version": "v1",
+      "deprecated": false,
+      "auth_required": true,
+      "security_schemes": [
+        "bearerAuth"
+      ],
+      "parameters": [],
+      "request_body_fields": {},
+      "required_body_fields": [],
+      "response_fields": [],
+      "response_content_types": [],
+      "sources": [
+        "openapi:samples/openapi_sample.yaml"
+      ],
+      "risk_indicators": []
+    },
+    {
+      "path": "/graphql#query:order",
+      "method": "POST",
+      "protocol": "graphql",
+      "summary": "GraphQL query order",
+      "version": null,
+      "deprecated": false,
+      "auth_required": null,
+      "security_schemes": [],
+      "parameters": [
+        {
+          "name": "id",
+          "location": "body",
+          "required": true,
+          "schema_type": "ID",
+          "format": null,
+          "enum": [],
+          "example": null
+        }
+      ],
+      "request_body_fields": {},
+      "required_body_fields": [],
+      "response_fields": [],
+      "response_content_types": [],
+      "sources": [
+        "graphql:sdl"
+      ],
+      "risk_indicators": []
+    },
+    {
+      "path": "/graphql#query:publicCatalog",
+      "method": "POST",
+      "protocol": "graphql",
+      "summary": "GraphQL query publicCatalog",
+      "version": null,
+      "deprecated": false,
+      "auth_required": null,
+      "security_schemes": [],
+      "parameters": [],
+      "request_body_fields": {},
+      "required_body_fields": [],
+      "response_fields": [],
+      "response_content_types": [],
+      "sources": [
+        "graphql:sdl"
+      ],
+      "risk_indicators": []
+    },
+    {
+      "path": "/graphql#query:legacyExport",
+      "method": "POST",
+      "protocol": "graphql",
+      "summary": "GraphQL query legacyExport",
+      "version": null,
+      "deprecated": true,
+      "auth_required": null,
+      "security_schemes": [],
+      "parameters": [],
+      "request_body_fields": {},
+      "required_body_fields": [],
+      "response_fields": [],
+      "response_content_types": [],
+      "sources": [
+        "graphql:sdl"
+      ],
+      "risk_indicators": []
+    },
+    {
+      "path": "/graphql#mutation:approveOrder",
+      "method": "POST",
+      "protocol": "graphql",
+      "summary": "GraphQL mutation approveOrder",
+      "version": null,
+      "deprecated": false,
+      "auth_required": null,
+      "security_schemes": [],
+      "parameters": [
+        {
+          "name": "id",
+          "location": "body",
+          "required": true,
+          "schema_type": "ID",
+          "format": null,
+          "enum": [],
+          "example": null
+        },
+        {
+          "name": "approved",
+          "location": "body",
+          "required": true,
+          "schema_type": "Boolean",
+          "format": null,
+          "enum": [],
+          "example": null
+        }
+      ],
+      "request_body_fields": {},
+      "required_body_fields": [],
+      "response_fields": [],
+      "response_content_types": [],
+      "sources": [
+        "graphql:sdl"
+      ],
+      "risk_indicators": [
+        "mutation"
+      ]
+    },
+    {
+      "path": "/acme.orders.v1.OrderService/GetOrder",
+      "method": "UNARY",
+      "protocol": "grpc",
+      "summary": "gRPC UNARY acme.orders.v1.OrderService.GetOrder(OrderLookupRequest) -> OrderSummary",
+      "version": null,
+      "deprecated": false,
+      "auth_required": null,
+      "security_schemes": [],
+      "parameters": [
+        {
+          "name": "order_id",
+          "location": "body",
+          "required": true,
+          "schema_type": "string",
+          "format": null,
+          "enum": [],
+          "example": null
+        }
+      ],
+      "request_body_fields": {
+        "order_id": "string"
+      },
+      "required_body_fields": [],
+      "response_fields": [
+        "order_id",
+        "status",
+        "total"
+      ],
+      "response_content_types": [],
+      "sources": [
+        "proto:service_sample.proto"
+      ],
+      "risk_indicators": []
+    },
+    {
+      "path": "/acme.orders.v1.OrderService/StreamOrderEvents",
+      "method": "SERVER_STREAM",
+      "protocol": "grpc",
+      "summary": "gRPC SERVER_STREAM acme.orders.v1.OrderService.StreamOrderEvents(OrderLookupRequest) -> OrderSummary",
+      "version": null,
+      "deprecated": false,
+      "auth_required": null,
+      "security_schemes": [],
+      "parameters": [
+        {
+          "name": "order_id",
+          "location": "body",
+          "required": true,
+          "schema_type": "string",
+          "format": null,
+          "enum": [],
+          "example": null
+        }
+      ],
+      "request_body_fields": {
+        "order_id": "string"
+      },
+      "required_body_fields": [],
+      "response_fields": [
+        "order_id",
+        "status",
+        "total"
+      ],
+      "response_content_types": [],
+      "sources": [
+        "proto:service_sample.proto"
+      ],
+      "risk_indicators": [
+        "streaming-rpc"
+      ]
+    }
+  ],
+  "graphql_schemas": [
+    {
+      "endpoint": "/graphql",
+      "source": "sdl",
+      "types_count": 3,
+      "queries": [
+        "order",
+        "publicCatalog",
+        "legacyExport"
+      ],
+      "mutations": [
+        "approveOrder"
+      ],
+      "deprecated_fields": [
+        "Query.legacyExport"
+      ],
+      "sensitive_fields": [],
+      "types": {
+        "Query": [
+          "order",
+          "publicCatalog",
+          "legacyExport"
+        ],
+        "Mutation": [
+          "approveOrder"
+        ],
+        "Order": [
+          "id",
+          "customerEmail",
+          "totalAmount"
+        ]
+      }
+    }
+  ],
+  "spec_issues": []
+}

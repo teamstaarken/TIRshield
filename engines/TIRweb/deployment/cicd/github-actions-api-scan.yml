@@ -1,0 +1,41 @@
+name: TIRweb API Security Gate
+on:
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  tirweb-api-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install TIRweb
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+      - name: Run TIRweb API Assessment
+        env:
+          TARGET_URL: ${{ vars.STAGING_API_URL }}
+          TIRWEB_BEARER_TOKEN: ${{ secrets.STAGING_API_TOKEN }}
+        run: |
+          tirweb scan \
+            --target "$TARGET_URL" \
+            --checklist rules/tirweb_api_v1.yaml \
+            --client "CI Pipeline" \
+            --spec openapi.yaml \
+            --mode safe_active \
+            --strict-scope \
+            --fail-on high \
+            --out tirweb_report.html \
+            --json-out tirweb_report.json \
+            --sarif-out tirweb_results.sarif
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: tirweb_results.sarif

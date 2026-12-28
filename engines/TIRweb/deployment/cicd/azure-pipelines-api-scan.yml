@@ -1,0 +1,29 @@
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: '3.12'
+  - script: |
+      pip install -r requirements.txt
+      pip install -e .
+      tirweb scan \
+        --target "$(STAGING_API_URL)" \
+        --checklist rules/tirweb_api_v1.yaml \
+        --client "Azure DevOps Gate" \
+        --spec openapi.yaml \
+        --mode safe_active \
+        --strict-scope \
+        --fail-on high \
+        --out $(Build.ArtifactStagingDirectory)/tirweb_report.html \
+        --sarif-out $(Build.ArtifactStagingDirectory)/tirweb_results.sarif \
+        --json-out $(Build.ArtifactStagingDirectory)/tirweb_report.json
+    displayName: 'Run TIRweb API Security Assessment'
+    condition: succeededOrFailed()
+  - publish: $(Build.ArtifactStagingDirectory)
+    artifact: TIRwebSecurityReports
+    condition: always()

@@ -1,0 +1,24 @@
+schema_version: "1.0.0"
+name: "SaaS Multi-Tenant Role & Export Workflow (Template)"
+description: "Customizable template for SaaS tenant privilege escalation and unauthorized export approvals."
+sector: "saas_multitenant"
+variables:
+  tenant_id: "tenant-alpha"
+steps:
+  - id: "request_export"
+    name: "Initiate Tenant Data Export"
+    method: "POST"
+    path: "/api/v1/tenants/{{tenant_id}}/exports"
+    role: "user"
+    json_body:
+      scope: "audit_logs"
+    extract:
+      export_id: "id"
+
+  - id: "approve_export"
+    name: "Admin Approve Tenant Export"
+    method: "POST"
+    path: "/api/v1/tenants/{{tenant_id}}/exports/{{export_id}}/approve"
+    role: "admin"
+    allow_skip_test: true
+    skip_probe_path: "/api/v1/tenants/{{tenant_id}}/exports/uninitiated-999/approve"

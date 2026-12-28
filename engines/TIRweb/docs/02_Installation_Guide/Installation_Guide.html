@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TIRweb Installation &amp; Deployment Guide — TIRweb v1.0.0</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm 18mm 14mm;
+    @bottom-left {
+      content: "TIRweb v1.0.0 (Production) — End-User Documentation";
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+  }
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #1e3a8a;
+    --accent-soft: #eff6ff;
+    --border: #cbd5e1;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    margin: 0;
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 18px 28px;
+    border-bottom: 3px solid #3b82f6;
+  }
+  .topbar .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.16);
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    border: none;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 24px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+  .sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    height: fit-content;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .sidebar li {
+    margin: 4px 0;
+    font-size: 12.5px;
+  }
+  .sidebar li.lvl-3 {
+    padding-left: 14px;
+    font-size: 12px;
+  }
+  .sidebar a {
+    color: #1e40af;
+    text-decoration: none;
+  }
+  .sidebar a:hover { text-decoration: underline; }
+  .content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 34px;
+    min-width: 0;
+  }
+  h1 { font-size: 24px; color: var(--accent); border-bottom: 2px solid var(--border); padding-bottom: 8px; margin-top: 0; }
+  h2 { font-size: 19px; color: var(--accent); border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-top: 28px; page-break-after: avoid; }
+  h3 { font-size: 15.5px; color: #0f172a; margin-top: 18px; page-break-after: avoid; }
+  h4 { font-size: 14px; color: #334155; margin-top: 14px; }
+  p { margin: 8px 0 12px 0; }
+  ul, ol { margin: 6px 0 14px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 12px 14px;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    page-break-inside: avoid;
+  }
+  pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px 0;
+    font-size: 12.5px;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  blockquote {
+    border-left: 4px solid #3b82f6;
+    background: #eff6ff;
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    color: #1e3a8a;
+  }
+  figure {
+    margin: 14px 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #f8fafc;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  figure img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+  figcaption {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+  hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; max-height: none; }
+  }
+  @media print {
+    body { background: #fff; font-size: 10.5pt; }
+    .layout { display: block; padding: 0; max-width: 100%; }
+    .sidebar { display: none; }
+    .content { border: none; padding: 8px 0; }
+    .topbar { border-radius: 0; margin-bottom: 14px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="badge">TIRweb &middot; Version 1.0.0 (Production)</div>
+    <h1>TIRweb Installation &amp; Deployment Guide</h1>
+  </header>
+  <div class="layout">
+    <nav class="sidebar">
+      <h3>Contents</h3>
+      <ul>
+        <li class="lvl-2"><a href="#1-system-hardware-requirements">1. System &amp; Hardware Requirements</a></li>
+<li class="lvl-3"><a href="#optional-external-binaries">Optional External Binaries</a></li>
+<li class="lvl-2"><a href="#2-option-a-windows-10-11-automated-installation">2. Option A: Windows 10/11 Automated Installation</a></li>
+<li class="lvl-3"><a href="#manual-windows-verification">Manual Windows Verification</a></li>
+<li class="lvl-2"><a href="#3-option-b-linux-macos-automated-installation">3. Option B: Linux / macOS Automated Installation</a></li>
+<li class="lvl-2"><a href="#4-option-c-docker-container-deployment-all-tools-included">4. Option C: Docker Container Deployment (All Tools Included)</a></li>
+<li class="lvl-2"><a href="#5-offline-air-gapped-installation">5. Offline (Air-Gapped) Installation</a></li>
+<li class="lvl-2"><a href="#6-post-installation-starter-configuration">6. Post-Installation Starter Configuration</a></li>
+<li class="lvl-2"><a href="#7-security-configuration-before-first-production-run">7. Security Configuration Before First Production Run</a></li>
+      </ul>
+    </nav>
+    <main class="content">
+      <h1 id="tirweb-version-1-0-0-installation-deployment-guide">TIRweb Version 1.0.0 — Installation &amp; Deployment Guide</h1>
+<p><strong>Product:</strong> TIRweb — Unified Web Application &amp; API Security Assessment Platform <strong>Version:</strong> 1.0.0 (<code>Production</code>) <strong>Supported OS:</strong> Windows 10/11 (x64), Linux (Ubuntu 22.04+ / Debian 12+ / RHEL 9+), macOS 13+ <strong>Container Support:</strong> Docker / OCI Multi-Stage Image (<code>Dockerfile</code>)</p>
+<hr />
+<h2 id="1-system-hardware-requirements">1. System &amp; Hardware Requirements</h2>
+<table><thead><tr><th>Component</th><th>Minimum Specification</th><th>Recommended Specification</th></tr></thead><tbody><tr><td>CPU</td><td>2 vCPU (x86_64 or ARM64)</td><td>4+ vCPU</td></tr><tr><td>RAM</td><td>4 GB</td><td>8 GB (for parallel multi-role API + PDF rendering)</td></tr><tr><td>Disk Space</td><td>1 GB free</td><td>5 GB free (for SQLite evidence history, SARIF, HTML/PDF reports)</td></tr><tr><td>Python Runtime</td><td>Python 3.11+</td><td>Python 3.12 or 3.14 (64-bit)</td></tr><tr><td>Network Access</td><td>Offline-capable for HTML/JSON/SARIF/CSV &amp; local targets; HTTP/S to target under test</td><td>Intranet / Staging access or Docker bridge to authorized target</td></tr></tbody></table>
+<h3 id="optional-external-binaries">Optional External Binaries</h3>
+<p><code>TIRweb</code> executes 24+ native Python/HTTPx web probes plus full REST, GraphQL, gRPC, WebSocket, and Workflow security modules <strong>without external tools</strong>. Installing the optional external scanners unlocks deep TLS cipher enumeration, SCA/SBOM scans, and Nuclei template checks:</p>
+<ul><li><strong>nuclei</strong> — Template DAST scanner (<code>nuclei_bola</code>, <code>nuclei_bfla</code>, <code>nuclei_injection</code>, <code>nuclei_ssrf</code>)</li><li><strong>trivy</strong> — Dependency SCA &amp; SBOM vulnerability scanner (<code>trivy_sca</code>)</li><li><strong>testssl.sh</strong> (Linux/macOS/WSL) — Deep TLS cipher &amp; protocol analyzer (<code>testssl</code>)</li><li><strong>WeasyPrint GTK3/Pango Libraries</strong> — Required only for native <code>.pdf</code> export (<code>HTML</code>, <code>JSON</code>, <code>SARIF</code>, and <code>CSV</code> work on every OS out of the box)</li></ul>
+<hr />
+<h2 id="2-option-a-windows-10-11-automated-installation">2. Option A: Windows 10/11 Automated Installation</h2>
+<p>Run PowerShell from the repository root (<code>TIRweb/</code>):</p>
+<pre><code class="language-powershell">Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\scripts\installation\install_windows.ps1</code></pre>
+<p>What <code>install_windows.ps1</code> does automatically:</p>
+<ol><li>Verifies Python <code>&gt;= 3.11</code> is available on <code>PATH</code>.</li><li>Creates an isolated virtual environment at <code>.venv\</code>.</li><li>Installs TIRweb in editable/production mode with development verification packages (<code>pip install -e &quot;.[dev]&quot;</code>).</li><li>Runs <code>tirweb version</code>, <code>tirweb doctor</code>, and validates all three default YAML rulesets (<code>tirweb_checklist_v1.yaml</code>, <code>tirweb_wstg_v42_full.yaml</code>, <code>tirweb_api_v1.yaml</code>).</li></ol>
+<h3 id="manual-windows-verification">Manual Windows Verification</h3>
+<pre><code class="language-powershell">.\.venv\Scripts\tirweb.exe --version
+.\.venv\Scripts\tirweb.exe doctor</code></pre>
+<p>Expected version output:</p>
+<pre><code class="language-text">TIRweb
+Version: 1.0.0
+Release Type: Production</code></pre>
+<hr />
+<h2 id="3-option-b-linux-macos-automated-installation">3. Option B: Linux / macOS Automated Installation</h2>
+<p>Run from the repository root (<code>TIRweb/</code>):</p>
+<pre><code class="language-bash">chmod +x scripts/installation/install_linux.sh
+./scripts/installation/install_linux.sh</code></pre>
+<p>To enable native PDF generation via WeasyPrint on Debian/Ubuntu Linux, ensure system Pango/Cairo packages are installed:</p>
+<pre><code class="language-bash">sudo apt-get update &amp;&amp; sudo apt-get install -y \
+  libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 libcairo2 libffi-dev</code></pre>
+<hr />
+<h2 id="4-option-c-docker-container-deployment-all-tools-included">4. Option C: Docker Container Deployment (All Tools Included)</h2>
+<p>The production <code>Dockerfile</code> packages Python 3.12, WeasyPrint, <code>nuclei</code>, <code>trivy</code>, <code>testssl.sh</code>, and <code>TIRweb 1.0.0</code> into a single non-root container (<code>tirweb</code>):</p>
+<pre><code class="language-bash">docker build -t tirweb:1.0.0 .
+docker run --rm tirweb:1.0.0 --version
+docker run --rm tirweb:1.0.0 doctor</code></pre>
+<p>Running an authorized assessment inside Docker with persistent SQLite database and report output mounted:</p>
+<pre><code class="language-bash">docker run --rm -v &quot;$(pwd)/reports:/app/reports&quot; tirweb:1.0.0 \
+  scan \
+  --target https://staging.example.in \
+  --checklist rules/tirweb_api_v1.yaml \
+  --client &quot;Enterprise FinTech&quot; \
+  --out /app/reports/audit_report.html \
+  --db /app/reports/tirweb.db</code></pre>
+<hr />
+<h2 id="5-offline-air-gapped-installation">5. Offline (Air-Gapped) Installation</h2>
+<ol><li>Download or transfer wheel dependencies on an online build workstation: ```bash pip download -r requirements.txt -d ./wheelhouse pip download . --no-deps -d ./wheelhouse ```</li><li>Copy <code>TIRweb/</code> and <code>./wheelhouse/</code> to the air-gapped assessment laptop.</li><li>Install offline: ```bash python -m venv .venv # Activate .venv, then: pip install --no-index --find-links=./wheelhouse -e . --no-build-isolation ```</li><li>All standalone HTML reports, JSON/SARIF/CSV exports, OpenAPI/GraphQL/Proto/HAR file parsing, and local SQLite posture dashboards run <strong>100% offline</strong> with zero internet requests.</li></ol>
+<hr />
+<h2 id="6-post-installation-starter-configuration">6. Post-Installation Starter Configuration</h2>
+<p>Generate ready-to-edit YAML configuration templates for authentication, multi-role test identities, OpenAPI specs, and business logic workflows:</p>
+<pre><code class="language-bash">tirweb init-config --out-dir ./my_assessment_configs</code></pre>
+<p>Files created:</p>
+<ul><li><code>auth_sample.yaml</code> — Primary HTTP headers, Bearer token, cookies, and OAuth2 client-credentials configuration.</li><li><code>identities_sample.yaml</code> — Multi-role BOLA/BFLA matrix (<code>user_alice</code>, <code>user_bob</code>, <code>manager</code>, <code>admin</code>).</li><li><code>openapi_sample.yaml</code> — Sample OpenAPI 3.0.3 API specification.</li><li><code>workflow_sample.yaml</code> — Multi-step stateful business logic test sequence (<code>banking_transfer.yaml</code>).</li></ul>
+<hr />
+<h2 id="7-security-configuration-before-first-production-run">7. Security Configuration Before First Production Run</h2>
+<p>Before exposing <code>tirweb serve</code> on any shared network interface or running assessments against live targets:</p>
+<ol><li><strong>Always bind <code>tirweb serve</code> to <code>127.0.0.1</code> (default)</strong> or place it behind an organization TLS reverse proxy (Nginx/Caddy) if shared across a LAN.</li><li><strong>Bootstrap strong RBAC credentials</strong> before launching the server: ```bash tirweb user --db tirweb.db --add lead_admin --role admin --token &quot;CHANGE-TO-LONG-RANDOM-SECRET&quot; tirweb user --db tirweb.db --add qa_analyst --role analyst --token &quot;CHANGE-TO-ANALYST-SECRET&quot; tirweb user --db tirweb.db --add audit_viewer --role viewer --token &quot;CHANGE-TO-VIEWER-SECRET&quot; ```</li><li><strong>Never commit credentials</strong>: Keep real tokens in environment variables (<code>TIRWEB_BEARER_TOKEN</code>) or excluded temporary files outside Git.</li><li><strong>Verify backups</strong> before database upgrades or long campaigns using <code>tirweb db --backup</code>.</li></ol>
+    </main>
+  </div>
+</body>
+</html>

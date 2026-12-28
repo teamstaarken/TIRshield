@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIRweb Compliance &amp; Security Audit Report — {{ client_name }}</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --crit: #991b1b;
+      --crit-bg: #fee2e2;
+      --high: #9a3412;
+      --high-bg: #ffedd5;
+      --med: #92400e;
+      --med-bg: #fef3c7;
+      --low: #1e40af;
+      --low-bg: #dbeafe;
+      --pass: #166534;
+      --pass-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 13px;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 32px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+    .report-header h1 {
+      margin: 0 0 4px 0;
+      font-size: 22px;
+      color: var(--primary);
+    }
+    .conclusive-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px 20px;
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .meta-item span {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .meta-item strong { font-size: 13.5px; }
+
+    .profile-note {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    .kpi-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 10px;
+      text-align: center;
+      background: #fff;
+    }
+    .kpi-card .num { font-size: 21px; font-weight: 700; }
+    .kpi-card .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
+    .kpi-fail .num { color: var(--crit); }
+    .kpi-pass .num { color: var(--pass); }
+    .kpi-hybrid .num { color: var(--high); }
+    .kpi-manual .num { color: var(--low); }
+    .kpi-inc .num { color: #64748b; }
+
+    h2 {
+      font-size: 16px;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin: 28px 0 14px 0;
+    }
+    h3 {
+      font-size: 14px;
+      margin: 18px 0 8px 0;
+      color: #1e293b;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .sev-Critical { background: var(--crit-bg); color: var(--crit); }
+    .sev-High { background: var(--high-bg); color: var(--high); }
+    .sev-Medium { background: var(--med-bg); color: var(--med); }
+    .sev-Low, .sev-Info { background: var(--low-bg); color: var(--low); }
+
+    .st-FAIL { background: var(--crit-bg); color: var(--crit); }
+    .st-NO_ISSUES_FOUND { background: var(--pass-bg); color: var(--pass); }
+    .st-HYBRID_REVIEW { background: var(--med-bg); color: var(--med); }
+    .st-MANUAL_REQUIRED { background: var(--low-bg); color: var(--low); }
+    .st-INCONCLUSIVE, .st-DRY_RUN { background: #f1f5f9; color: #334155; }
+
+    .cov-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .search-input {
+      margin-left: auto;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      min-width: 240px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .finding-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: #fff;
+      page-break-inside: avoid;
+    }
+    .finding-card[data-status="FAIL"] { border-left-color: var(--crit); }
+    .finding-card[data-status="NO_ISSUES_FOUND"] { border-left-color: var(--pass); }
+    .finding-card[data-status="HYBRID_REVIEW"] { border-left-color: #d97706; }
+    .finding-card[data-status="INCONCLUSIVE"] { border-left-color: #94a3b8; }
+
+    .finding-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .finding-title { font-weight: 700; font-size: 13.5px; }
+
+    .atomic-list {
+      margin: 10px 0 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .atomic-item {
+      border: 1px solid #fecaca;
+      background: #fffafa;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .atomic-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .atomic-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .atomic-remediation {
+      font-size: 12px;
+      color: #1e293b;
+      margin-top: 4px;
+    }
+
+    .playbook-box {
+      margin-top: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .playbook-box ol {
+      margin: 6px 0 10px 18px;
+      padding: 0;
+    }
+    .playbook-fields {
+      display: grid;
+      grid-template-columns: 1fr 180px 2fr;
+      gap: 8px;
+    }
+    .playbook-fields input, .playbook-fields select {
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 12px;
+      background: #fff;
+    }
+
+    .evidence-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-top: 8px;
+    }
+    .tag-row {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+      .no-print { display: none !important; }
+      .finding-card { display: block !important; }
+      @page { size: A4; margin: 14mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="report-header">
+      <div>
+        <h1>{{ tool }} — Web &amp; API Security Compliance Report</h1>
+        <div style="color: var(--muted);">OWASP WSTG v4.2, CERT-In, DPDP Rules 2025 &amp; RBI Regulatory Audit</div>
+        <div class="conclusive-pill">{{ summary.get('conclusive_label', '0 of 0 conclusively assessed') }}</div>
+      </div>
+      <div style="text-align: right; font-size: 12px; color: var(--muted);">{% if show_extended_sections %}
+        Version: {{ app_version }} ({{ release_type }})<br />{% endif %}
+        Schema v{{ schema_version }}<br />
+        Generated: {{ generated_at }}
+      </div>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item"><span>Client / Entity</span><strong>{{ client_name }}</strong></div>
+      <div class="meta-item"><span>Target Scope</span><strong>{{ target }}</strong></div>
+      <div class="meta-item"><span>Audit Profile</span><strong>{{ profile }}</strong></div>
+      <div class="meta-item"><span>Assessing Team</span><strong>{{ auditor_org }}</strong></div>{% if engagement %}
+      <div class="meta-item"><span>Engagement ID</span><strong>{{ engagement.get('engagement_id', 'LOCAL-ENGAGEMENT') }}</strong></div>
+      <div class="meta-item"><span>Environment</span><strong>{{ engagement.get('environment', 'staging') | upper }}</strong></div>
+      <div class="meta-item"><span>Assessment Mode</span><strong>{{ assessment_mode or engagement.get('assessment_mode', 'safe_active') }}</strong></div>
+      <div class="meta-item"><span>Authorization</span><strong>{{ 'Confirmed' if engagement.get('authorization_confirmed') else 'Safe Default' }}</strong></div>{% endif %}
+    </div>
+
+    {% if profile_selection and profile_selection.get('excluded_count', 0) > 0 %}
+    <div class="profile-note">
+      <strong>Profile Scope Transparency:</strong>
+      Selected <strong>{{ profile_selection.get('selected_count') }} of {{ profile_selection.get('total_available') }}</strong> checklist controls for the <strong>{{ profile }}</strong> profile.
+      Excluded {{ profile_selection.get('excluded_count') }} domain-specific control(s):
+      {% for ex in profile_selection.get('excluded_checks', []) %}
+        <code>{{ ex.check_id }}</code> ({{ ex.reason }}){% if not loop.last %}, {% endif %}
+      {% endfor %}.
+    </div>
+    {% endif %}
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="num">{{ summary.get('total', results|length) }}</div><div class="lbl">Controls Evaluated</div></div>
+      <div class="kpi-card kpi-fail"><div class="num">{{ summary.get('atomic_findings_total', 0) }}</div><div class="lbl">Atomic Findings</div></div>
+      <div class="kpi-card kpi-pass"><div class="num">{{ summary.get('no_issues_found', 0) }}</div><div class="lbl">No Issues Found</div></div>
+      <div class="kpi-card kpi-hybrid"><div class="num">{{ summary.get('hybrid_review', 0) }}</div><div class="lbl">Hybrid Review</div></div>
+      <div class="kpi-card kpi-manual"><div class="num">{{ summary.get('manual_required', 0) }}</div><div class="lbl">Manual Playbook</div></div>
+      <div class="kpi-card kpi-inc"><div class="num">{{ summary.get('inconclusive', 0) }}</div><div class="lbl">Inconclusive</div></div>
+    </div>
+
+    <h2>1. Atomic Findings by Severity</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Critical</th>
+          <th>High</th>
+          <th>Medium</th>
+          <th>Low</th>
+          <th>Info</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge sev-Critical">{{ severity_counts.get('Critical', 0) }}</span></td>
+          <td><span class="badge sev-High">{{ severity_counts.get('High', 0) }}</span></td>
+          <td><span class="badge sev-Medium">{{ severity_counts.get('Medium', 0) }}</span></td>
+          <td><span class="badge sev-Low">{{ severity_counts.get('Low', 0) }}</span></td>
+          <td><span class="badge sev-Info">{{ severity_counts.get('Info', 0) }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    {% if tooling_gaps %}
+    <h2>2. Tooling Gaps &amp; Environment Coverage</h2>
+    <p style="color: var(--muted); margin-top: 0;">
+      Optional external scanners below were not present in the execution environment. Native Python HTTPx probes still executed for bound controls; missing binaries are consolidated here rather than reported as vulnerabilities.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 150px;">Missing Binary</th>
+          <th style="width: 110px;">Affected Checks</th>
+          <th>Check IDs</th>
+          <th>Remediation</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for gap in tooling_gaps %}
+        <tr>
+          <td><strong>{{ gap.tool }}</strong></td>
+          <td>{{ gap.affected_checks_count }}</td>
+          <td>{{ gap.affected_check_ids | join(', ') }}</td>
+          <td>{{ gap.remediation }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    <h2>3. Indian Statutory &amp; Regulatory Compliance Matrix</h2>
+    {% for pillar, rows in compliance_matrix.items() %}
+      <h3>{{ pillar }}</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 26%;">Regulatory Clause</th>
+            <th>Control Title</th>
+            <th style="width: 145px;">Coverage</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td><strong>{{ row.check_id }}</strong></td>
+            <td>{{ row.clause }}</td>
+            <td>{{ row.title }}</td>
+            <td><span class="cov-badge">{{ row.coverage_label }}</span></td>
+            <td><span class="badge st-{{ row.status }}">{{ row.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endfor %}
+
+    <h2>4. Detailed Technical Audit Results &amp; Manual Playbooks</h2>
+
+    <div class="filter-bar no-print" id="filterBar">
+      <button class="filter-btn active" data-filter="ALL">All ({{ results|length }})</button>
+      <button class="filter-btn" data-filter="FAIL">Failed ({{ summary.get('fail', 0) }})</button>
+      <button class="filter-btn" data-filter="HYBRID_REVIEW">Hybrid Review ({{ summary.get('hybrid_review', 0) }})</button>
+      <button class="filter-btn" data-filter="NO_ISSUES_FOUND">No Issues Found ({{ summary.get('no_issues_found', 0) }})</button>
+      <button class="filter-btn" data-filter="MANUAL_REQUIRED">Manual ({{ summary.get('manual_required', 0) }})</button>
+      <button class="filter-btn" data-filter="INCONCLUSIVE">Inconclusive ({{ summary.get('inconclusive', 0) }})</button>
+      <input type="text" id="searchInput" class="search-input" placeholder="Filter by Check ID, WSTG ID, CWE/CVE, or keyword..." />
+    </div>
+
+    <div id="findingsList">
+      {% for item in results %}
+      <div class="finding-card" data-status="{{ item.status }}" data-search="{{ (item.check_id ~ ' ' ~ item.title ~ ' ' ~ item.output_summary ~ ' ' ~ (item.india_compliance|join(' ')))|lower }}">
+        <div class="finding-top">
+          <div class="finding-title">[{{ item.check_id }}] {{ item.title }}</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">{{ item.coverage_label }}</span>
+            <span class="badge sev-{{ item.severity }}">{{ item.severity }}</span>
+            <span class="badge st-{{ item.status }}">{{ item.status }}</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> {{ item.module_id }} &nbsp;|&nbsp;
+          <strong>Mode:</strong> {{ item.execution_mode }} &nbsp;|&nbsp;
+          <strong>Bindings:</strong> {{ item.tools_invoked | join(', ') }}
+        </div>
+        {% if item.india_compliance %}
+        <div class="tag-row">
+          <strong>India Compliance:</strong> {{ item.india_compliance | join(' ; ') }}
+        </div>
+        {% endif %}
+
+        {% if item.findings %}
+        <div class="atomic-list">
+          {% for f in item.findings %}
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>{{ f.title }}</span>
+              <span>
+                {% if f.cve %}<span class="cov-badge">{{ f.cve }}</span>{% endif %}
+                {% if f.cwe %}<span class="cov-badge">{{ f.cwe }}</span>{% endif %}
+                <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>{{ f.rule_id }}</code> &nbsp;|&nbsp; Confidence: {{ f.confidence }}{% if f.finding_type and show_extended_sections %} &nbsp;|&nbsp; Type: {{ f.finding_type }}{% endif %}{% if f.owasp_api %} &nbsp;|&nbsp; {{ f.owasp_api }}{% endif %}</div>{% if f.endpoint or f.method or f.role %}
+            <div class="atomic-meta">{% if f.method %}<strong>Method:</strong> {{ f.method }} &nbsp;|&nbsp; {% endif %}{% if f.endpoint %}<strong>Endpoint:</strong> <code>{{ f.endpoint }}</code>{% endif %}{% if f.role %} &nbsp;|&nbsp; <strong>Role:</strong> {{ f.role }}{% endif %}</div>{% endif %}
+            <div><strong>Evidence:</strong> {{ f.evidence }}</div>{% if f.request_evidence %}<div class="evidence-box"><strong>Request (Masked):</strong>
+{{ f.request_evidence }}</div>{% endif %}{% if f.response_evidence %}<div class="evidence-box"><strong>Response (Masked):</strong>
+{{ f.response_evidence }}</div>{% endif %}{% if f.reproduction %}<div class="atomic-meta"><strong>Reproduction:</strong> <code>{{ f.reproduction }}</code></div>{% endif %}{% if show_extended_sections and f.business_impact %}<div class="atomic-meta"><strong>Business Impact:</strong> {{ f.business_impact }}</div>{% endif %}{% if show_extended_sections and f.retest_status %}<div class="atomic-meta"><strong>Retest Status:</strong> {{ f.retest_status }}</div>{% endif %}
+            <div class="atomic-remediation"><strong>Remediation:</strong> {{ f.remediation }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if item.manual_playbook %}
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            {% for step in item.manual_playbook.steps %}
+            <li>{{ step }}</li>
+            {% endfor %}
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="{{ item.manual_playbook.tester_name }}" />
+            <select>
+              <option value="PENDING" {% if item.manual_playbook.verdict == 'PENDING' %}selected{% endif %}>Verdict: PENDING</option>
+              <option value="PASS" {% if item.manual_playbook.verdict == 'PASS' %}selected{% endif %}>Verdict: PASS</option>
+              <option value="FAIL" {% if item.manual_playbook.verdict == 'FAIL' %}selected{% endif %}>Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" {% if item.manual_playbook.verdict == 'NOT_APPLICABLE' %}selected{% endif %}>Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="{{ item.manual_playbook.evidence_notes }}" />
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="evidence-box">{{ item.output_summary }}</div>
+      </div>
+      {% endfor %}
+    </div>{% if show_extended_sections and api_inventory %}
+    <h2>5. Consolidated API &amp; Protocol Inventory ({{ api_inventory.get('endpoints', []) | length }} Endpoints)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Protocol</th>
+          <th>Method</th>
+          <th>Endpoint</th>
+          <th>Version</th>
+          <th>Auth Required</th>
+          <th>Sources</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ep in api_inventory.get('endpoints', []) %}
+        <tr>
+          <td>{{ ep.protocol }}</td>
+          <td><code>{{ ep.method }}</code></td>
+          <td><code>{{ ep.path }}</code></td>
+          <td>{{ ep.version or '-' }}</td>
+          <td>{{ 'Required' if ep.auth_required else ('None' if ep.auth_required is sameas false else 'Unknown') }}</td>
+          <td>{{ ep.sources | join(', ') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}{% if show_extended_sections and global_compliance_matrix %}
+    <h2>6. Global Security Standards Matrix (OWASP API, ASVS, NIST CSF, ISO 27001, PCI DSS)</h2>
+    {% for pillar, rows in global_compliance_matrix.items() %}
+      <h3>{{ pillar }}</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 28%;">Standard Reference</th>
+            <th>Control Title</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td><strong>{{ row.check_id }}</strong></td>
+            <td>{{ row.clause }}</td>
+            <td>{{ row.title }}</td>
+            <td><span class="badge st-{{ row.status }}">{{ row.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endfor %}
+    {% endif %}{% if show_extended_sections %}
+    <h2>7. Assessment Methodology &amp; Limitations</h2>
+    <p style="color: var(--muted); margin-top: 0;">
+      TIRweb distinguishes confirmed defects (<code>CONFIRMED</code>) from heuristic review signals (<code>SIGNAL</code>), tooling gaps, and manual-only controls.
+      Automated scans respect configured request budgets, timeouts, and production safety guardrails; manual verification playbooks must be completed for full compliance sign-off.
+    </p>{% endif %}
+  </div>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll(".filter-btn");
+      const searchInput = document.getElementById("searchInput");
+      const cards = document.querySelectorAll(".finding-card");
+      let activeStatus = "ALL";
+
+      function applyFilters() {
+        const query = (searchInput.value || "").trim().toLowerCase();
+        cards.forEach((card) => {
+          const matchesStatus = activeStatus === "ALL" || card.dataset.status === activeStatus;
+          const matchesText = !query || (card.dataset.search || "").includes(query);
+          card.style.display = matchesStatus && matchesText ? "block" : "none";
+        });
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          buttons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeStatus = btn.dataset.filter;
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
+      }
+    })();
+  </script>
+</body>
+</html>

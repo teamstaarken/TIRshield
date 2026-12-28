@@ -1,0 +1,25 @@
+# requirements.txt
+# Core data models and configuration
+pydantic>=2.6.0
+PyYAML>=6.0.1
+jinja2
+
+# Static binary and resource parsing
+lxml>=5.0.0
+pyaxmlparser>=0.3.31
+cryptography>=42.0.0
+
+# Dynamic ADB bridge
+pure-python-adb>=0.3.0.dev0
+
+# Document rendering & reporting
+Jinja2>=3.1.3
+weasyprint>=61.0
+
+# Agentic AI & local LLM integration (optional)
+ollama>=0.3.0
+
+# Optional dynamic/static extras (install separately as needed):
+# frida>=16.0.0
+# androguard>=4.0.0
+# mitmproxy>=10.0.0

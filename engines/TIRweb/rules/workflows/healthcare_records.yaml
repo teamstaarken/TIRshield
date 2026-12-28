@@ -1,0 +1,26 @@
+schema_version: "1.0.0"
+name: "Healthcare Consent & Clinical Record Workflow (Template)"
+description: "Customizable template for patient consent verification and unauthorized clinical record/prescription approval."
+sector: "healthcare_pii"
+variables:
+  patient_id: "PAT-1001"
+steps:
+  - id: "verify_consent"
+    name: "Verify Patient Access Consent"
+    method: "POST"
+    path: "/api/v1/patients/{{patient_id}}/consent"
+    role: "user"
+    json_body:
+      purpose: "treatment"
+    extract:
+      consent_id: "consent_id"
+
+  - id: "release_records"
+    name: "Release Sensitive Clinical Records"
+    method: "POST"
+    path: "/api/v1/patients/{{patient_id}}/records/release"
+    role: "manager"
+    json_body:
+      consent_id: "{{consent_id}}"
+    allow_skip_test: true
+    skip_probe_path: "/api/v1/patients/{{patient_id}}/records/release"

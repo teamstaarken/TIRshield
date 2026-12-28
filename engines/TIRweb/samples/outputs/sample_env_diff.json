@@ -1,0 +1,25 @@
+{
+  "baseline_env": "staging",
+  "comparison_env": "production",
+  "baseline_findings_count": 21,
+  "comparison_findings_count": 21,
+  "only_in_comparison_env": [],
+  "only_in_baseline_env": [],
+  "comparison_drift_categories": {
+    "auth_authz": 0,
+    "cors": 0,
+    "headers": 0,
+    "tls": 0,
+    "data_exposure": 0,
+    "other": 0
+  },
+  "inventory_diff": {
+    "new_endpoints": [],
+    "removed_endpoints": [],
+    "modified_parameters": [],
+    "auth_changes": [],
+    "response_changes": [],
+    "new_sensitive_fields": [],
+    "recommended_retest_endpoints": []
+  }
+}

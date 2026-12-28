@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0",
+  "note": "Declarative phone registration probes. Every active probe MUST enforce triggers_otp=false so zero alerts/OTPs are sent to the target.",
+  "probes": [
+    {
+      "name": "E.164 ENUM Public DNS Check",
+      "domain": "e164.org",
+      "category": "telecom",
+      "enabled": false,
+      "triggers_otp": false,
+      "method": "GET",
+      "url_template": "https://e164.org/api/lookup?number={digits_full}",
+      "outbound_exposure": "e164_phone",
+      "confidence": 0.75,
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429]
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TIRweb Troubleshooting &amp; Diagnostics Guide — TIRweb v1.0.0</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm 18mm 14mm;
+    @bottom-left {
+      content: "TIRweb v1.0.0 (Production) — End-User Documentation";
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 8.5pt;
+      color: #64748b;
+    }
+  }
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --accent: #1e3a8a;
+    --accent-soft: #eff6ff;
+    --border: #cbd5e1;
+    --code-bg: #0f172a;
+    --code-fg: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    margin: 0;
+    line-height: 1.55;
+    font-size: 14px;
+  }
+  .topbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 18px 28px;
+    border-bottom: 3px solid #3b82f6;
+  }
+  .topbar .badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.16);
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .topbar h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    border: none;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    gap: 24px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 24px 20px;
+  }
+  .sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    height: fit-content;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    margin: 0 0 10px 0;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .sidebar ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .sidebar li {
+    margin: 4px 0;
+    font-size: 12.5px;
+  }
+  .sidebar li.lvl-3 {
+    padding-left: 14px;
+    font-size: 12px;
+  }
+  .sidebar a {
+    color: #1e40af;
+    text-decoration: none;
+  }
+  .sidebar a:hover { text-decoration: underline; }
+  .content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 34px;
+    min-width: 0;
+  }
+  h1 { font-size: 24px; color: var(--accent); border-bottom: 2px solid var(--border); padding-bottom: 8px; margin-top: 0; }
+  h2 { font-size: 19px; color: var(--accent); border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; margin-top: 28px; page-break-after: avoid; }
+  h3 { font-size: 15.5px; color: #0f172a; margin-top: 18px; page-break-after: avoid; }
+  h4 { font-size: 14px; color: #334155; margin-top: 14px; }
+  p { margin: 8px 0 12px 0; }
+  ul, ol { margin: 6px 0 14px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  pre {
+    background: var(--code-bg);
+    color: var(--code-fg);
+    padding: 12px 14px;
+    border-radius: 6px;
+    overflow-x: auto;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+    page-break-inside: avoid;
+  }
+  pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    font-size: inherit;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0 18px 0;
+    font-size: 12.5px;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 7px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  blockquote {
+    border-left: 4px solid #3b82f6;
+    background: #eff6ff;
+    margin: 12px 0;
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    color: #1e3a8a;
+  }
+  figure {
+    margin: 14px 0;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #f8fafc;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  figure img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+  }
+  figcaption {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-style: italic;
+  }
+  hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; max-height: none; }
+  }
+  @media print {
+    body { background: #fff; font-size: 10.5pt; }
+    .layout { display: block; padding: 0; max-width: 100%; }
+    .sidebar { display: none; }
+    .content { border: none; padding: 8px 0; }
+    .topbar { border-radius: 0; margin-bottom: 14px; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="badge">TIRweb &middot; Version 1.0.0 (Production)</div>
+    <h1>TIRweb Troubleshooting &amp; Diagnostics Guide</h1>
+  </header>
+  <div class="layout">
+    <nav class="sidebar">
+      <h3>Contents</h3>
+      <ul>
+        <li class="lvl-2"><a href="#1-quick-diagnostic-triage-tirweb-doctor">1. Quick Diagnostic Triage (`tirweb doctor`)</a></li>
+<li class="lvl-2"><a href="#2-common-issues-exact-fixes">2. Common Issues &amp; Exact Fixes</a></li>
+<li class="lvl-3"><a href="#issue-1-modulenotfounderror-no-module-named-tirweb-or-typer">Issue 1: `ModuleNotFoundError: No module named &#x27;tirweb&#x27;` or `&#x27;typer&#x27;`</a></li>
+<li class="lvl-3"><a href="#issue-2-tirweb-report-out-report-pdf-outputs-html-with-yellow-fallback-note">Issue 2: `tirweb report --out report.pdf` outputs HTML with `[yellow]` fallback note</a></li>
+<li class="lvl-3"><a href="#issue-3-production-scan-automatically-downgraded-to-passive">Issue 3: Production Scan Automatically Downgraded to `passive`</a></li>
+<li class="lvl-3"><a href="#issue-4-differential-bola-bfla-checks-report-skipped-or-inconclusive">Issue 4: Differential BOLA / BFLA Checks Report `SKIPPED` or `INCONCLUSIVE`</a></li>
+<li class="lvl-3"><a href="#issue-5-self-signed-tls-certificate-error-certificate-verify-failed">Issue 5: Self-Signed TLS Certificate Error (`CERTIFICATE_VERIFY_FAILED`)</a></li>
+<li class="lvl-3"><a href="#issue-6-out-of-scope-host-blocked-by-scope-guard">Issue 6: Out-of-Scope Host Blocked by Scope Guard</a></li>
+<li class="lvl-3"><a href="#issue-7-400-invalid-checklist-path-on-post-api-scans">Issue 7: `400 Invalid checklist path` on `POST /api/scans`</a></li>
+<li class="lvl-3"><a href="#issue-8-401-unauthorized-or-403-forbidden-on-tirweb-serve">Issue 8: `401 Unauthorized` or `403 Forbidden` on `tirweb serve`</a></li>
+<li class="lvl-3"><a href="#issue-9-sqlite-database-corruption-or-accidental-triage-overwrite">Issue 9: SQLite Database Corruption or Accidental Triage Overwrite</a></li>
+<li class="lvl-3"><a href="#issue-10-windows-pytest-temp-directory-symlink-permissionerror">Issue 10: Windows Pytest / Temp Directory Symlink `PermissionError`</a></li>
+      </ul>
+    </nav>
+    <main class="content">
+      <h1 id="tirweb-version-1-0-0-troubleshooting-diagnostics-guide">TIRweb Version 1.0.0 — Troubleshooting &amp; Diagnostics Guide</h1>
+<p><strong>Product:</strong> TIRweb (<code>Version 1.0.0 — Production</code>) <strong>Scope:</strong> Common installation, authentication, probe, reporting, database, and server errors with exact resolutions.</p>
+<hr />
+<h2 id="1-quick-diagnostic-triage-tirweb-doctor">1. Quick Diagnostic Triage (<code>tirweb doctor</code>)</h2>
+<p>Before investigating any issue manually, run:</p>
+<pre><code class="language-bash">tirweb --version
+tirweb doctor</code></pre>
+<p>Check the output columns:</p>
+<ul><li><strong>Python Runtime:</strong> Must show <code>READY</code> (Python 3.11+).</li><li><strong>Native HTTPx Probe Suite:</strong> Always <code>READY</code> after package installation.</li><li><strong>WeasyPrint PDF Engine:</strong> Shows <code>READY</code> if GTK3/Pango is available, or <code>HTML-ONLY</code> if system libraries are absent.</li><li><strong>External CLIs (<code>nuclei</code>, <code>trivy</code>, <code>testssl.sh</code>):</strong> Optional. <code>MISSING</code> does not stop TIRweb; native Python HTTPx probes execute automatically.</li></ul>
+<hr />
+<h2 id="2-common-issues-exact-fixes">2. Common Issues &amp; Exact Fixes</h2>
+<h3 id="issue-1-modulenotfounderror-no-module-named-tirweb-or-typer">Issue 1: <code>ModuleNotFoundError: No module named &#x27;tirweb&#x27;</code> or <code>&#x27;typer&#x27;</code></h3>
+<ul><li><strong>Cause:</strong> Running system Python instead of the project virtual environment <code>.venv</code>.</li><li><strong>Resolution:</strong> Activate <code>.venv</code> or invoke <code>.venv\Scripts\tirweb.exe</code> (Windows) / <code>./.venv/bin/tirweb</code> (Linux/macOS), or re-run <code>pip install -e .</code>.</li></ul>
+<h3 id="issue-2-tirweb-report-out-report-pdf-outputs-html-with-yellow-fallback-note">Issue 2: <code>tirweb report --out report.pdf</code> outputs HTML with <code>[yellow]</code> fallback note</h3>
+<ul><li><strong>Cause:</strong> WeasyPrint native PDF library could not load OS GTK3/Pango shared libraries (<code>HTML-ONLY</code> in <code>tirweb doctor</code>).</li><li><strong>Resolution:</strong></li><li>Use the standalone HTML report directly (100% self-contained) or print to PDF from Edge/Chrome (<code>Ctrl+P</code> -&gt; Save as PDF).</li><li>Or on Debian/Ubuntu, install <code>libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 libcairo2</code>.</li><li>Or run TIRweb using the official <code>Dockerfile</code>, which bundles all GTK/Pango dependencies.</li></ul>
+<h3 id="issue-3-production-scan-automatically-downgraded-to-passive">Issue 3: Production Scan Automatically Downgraded to <code>passive</code></h3>
+<ul><li><strong>Symptom:</strong> Running <code>tirweb scan --env production --mode safe_active</code> logs a safety downgrade and executes only passive checks.</li><li><strong>Cause:</strong> Intended <strong>SafetyGuard</strong> protection prevents accidental intrusive testing on production systems without formal authorization sign-off.</li><li><strong>Resolution:</strong> Obtain documented authorization and add BOTH flags: ```bash --env production --engagement-id CRQ-2026-1042 --confirm-authorized ```</li></ul>
+<h3 id="issue-4-differential-bola-bfla-checks-report-skipped-or-inconclusive">Issue 4: Differential BOLA / BFLA Checks Report <code>SKIPPED</code> or <code>INCONCLUSIVE</code></h3>
+<ul><li><strong>Symptom:</strong> <code>API-IAM-001</code> or <code>API-IAM-002</code> reports insufficient identities.</li><li><strong>Cause:</strong> Only one or zero authenticated identities were provided, so cross-user comparison could not execute safely.</li><li><strong>Resolution:</strong> Supply either <code>--secondary-auth-file</code> OR a complete <code>--identities identities.yaml</code> defining at least <code>user_alice</code>, <code>user_bob</code>, and <code>admin</code> tokens plus <code>owned_ids</code>.</li></ul>
+<h3 id="issue-5-self-signed-tls-certificate-error-certificate-verify-failed">Issue 5: Self-Signed TLS Certificate Error (<code>CERTIFICATE_VERIFY_FAILED</code>)</h3>
+<ul><li><strong>Symptom:</strong> Probes fail against an internal staging or UAT target with a self-signed or private CA certificate.</li><li><strong>Resolution:</strong></li><li>Preferred: Provide your organization root CA PEM: <code>--ca-bundle /path/to/corp_root_ca.pem</code></li><li>Staging lab only: Pass <code>--insecure</code> (<code>-k</code>) to bypass TLS certificate chain validation.</li></ul>
+<h3 id="issue-6-out-of-scope-host-blocked-by-scope-guard">Issue 6: Out-of-Scope Host Blocked by Scope Guard</h3>
+<ul><li><strong>Symptom:</strong> Redirected endpoint or secondary microservice host is skipped by probes.</li><li><strong>Cause:</strong> Strict scope enforcement (<code>--strict-scope</code>, default <code>True</code>) blocks hosts different from <code>--target</code> URL hostname.</li><li><strong>Resolution:</strong> Explicitly whitelist the authorized companion hostname with <code>--allow-host api-auth.example.in</code> (repeatable).</li></ul>
+<h3 id="issue-7-400-invalid-checklist-path-on-post-api-scans">Issue 7: <code>400 Invalid checklist path</code> on <code>POST /api/scans</code></h3>
+<ul><li><strong>Symptom:</strong> Remote scan trigger via Web UI API returns HTTP <code>400</code>.</li><li><strong>Cause:</strong> v1.0.0 path-traversal hardening restricts Web UI checklist selection to YAML files located strictly within <code>rules/</code>.</li><li><strong>Resolution:</strong> Pass a valid relative checklist inside <code>rules/</code>, e.g., <code>&quot;checklist&quot;: &quot;rules/tirweb_api_v1.yaml&quot;</code>.</li></ul>
+<h3 id="issue-8-401-unauthorized-or-403-forbidden-on-tirweb-serve">Issue 8: <code>401 Unauthorized</code> or <code>403 Forbidden</code> on <code>tirweb serve</code></h3>
+<ul><li><strong>Symptom:</strong> Browser or API client cannot triage findings or launch scans.</li><li><strong>Resolution:</strong> 1. Ensure <code>Authorization: Bearer &lt;token&gt;</code> header is sent. 2. Verify the user&#x27;s RBAC role via <code>tirweb user --db tirweb.db --list</code>:</li><li><code>viewer</code>: read dashboard, findings, exports (<code>GET</code> only).</li><li><code>analyst</code>: viewer + triage findings, register ASM assets, run <code>manual-test</code>.</li><li><code>admin</code>: analyst + launch <code>POST /api/scans</code>.</li></ul>
+<h3 id="issue-9-sqlite-database-corruption-or-accidental-triage-overwrite">Issue 9: SQLite Database Corruption or Accidental Triage Overwrite</h3>
+<ul><li><strong>Resolution:</strong> 1. Inspect table counts and integrity first: ```bash tirweb db --db tirweb.db --stats ``` 2. Restore from your latest verified backup: ```bash tirweb db --db tirweb.db --restore backups/tirweb_last_good.db ```</li></ul>
+<h3 id="issue-10-windows-pytest-temp-directory-symlink-permissionerror">Issue 10: Windows Pytest / Temp Directory Symlink <code>PermissionError</code></h3>
+<ul><li><strong>Symptom:</strong> Running <code>pytest</code> manually on restricted Windows shells fails creating <code>%TEMP%\pytest-current</code>.</li><li><strong>Resolution:</strong> Always pass a local temp directory: ```powershell .\.venv\Scripts\python.exe -m pytest -v --basetemp=.\.pytest_tmp ```</li></ul>
+    </main>
+  </div>
+</body>
+</html>

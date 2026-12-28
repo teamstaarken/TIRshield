@@ -1,0 +1,32 @@
+pipeline {
+  agent any
+  environment {
+    TARGET_URL = 'https://staging-api.example.internal'
+  }
+  stages {
+    stage('TIRweb API Security Gate') {
+      steps {
+        sh '''
+          python3 -m pip install -r requirements.txt
+          python3 -m pip install -e .
+          tirweb scan \
+            --target "$TARGET_URL" \
+            --checklist rules/tirweb_api_v1.yaml \
+            --client "Jenkins Release Gate" \
+            --spec openapi.yaml \
+            --mode safe_active \
+            --strict-scope \
+            --fail-on high \
+            --out tirweb_report.html \
+            --json-out tirweb_report.json \
+            --csv-out tirweb_findings.csv
+        '''
+      }
+      post {
+        always {
+          archiveArtifacts artifacts: 'tirweb_report.html,tirweb_report.json,tirweb_findings.csv', allowEmptyArchive: true
+        }
+      }
+    }
+  }
+}

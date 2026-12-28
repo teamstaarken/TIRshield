@@ -1,0 +1,63 @@
+openapi: "3.0.3"
+info:
+  title: "TIRweb Sample FinTech Orders API"
+  version: "1.0.0"
+servers:
+  - url: "https://staging.example.in/api/v1"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    OrderRequest:
+      type: object
+      required: ["item_id", "quantity"]
+      properties:
+        item_id:
+          type: string
+          example: "SKU-101"
+        quantity:
+          type: integer
+          example: 1
+        note:
+          type: string
+paths:
+  /orders/{orderId}:
+    get:
+      summary: "Fetch order details by ID"
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: "ORD-101"
+      responses:
+        "200":
+          description: "Order retrieved"
+  /orders:
+    post:
+      summary: "Create order"
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderRequest"
+      responses:
+        "201":
+          description: "Created"
+  /admin/audit-export:
+    get:
+      summary: "Administrative audit export"
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: "Exported"

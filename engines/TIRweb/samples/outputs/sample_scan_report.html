@@ -1,0 +1,2171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIRweb Compliance &amp; Security Audit Report — Sample FinTech Corp</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --crit: #991b1b;
+      --crit-bg: #fee2e2;
+      --high: #9a3412;
+      --high-bg: #ffedd5;
+      --med: #92400e;
+      --med-bg: #fef3c7;
+      --low: #1e40af;
+      --low-bg: #dbeafe;
+      --pass: #166534;
+      --pass-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 13px;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 32px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+    .report-header h1 {
+      margin: 0 0 4px 0;
+      font-size: 22px;
+      color: var(--primary);
+    }
+    .conclusive-pill {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px 20px;
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .meta-item span {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .meta-item strong { font-size: 13.5px; }
+
+    .profile-note {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+    .kpi-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 10px;
+      text-align: center;
+      background: #fff;
+    }
+    .kpi-card .num { font-size: 21px; font-weight: 700; }
+    .kpi-card .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
+    .kpi-fail .num { color: var(--crit); }
+    .kpi-pass .num { color: var(--pass); }
+    .kpi-hybrid .num { color: var(--high); }
+    .kpi-manual .num { color: var(--low); }
+    .kpi-inc .num { color: #64748b; }
+
+    h2 {
+      font-size: 16px;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin: 28px 0 14px 0;
+    }
+    h3 {
+      font-size: 14px;
+      margin: 18px 0 8px 0;
+      color: #1e293b;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .sev-Critical { background: var(--crit-bg); color: var(--crit); }
+    .sev-High { background: var(--high-bg); color: var(--high); }
+    .sev-Medium { background: var(--med-bg); color: var(--med); }
+    .sev-Low, .sev-Info { background: var(--low-bg); color: var(--low); }
+
+    .st-FAIL { background: var(--crit-bg); color: var(--crit); }
+    .st-NO_ISSUES_FOUND { background: var(--pass-bg); color: var(--pass); }
+    .st-HYBRID_REVIEW { background: var(--med-bg); color: var(--med); }
+    .st-MANUAL_REQUIRED { background: var(--low-bg); color: var(--low); }
+    .st-INCONCLUSIVE, .st-DRY_RUN { background: #f1f5f9; color: #334155; }
+
+    .cov-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .search-input {
+      margin-left: auto;
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 12px;
+      min-width: 240px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+      font-size: 12px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .finding-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: #fff;
+      page-break-inside: avoid;
+    }
+    .finding-card[data-status="FAIL"] { border-left-color: var(--crit); }
+    .finding-card[data-status="NO_ISSUES_FOUND"] { border-left-color: var(--pass); }
+    .finding-card[data-status="HYBRID_REVIEW"] { border-left-color: #d97706; }
+    .finding-card[data-status="INCONCLUSIVE"] { border-left-color: #94a3b8; }
+
+    .finding-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .finding-title { font-weight: 700; font-size: 13.5px; }
+
+    .atomic-list {
+      margin: 10px 0 6px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .atomic-item {
+      border: 1px solid #fecaca;
+      background: #fffafa;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .atomic-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .atomic-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .atomic-remediation {
+      font-size: 12px;
+      color: #1e293b;
+      margin-top: 4px;
+    }
+
+    .playbook-box {
+      margin-top: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .playbook-box ol {
+      margin: 6px 0 10px 18px;
+      padding: 0;
+    }
+    .playbook-fields {
+      display: grid;
+      grid-template-columns: 1fr 180px 2fr;
+      gap: 8px;
+    }
+    .playbook-fields input, .playbook-fields select {
+      width: 100%;
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 12px;
+      background: #fff;
+    }
+
+    .evidence-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-top: 8px;
+    }
+    .tag-row {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+      .no-print { display: none !important; }
+      .finding-card { display: block !important; }
+      @page { size: A4; margin: 14mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="report-header">
+      <div>
+        <h1>TIRweb — Web &amp; API Security Compliance Report</h1>
+        <div style="color: var(--muted);">OWASP WSTG v4.2, CERT-In, DPDP Rules 2025 &amp; RBI Regulatory Audit</div>
+        <div class="conclusive-pill">8 of 14 conclusively assessed</div>
+      </div>
+      <div style="text-align: right; font-size: 12px; color: var(--muted);">
+        Version: 1.0.0 (Production)<br />
+        Schema v1.0.0<br />
+        Generated: 05 Dec 2026, 11:12 UTC
+      </div>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item"><span>Client / Entity</span><strong>Sample FinTech Corp</strong></div>
+      <div class="meta-item"><span>Target Scope</span><strong>http://127.0.0.1:54842</strong></div>
+      <div class="meta-item"><span>Audit Profile</span><strong>BFSI_FINTECH</strong></div>
+      <div class="meta-item"><span>Assessing Team</span><strong>Security Assessment Team</strong></div>
+      <div class="meta-item"><span>Engagement ID</span><strong>LOCAL-ENGAGEMENT</strong></div>
+      <div class="meta-item"><span>Environment</span><strong>STAGING</strong></div>
+      <div class="meta-item"><span>Assessment Mode</span><strong>safe_active</strong></div>
+      <div class="meta-item"><span>Authorization</span><strong>Safe Default</strong></div>
+    </div>
+
+    
+
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="num">14</div><div class="lbl">Controls Evaluated</div></div>
+      <div class="kpi-card kpi-fail"><div class="num">23</div><div class="lbl">Atomic Findings</div></div>
+      <div class="kpi-card kpi-pass"><div class="num">2</div><div class="lbl">No Issues Found</div></div>
+      <div class="kpi-card kpi-hybrid"><div class="num">5</div><div class="lbl">Hybrid Review</div></div>
+      <div class="kpi-card kpi-manual"><div class="num">0</div><div class="lbl">Manual Playbook</div></div>
+      <div class="kpi-card kpi-inc"><div class="num">1</div><div class="lbl">Inconclusive</div></div>
+    </div>
+
+    <h2>1. Atomic Findings by Severity</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Critical</th>
+          <th>High</th>
+          <th>Medium</th>
+          <th>Low</th>
+          <th>Info</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge sev-Critical">7</span></td>
+          <td><span class="badge sev-High">4</span></td>
+          <td><span class="badge sev-Medium">8</span></td>
+          <td><span class="badge sev-Low">4</span></td>
+          <td><span class="badge sev-Info">0</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    
+    <h2>2. Tooling Gaps &amp; Environment Coverage</h2>
+    <p style="color: var(--muted); margin-top: 0;">
+      Optional external scanners below were not present in the execution environment. Native Python HTTPx probes still executed for bound controls; missing binaries are consolidated here rather than reported as vulnerabilities.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 150px;">Missing Binary</th>
+          <th style="width: 110px;">Affected Checks</th>
+          <th>Check IDs</th>
+          <th>Remediation</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td><strong>nuclei_ssrf</strong></td>
+          <td>1</td>
+          <td>API-INJ-002</td>
+          <td>Install &#39;nuclei_ssrf&#39; or run inside the official TIRweb Docker image.</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    
+
+    <h2>3. Indian Statutory &amp; Regulatory Compliance Matrix</h2>
+    
+      <h3>DPDP Act 2023 &amp; DPDP Rules, 2025</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 26%;">Regulatory Clause</th>
+            <th>Control Title</th>
+            <th style="width: 145px;">Coverage</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td><strong>API-IAM-001</strong></td>
+            <td>DPDP Rules 2025 - Rule 6(1)(b) (Access Control Safeguards)</td>
+            <td>[API1:2023] Broken Object Level Authorization (BOLA / IDOR) Multi-Identity Matrix</td>
+            <td><span class="cov-badge">2 of 3 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-002</strong></td>
+            <td>DPDP Rules 2025 - Rule 6(1)(b) (Role-Based Access Enforcement)</td>
+            <td>[API5:2023] Broken Function Level Authorization (BFLA) Multi-Role Matrix</td>
+            <td><span class="cov-badge">2 of 3 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-CRY-001</strong></td>
+            <td>DPDP Act 2023 &amp; DPDP Rules 2025 - Rule 6(1)(a) (Personal Data Protection)</td>
+            <td>[API3:2023 / DPDP] Sensitive Data &amp; PII Exposure in API Payloads</td>
+            <td><span class="cov-badge">1 of 1 bindings executed</span></td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-004</strong></td>
+            <td>DPDP Rules 2025 - Rule 6(1)(a) &amp; (b) (Data Minimization &amp; Property Protection)</td>
+            <td>[API3:2023] Broken Object Property Level Authorization (BOPLA / Mass Assignment)</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-002</strong></td>
+            <td>DPDP Rules 2025 - Rule 6(1)(a)</td>
+            <td>[WebSocket] Upgrade Origin (CSWSH), wss:// TLS, Authentication &amp; Message Validation</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+      <h3>RBI Digital Payment &amp; Cyber Security Directions</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 26%;">Regulatory Clause</th>
+            <th>Control Title</th>
+            <th style="width: 145px;">Coverage</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td><strong>API-IAM-001</strong></td>
+            <td>RBI Digital Payment Security Controls (Customer Data Isolation)</td>
+            <td>[API1:2023] Broken Object Level Authorization (BOLA / IDOR) Multi-Identity Matrix</td>
+            <td><span class="cov-badge">2 of 3 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-003</strong></td>
+            <td>RBI Digital Payment Security Controls (Token &amp; OAuth Hygiene)</td>
+            <td>[API2:2023] Broken Authentication, JWT Signature Bypass &amp; OAuth 2.0 / OIDC Security</td>
+            <td><span class="cov-badge">3 of 4 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-LOG-001</strong></td>
+            <td>RBI Digital Payment Security Controls (Transaction Integrity &amp; Dual Control)</td>
+            <td>[API6:2023] Business Logic &amp; Multi-Step Workflow Integrity</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-INCONCLUSIVE">INCONCLUSIVE</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-CRY-001</strong></td>
+            <td>RBI Digital Payment Security Controls</td>
+            <td>[API3:2023 / DPDP] Sensitive Data &amp; PII Exposure in API Payloads</td>
+            <td><span class="cov-badge">1 of 1 bindings executed</span></td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-001</strong></td>
+            <td>RBI Digital Payment Security Controls (Microservice Transport &amp; Auth)</td>
+            <td>[gRPC] gRPC Service Reflection, TLS/mTLS, Metadata &amp; RPC Authorization</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-002</strong></td>
+            <td>RBI Digital Payment Security Controls (API Throttling &amp; Availability)</td>
+            <td>[API4:2023] Unrestricted Resource Consumption &amp; Rate Limiting Controls</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+      <h3>CERT-In Directions (Sec 70B) &amp; Technical Guidelines</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 26%;">Regulatory Clause</th>
+            <th>Control Title</th>
+            <th style="width: 145px;">Coverage</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td><strong>API-IAM-002</strong></td>
+            <td>CERT-In CISG-2024-01 (API Authorization)</td>
+            <td>[API5:2023] Broken Function Level Authorization (BFLA) Multi-Role Matrix</td>
+            <td><span class="cov-badge">2 of 3 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-003</strong></td>
+            <td>CERT-In CISG-2024-01 (Authentication Controls)</td>
+            <td>[API2:2023] Broken Authentication, JWT Signature Bypass &amp; OAuth 2.0 / OIDC Security</td>
+            <td><span class="cov-badge">3 of 4 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INJ-002</strong></td>
+            <td>CERT-In CISG-2024-01 (SSRF &amp; Egress Isolation)</td>
+            <td>[API7:2023] Server-Side Request Forgery (SSRF) Controlled OOB Verification</td>
+            <td><span class="cov-badge">1 of 3 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INJ-002</strong></td>
+            <td>CERT-In CISG-2026-02 (Cloud Metadata Isolation)</td>
+            <td>[API7:2023] Server-Side Request Forgery (SSRF) Controlled OOB Verification</td>
+            <td><span class="cov-badge">1 of 3 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-LOG-001</strong></td>
+            <td>CERT-In CISG-2024-01 (Business Logic Validation)</td>
+            <td>[API6:2023] Business Logic &amp; Multi-Step Workflow Integrity</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-INCONCLUSIVE">INCONCLUSIVE</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-004</strong></td>
+            <td>CERT-In CISG-2024-01</td>
+            <td>[API3:2023] Broken Object Property Level Authorization (BOPLA / Mass Assignment)</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-003</strong></td>
+            <td>CERT-In CISG-2024-01 (API &amp; GraphQL Security Hardening)</td>
+            <td>[API8:2023] GraphQL Deep Security (Introspection, Depth, Aliases, Batching &amp; Authz)</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INJ-001</strong></td>
+            <td>CERT-In CISG-2024-01 (Input Validation &amp; Safe Error Handling)</td>
+            <td>[API8:2023] Schema-Aware API Input Validation, Injection &amp; Error Handling</td>
+            <td><span class="cov-badge">3 of 4 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-001</strong></td>
+            <td>CERT-In CISG-2024-01 (API &amp; Microservice Security)</td>
+            <td>[gRPC] gRPC Service Reflection, TLS/mTLS, Metadata &amp; RPC Authorization</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-002</strong></td>
+            <td>CERT-In CISG-2024-01 (Transport &amp; Real-Time Channel Security)</td>
+            <td>[WebSocket] Upgrade Origin (CSWSH), wss:// TLS, Authentication &amp; Message Validation</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-001</strong></td>
+            <td>CERT-In CISG-2024-01 (API &amp; Asset Inventory Governance)</td>
+            <td>[API9:2023] API Specification Validation &amp; Consolidated Endpoint Inventory</td>
+            <td><span class="cov-badge">1 of 1 bindings executed</span></td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-001</strong></td>
+            <td>CERT-In CISG-2026-02 (Shadow &amp; Deprecated API Exposure Reduction)</td>
+            <td>[API9:2023] API Specification Validation &amp; Consolidated Endpoint Inventory</td>
+            <td><span class="cov-badge">1 of 1 bindings executed</span></td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-002</strong></td>
+            <td>CERT-In CISG-2024-01</td>
+            <td>[API4:2023] Unrestricted Resource Consumption &amp; Rate Limiting Controls</td>
+            <td><span class="cov-badge">1 of 2 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-004</strong></td>
+            <td>CERT-In CISG-2024-01 (Hardening &amp; Transport Security)</td>
+            <td>[API8:2023] API Security Misconfiguration (TLS, CORS, Headers &amp; Methods)</td>
+            <td><span class="cov-badge">4 of 4 bindings executed</span></td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+
+    <h2>4. Detailed Technical Audit Results &amp; Manual Playbooks</h2>
+
+    <div class="filter-bar no-print" id="filterBar">
+      <button class="filter-btn active" data-filter="ALL">All (14)</button>
+      <button class="filter-btn" data-filter="FAIL">Failed (6)</button>
+      <button class="filter-btn" data-filter="HYBRID_REVIEW">Hybrid Review (5)</button>
+      <button class="filter-btn" data-filter="NO_ISSUES_FOUND">No Issues Found (2)</button>
+      <button class="filter-btn" data-filter="MANUAL_REQUIRED">Manual (0)</button>
+      <button class="filter-btn" data-filter="INCONCLUSIVE">Inconclusive (1)</button>
+      <input type="text" id="searchInput" class="search-input" placeholder="Filter by Check ID, WSTG ID, CWE/CVE, or keyword..." />
+    </div>
+
+    <div id="findingsList">
+      
+      <div class="finding-card" data-status="FAIL" data-search="api-iam-001 [api1:2023] broken object level authorization (bola / idor) multi-identity matrix [api_bola_matrix] fail (1 finding(s)): bola matrix tested 1 endpoint(s) across 3 identities; flagged 1 issue(s).
+[httpx_idor_diff] inconclusive: skipped_primary_auth: configure --auth-file before running differential access comparison.
+[manual_proxy] manual playbook verification queued. dpdp rules 2025 - rule 6(1)(b) (access control safeguards) rbi digital payment security controls (customer data isolation)">
+        <div class="finding-top">
+          <div class="finding-title">[API-IAM-001] [API1:2023] Broken Object Level Authorization (BOLA / IDOR) Multi-Identity Matrix</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">2 of 3 bindings executed</span>
+            <span class="badge sev-Critical">Critical</span>
+            <span class="badge st-FAIL">FAIL</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_bola_matrix, httpx_idor_diff, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> DPDP Rules 2025 - Rule 6(1)(b) (Access Control Safeguards) ; RBI Digital Payment Security Controls (Customer Data Isolation)
+        </div>
+        
+
+        
+        <div class="atomic-list">
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Potential BOLA / Cross-User Object Access on &#39;/api/v1/orders/ORD-101&#39;</span>
+              <span>
+                
+                <span class="cov-badge">CWE-639</span>
+                <span class="badge sev-Critical">Critical</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-001:api_bola_matrix:/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API1:2023 Broken Object Level Authorization</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; <strong>Role:</strong> user</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for &#39;admin&#39; (admin) and HTTP 200 for &#39;user_alice&#39; (user) with matching payload digest.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET http://127.0.0.1:54842/api/v1/orders/ORD-101
+host: 127.0.0.1:54842
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1
+authorization: Bearer demo...***REDACTED***</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 56
+access-control-allow-origin: *
+
+{&#34;service&#34;: &#34;Sample FinTech Orders API&#34;, &#34;status&#34;: &#34;ok&#34;}</div><div class="atomic-meta"><strong>Reproduction:</strong> <code>curl -i -X GET &#39;http://127.0.0.1:54842/api/v1/orders/ORD-101&#39; -H &#39;Authorization: Bearer demo...***REDACTED***&#39;</code></div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce server-side object ownership/tenant checks on every resource identifier before returning records.</div>
+          </div>
+          
+        </div>
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Compare object-parameterized API endpoint responses across User A, User B, and low-privilege tokens.</li>
+            
+            <li>Confirm cross-user and cross-tenant object identifier substitution is rejected with HTTP 403/404.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_bola_matrix] FAIL (1 finding(s)): BOLA matrix tested 1 endpoint(s) across 3 identities; flagged 1 issue(s).
+[httpx_idor_diff] INCONCLUSIVE: SKIPPED_PRIMARY_AUTH: Configure --auth-file before running differential access comparison.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="FAIL" data-search="api-iam-002 [api5:2023] broken function level authorization (bfla) multi-role matrix [api_bfla_matrix] fail (6 finding(s)): bfla matrix evaluated 2 endpoint(s); flagged 6 authorization gap(s).
+[nuclei_bfla] no_issues_found: probed 5 administrative path(s); none reachable unauthenticated.
+[manual_proxy] manual playbook verification queued. dpdp rules 2025 - rule 6(1)(b) (role-based access enforcement) cert-in cisg-2024-01 (api authorization)">
+        <div class="finding-top">
+          <div class="finding-title">[API-IAM-002] [API5:2023] Broken Function Level Authorization (BFLA) Multi-Role Matrix</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">2 of 3 bindings executed</span>
+            <span class="badge sev-Critical">Critical</span>
+            <span class="badge st-FAIL">FAIL</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_bfla_matrix, nuclei_bfla, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> DPDP Rules 2025 - Rule 6(1)(b) (Role-Based Access Enforcement) ; CERT-In CISG-2024-01 (API Authorization)
+        </div>
+        
+
+        
+        <div class="atomic-list">
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>BFLA: &#39;anonymous&#39; Role Reached GET &#39;/api/v1/orders/ORD-101&#39; (HTTP 200)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-285</span>
+                <span class="badge sev-High">High</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-002:api_bfla_matrix:anonymous:GET:/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API5:2023 Broken Function Level Authorization</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; <strong>Role:</strong> anonymous</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for &#39;anonymous&#39; (role=anonymous) and HTTP 200 for &#39;admin&#39; (role=admin).</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET http://127.0.0.1:54842/api/v1/orders/ORD-101
+host: 127.0.0.1:54842
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 56
+access-control-allow-origin: *
+
+{&#34;service&#34;: &#34;Sample FinTech Orders API&#34;, &#34;status&#34;: &#34;ok&#34;}</div><div class="atomic-meta"><strong>Reproduction:</strong> <code>curl -i -X GET &#39;http://127.0.0.1:54842/api/v1/orders/ORD-101&#39;</code></div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>BFLA: &#39;user&#39; Role Reached GET &#39;/api/v1/orders/ORD-101&#39; (HTTP 200)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-285</span>
+                <span class="badge sev-High">High</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-002:api_bfla_matrix:user:GET:/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API5:2023 Broken Function Level Authorization</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; <strong>Role:</strong> user</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for &#39;user_alice&#39; (role=user) and HTTP 200 for &#39;admin&#39; (role=admin).</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET http://127.0.0.1:54842/api/v1/orders/ORD-101
+host: 127.0.0.1:54842
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1
+authorization: Bearer demo...***REDACTED***</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 56
+access-control-allow-origin: *
+
+{&#34;service&#34;: &#34;Sample FinTech Orders API&#34;, &#34;status&#34;: &#34;ok&#34;}</div><div class="atomic-meta"><strong>Reproduction:</strong> <code>curl -i -X GET &#39;http://127.0.0.1:54842/api/v1/orders/ORD-101&#39; -H &#39;Authorization: Bearer demo...***REDACTED***&#39;</code></div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>BFLA: &#39;user&#39; Role Reached GET &#39;/api/v1/orders/ORD-101&#39; (HTTP 200)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-285</span>
+                <span class="badge sev-High">High</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-002:api_bfla_matrix:user:GET:/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API5:2023 Broken Function Level Authorization</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/orders/ORD-101</code> &nbsp;|&nbsp; <strong>Role:</strong> user</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for &#39;user_bob&#39; (role=user) and HTTP 200 for &#39;admin&#39; (role=admin).</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET http://127.0.0.1:54842/api/v1/orders/ORD-101
+host: 127.0.0.1:54842
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1
+authorization: Bearer demo...***REDACTED***</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 56
+access-control-allow-origin: *
+
+{&#34;service&#34;: &#34;Sample FinTech Orders API&#34;, &#34;status&#34;: &#34;ok&#34;}</div><div class="atomic-meta"><strong>Reproduction:</strong> <code>curl -i -X GET &#39;http://127.0.0.1:54842/api/v1/orders/ORD-101&#39; -H &#39;Authorization: Bearer demo...***REDACTED***&#39;</code></div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>BFLA: &#39;anonymous&#39; Role Reached GET &#39;/api/v1/admin/audit-export&#39; (HTTP 200)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-285</span>
+                <span class="badge sev-Critical">Critical</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-002:api_bfla_matrix:anonymous:GET:/api/v1/admin/audit-export</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API5:2023 Broken Function Level Authorization</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/admin/audit-export</code> &nbsp;|&nbsp; <strong>Role:</strong> anonymous</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for &#39;anonymous&#39; (role=anonymous) and HTTP 200 for &#39;admin&#39; (role=admin).</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET http://127.0.0.1:54842/api/v1/admin/audit-export
+host: 127.0.0.1:54842
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 56
+access-control-allow-origin: *
+
+{&#34;service&#34;: &#34;Sample FinTech Orders API&#34;, &#34;status&#34;: &#34;ok&#34;}</div><div class="atomic-meta"><strong>Reproduction:</strong> <code>curl -i -X GET &#39;http://127.0.0.1:54842/api/v1/admin/audit-export&#39;</code></div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>BFLA: &#39;user&#39; Role Reached GET &#39;/api/v1/admin/audit-export&#39; (HTTP 200)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-285</span>
+                <span class="badge sev-Critical">Critical</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-002:api_bfla_matrix:user:GET:/api/v1/admin/audit-export</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API5:2023 Broken Function Level Authorization</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/admin/audit-export</code> &nbsp;|&nbsp; <strong>Role:</strong> user</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for &#39;user_alice&#39; (role=user) and HTTP 200 for &#39;admin&#39; (role=admin).</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET http://127.0.0.1:54842/api/v1/admin/audit-export
+host: 127.0.0.1:54842
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1
+authorization: Bearer demo...***REDACTED***</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 56
+access-control-allow-origin: *
+
+{&#34;service&#34;: &#34;Sample FinTech Orders API&#34;, &#34;status&#34;: &#34;ok&#34;}</div><div class="atomic-meta"><strong>Reproduction:</strong> <code>curl -i -X GET &#39;http://127.0.0.1:54842/api/v1/admin/audit-export&#39; -H &#39;Authorization: Bearer demo...***REDACTED***&#39;</code></div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>BFLA: &#39;user&#39; Role Reached GET &#39;/api/v1/admin/audit-export&#39; (HTTP 200)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-285</span>
+                <span class="badge sev-Critical">Critical</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-002:api_bfla_matrix:user:GET:/api/v1/admin/audit-export</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API5:2023 Broken Function Level Authorization</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/admin/audit-export</code> &nbsp;|&nbsp; <strong>Role:</strong> user</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for &#39;user_bob&#39; (role=user) and HTTP 200 for &#39;admin&#39; (role=admin).</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET http://127.0.0.1:54842/api/v1/admin/audit-export
+host: 127.0.0.1:54842
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1
+authorization: Bearer demo...***REDACTED***</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 56
+access-control-allow-origin: *
+
+{&#34;service&#34;: &#34;Sample FinTech Orders API&#34;, &#34;status&#34;: &#34;ok&#34;}</div><div class="atomic-meta"><strong>Reproduction:</strong> <code>curl -i -X GET &#39;http://127.0.0.1:54842/api/v1/admin/audit-export&#39; -H &#39;Authorization: Bearer demo...***REDACTED***&#39;</code></div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.</div>
+          </div>
+          
+        </div>
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Evaluate endpoint and HTTP method access across anonymous, standard user, manager, admin, and service identities.</li>
+            
+            <li>Verify administrative and state-changing operations enforce strict server-side role authorization.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_bfla_matrix] FAIL (6 finding(s)): BFLA matrix evaluated 2 endpoint(s); flagged 6 authorization gap(s).
+[nuclei_bfla] NO_ISSUES_FOUND: Probed 5 administrative path(s); none reachable unauthenticated.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="FAIL" data-search="api-iam-003 [api2:2023] broken authentication, jwt signature bypass &amp; oauth 2.0 / oidc security [api_jwt_oauth] no_issues_found: no jwt bearer token or oauth/oidc discovery endpoints present to evaluate.
+[httpx_jwt] inconclusive: skipped_no_jwt: no bearer_token configured in authcontext.
+[httpx_api_auth] fail (3 finding(s)): http://127.0.0.1:54842/api/v1/orders: unauthenticated=200/success, malformed_jwt=200/success. | http://127.0.0.1:54842/api/v1/admin/audit-export: unauthenticated=200/success, malformed_jwt=200/success. | http://127.0.0.1:54842/graphql: unauthenticated=200/success, malformed_jwt=200/success.
+[manual_proxy] manual playbook verification queued. rbi digital payment security controls (token &amp; oauth hygiene) cert-in cisg-2024-01 (authentication controls)">
+        <div class="finding-top">
+          <div class="finding-title">[API-IAM-003] [API2:2023] Broken Authentication, JWT Signature Bypass &amp; OAuth 2.0 / OIDC Security</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">3 of 4 bindings executed</span>
+            <span class="badge sev-Critical">Critical</span>
+            <span class="badge st-FAIL">FAIL</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_jwt_oauth, httpx_jwt, httpx_api_auth, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> RBI Digital Payment Security Controls (Token &amp; OAuth Hygiene) ; CERT-In CISG-2024-01 (Authentication Controls)
+        </div>
+        
+
+        
+        <div class="atomic-list">
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>API Endpoint Accepted Malformed Bearer Token (&#39;/api/v1/orders&#39;)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-347</span>
+                <span class="badge sev-Critical">Critical</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-003:httpx_api_auth:malformed_jwt:/api/v1/orders</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/orders with malformed JWT returned HTTP 200.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce cryptographic JWT signature verification before granting access.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>API Endpoint Accepted Malformed Bearer Token (&#39;/api/v1/admin/audit-export&#39;)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-347</span>
+                <span class="badge sev-Critical">Critical</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-003:httpx_api_auth:malformed_jwt:/api/v1/admin/audit-export</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/api/v1/admin/audit-export with malformed JWT returned HTTP 200.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce cryptographic JWT signature verification before granting access.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>API Endpoint Accepted Malformed Bearer Token (&#39;/graphql&#39;)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-347</span>
+                <span class="badge sev-Critical">Critical</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-IAM-003:httpx_api_auth:malformed_jwt:/graphql</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842/graphql with malformed JWT returned HTTP 200.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce cryptographic JWT signature verification before granting access.</div>
+          </div>
+          
+        </div>
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Verify endpoints reject alg=none, stripped signatures, and tampered JWT claims.</li>
+            
+            <li>Audit OAuth 2.0 / OIDC discovery metadata for HTTPS issuers, PKCE S256 support, implicit flow disabled, and strict redirect_uri validation.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_jwt_oauth] NO_ISSUES_FOUND: No JWT bearer token or OAuth/OIDC discovery endpoints present to evaluate.
+[httpx_jwt] INCONCLUSIVE: SKIPPED_NO_JWT: No bearer_token configured in AuthContext.
+[httpx_api_auth] FAIL (3 finding(s)): http://127.0.0.1:54842/api/v1/orders: unauthenticated=200/success, malformed_jwt=200/success. | http://127.0.0.1:54842/api/v1/admin/audit-export: unauthenticated=200/success, malformed_jwt=200/success. | http://127.0.0.1:54842/graphql: unauthenticated=200/success, malformed_jwt=200/success.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="HYBRID_REVIEW" data-search="api-inj-002 [api7:2023] server-side request forgery (ssrf) controlled oob verification [api_ssrf_oob] no_issues_found: no url/webhook/redirect parameters discovered in api inventory or endpoints for ssrf testing.
+[nuclei_ssrf] tooling gap: external binary not installed.
+[manual_proxy] manual playbook verification queued. cert-in cisg-2024-01 (ssrf &amp; egress isolation) cert-in cisg-2026-02 (cloud metadata isolation)">
+        <div class="finding-top">
+          <div class="finding-title">[API-INJ-002] [API7:2023] Server-Side Request Forgery (SSRF) Controlled OOB Verification</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 3 bindings executed</span>
+            <span class="badge sev-Critical">Critical</span>
+            <span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_ssrf_oob, nuclei_ssrf, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> CERT-In CISG-2024-01 (SSRF &amp; Egress Isolation) ; CERT-In CISG-2026-02 (Cloud Metadata Isolation)
+        </div>
+        
+
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Identify URL, webhook, callback, and redirect parameters and verify via controlled OOB callbacks that arbitrary external/internal fetches are blocked.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_ssrf_oob] NO_ISSUES_FOUND: No URL/webhook/redirect parameters discovered in API inventory or endpoints for SSRF testing.
+[nuclei_ssrf] Tooling gap: external binary not installed.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="INCONCLUSIVE" data-search="api-log-001 [api6:2023] business logic &amp; multi-step workflow integrity [api_business_logic] inconclusive: skipped_no_workflows: pass --workflow &lt;file.yaml&gt; (see rules/workflows/ templates) to run automated business-logic and state-transition checks.
+[manual_proxy] manual playbook verification queued. rbi digital payment security controls (transaction integrity &amp; dual control) cert-in cisg-2024-01 (business logic validation)">
+        <div class="finding-top">
+          <div class="finding-title">[API-LOG-001] [API6:2023] Business Logic &amp; Multi-Step Workflow Integrity</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 2 bindings executed</span>
+            <span class="badge sev-Critical">Critical</span>
+            <span class="badge st-INCONCLUSIVE">INCONCLUSIVE</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_business_logic, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> RBI Digital Payment Security Controls (Transaction Integrity &amp; Dual Control) ; CERT-In CISG-2024-01 (Business Logic Validation)
+        </div>
+        
+
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Execute multi-step workflow sequences to verify state-transition enforcement (step skip prevention), role approval isolation, price/quantity/coupon tampering resistance, and duplicate transaction replay protection.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_business_logic] INCONCLUSIVE: SKIPPED_NO_WORKFLOWS: Pass --workflow &lt;file.yaml&gt; (see rules/workflows/ templates) to run automated business-logic and state-transition checks.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="NO_ISSUES_FOUND" data-search="api-cry-001 [api3:2023 / dpdp] sensitive data &amp; pii exposure in api payloads [api_sensitive_data] no_issues_found: sensitive data scan inspected 3 endpoint(s); no unmasked pii or secret patterns detected. dpdp act 2023 &amp; dpdp rules 2025 - rule 6(1)(a) (personal data protection) rbi digital payment security controls">
+        <div class="finding-top">
+          <div class="finding-title">[API-CRY-001] [API3:2023 / DPDP] Sensitive Data &amp; PII Exposure in API Payloads</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 1 bindings executed</span>
+            <span class="badge sev-High">High</span>
+            <span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> automated &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_sensitive_data
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> DPDP Act 2023 &amp; DPDP Rules 2025 - Rule 6(1)(a) (Personal Data Protection) ; RBI Digital Payment Security Controls
+        </div>
+        
+
+        
+
+        
+
+        <div class="evidence-box">[api_sensitive_data] NO_ISSUES_FOUND: Sensitive data scan inspected 3 endpoint(s); no unmasked PII or secret patterns detected.</div>
+      </div>
+      
+      <div class="finding-card" data-status="HYBRID_REVIEW" data-search="api-iam-004 [api3:2023] broken object property level authorization (bopla / mass assignment) [api_bopla] no_issues_found: bopla inspected 2 endpoint(s); no sensitive or mass-assigned properties detected.
+[manual_proxy] manual playbook verification queued. dpdp rules 2025 - rule 6(1)(a) &amp; (b) (data minimization &amp; property protection) cert-in cisg-2024-01">
+        <div class="finding-top">
+          <div class="finding-title">[API-IAM-004] [API3:2023] Broken Object Property Level Authorization (BOPLA / Mass Assignment)</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 2 bindings executed</span>
+            <span class="badge sev-High">High</span>
+            <span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_bopla, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> DPDP Rules 2025 - Rule 6(1)(a) &amp; (b) (Data Minimization &amp; Property Protection) ; CERT-In CISG-2024-01
+        </div>
+        
+
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Compare live API JSON responses against documented OpenAPI schemas to detect excessive or sensitive property exposure.</li>
+            
+            <li>Verify write endpoints reject unexpected privilege attributes (role, is_admin, account_status).</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_bopla] NO_ISSUES_FOUND: BOPLA inspected 2 endpoint(s); no sensitive or mass-assigned properties detected.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="FAIL" data-search="api-inf-003 [api8:2023] graphql deep security (introspection, depth, aliases, batching &amp; authz) [api_graphql_deep] fail (2 finding(s)): deep graphql assessment flagged 2 issue(s) across /graphql.
+[manual_proxy] manual playbook verification queued. cert-in cisg-2024-01 (api &amp; graphql security hardening)">
+        <div class="finding-top">
+          <div class="finding-title">[API-INF-003] [API8:2023] GraphQL Deep Security (Introspection, Depth, Aliases, Batching &amp; Authz)</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 2 bindings executed</span>
+            <span class="badge sev-High">High</span>
+            <span class="badge st-FAIL">FAIL</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_graphql_deep, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> CERT-In CISG-2024-01 (API &amp; GraphQL Security Hardening)
+        </div>
+        
+
+        
+        <div class="atomic-list">
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>GraphQL Schema Introspection Enabled (/graphql)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-200</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-003:api_graphql_deep:introspection:/graphql</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: MISCONFIGURATION &nbsp;|&nbsp; API8:2023 Security Misconfiguration</div>
+            <div class="atomic-meta"><strong>Method:</strong> POST &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/graphql</code></div>
+            <div><strong>Evidence:</strong> POST http://127.0.0.1:54842/graphql returned full schema (2 types, 0 queries, 0 mutations).</div><div class="evidence-box"><strong>Request (Masked):</strong>
+POST http://127.0.0.1:54842/graphql
+host: 127.0.0.1:54842
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.28.1
+content-type: application/json
+accept: application/json
+content-length: 294
+
+{&#34;query&#34;:&#34;query TirwebIntrospection {  __schema {    queryType { name }    mutationType { name }    subscriptionType { name }    types {      kind name      fields(includeDeprecated: true) {        name isDeprecated        args { name type { kind name ofType { kind name } } }      }    }  }}&#34;}</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP 200
+server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1
+date: Sat, 05 Dec 2026 11:12:29 GMT
+content-type: application/json
+content-length: 72
+access-control-allow-origin: *
+
+{&#34;data&#34;: {&#34;__schema&#34;: {&#34;types&#34;: [{&#34;name&#34;: &#34;Query&#34;}, {&#34;name&#34;: &#34;User&#34;}]}}}</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Disable GraphQL introspection in production and enforce schema allowlisting / persisted queries.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Missing GraphQL Query Depth Limit (/graphql)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-770</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-003:api_graphql_deep:no_depth_limit:/graphql</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY &nbsp;|&nbsp; API4:2023 Unrestricted Resource Consumption</div>
+            <div class="atomic-meta"><strong>Method:</strong> POST &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/graphql</code></div>
+            <div><strong>Evidence:</strong> POST http://127.0.0.1:54842/graphql accepted a 12-level nested query without depth rejection.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce a maximum query depth (e.g., &lt;= 7) and cost analysis.</div>
+          </div>
+          
+        </div>
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Verify GraphQL introspection and GraphiQL IDE are disabled in production.</li>
+            
+            <li>Verify query depth limits, alias limits, array batching limits, and field-level authentication are enforced.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_graphql_deep] FAIL (2 finding(s)): Deep GraphQL assessment flagged 2 issue(s) across /graphql.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="HYBRID_REVIEW" data-search="api-inj-001 [api8:2023] schema-aware api input validation, injection &amp; error handling [api_fuzz_input] inconclusive: inconclusive_fuzz: no parameterized rest endpoints matched current assessment mode.
+[httpx_canary_inj] no_issues_found: no unencoded canary reflection or sql error signatures detected.
+[httpx_errors] no_issues_found: no stack traces or verbose framework errors detected on malformed probes.
+[manual_proxy] manual playbook verification queued. cert-in cisg-2024-01 (input validation &amp; safe error handling)">
+        <div class="finding-top">
+          <div class="finding-title">[API-INJ-001] [API8:2023] Schema-Aware API Input Validation, Injection &amp; Error Handling</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">3 of 4 bindings executed</span>
+            <span class="badge sev-High">High</span>
+            <span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_fuzz_input, httpx_canary_inj, httpx_errors, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> CERT-In CISG-2024-01 (Input Validation &amp; Safe Error Handling)
+        </div>
+        
+
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Fuzz documented query/body parameters with type mismatches, boundary values, malformed JSON, SQL/NoSQL operators, SSTI, and path traversal probes.</li>
+            
+            <li>Verify malformed inputs return structured 4xx validation errors without stack traces or unhandled 500s.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_fuzz_input] INCONCLUSIVE: INCONCLUSIVE_FUZZ: No parameterized REST endpoints matched current assessment mode.
+[httpx_canary_inj] NO_ISSUES_FOUND: No unencoded canary reflection or SQL error signatures detected.
+[httpx_errors] NO_ISSUES_FOUND: No stack traces or verbose framework errors detected on malformed probes.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="HYBRID_REVIEW" data-search="api-pro-001 [grpc] grpc service reflection, tls/mtls, metadata &amp; rpc authorization [api_grpc_security] no_issues_found: grpc security assessment completed (2 check(s)); no issues detected. transport(127.0.0.1:54842): alpn=none,h2_settings=false.
+[manual_proxy] manual playbook verification queued. cert-in cisg-2024-01 (api &amp; microservice security) rbi digital payment security controls (microservice transport &amp; auth)">
+        <div class="finding-top">
+          <div class="finding-title">[API-PRO-001] [gRPC] gRPC Service Reflection, TLS/mTLS, Metadata &amp; RPC Authorization</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 2 bindings executed</span>
+            <span class="badge sev-High">High</span>
+            <span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_grpc_security, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> CERT-In CISG-2024-01 (API &amp; Microservice Security) ; RBI Digital Payment Security Controls (Microservice Transport &amp; Auth)
+        </div>
+        
+
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Ingest .proto service definitions and check whether unauthenticated Server Reflection is exposed.</li>
+            
+            <li>Verify TLS/mTLS enforcement (no cleartext h2c), metadata auth interceptors, and role-based RPC authorization.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_grpc_security] NO_ISSUES_FOUND: gRPC security assessment completed (2 check(s)); no issues detected. Transport(127.0.0.1:54842): alpn=none,h2_settings=False.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="HYBRID_REVIEW" data-search="api-pro-002 [websocket] upgrade origin (cswsh), wss:// tls, authentication &amp; message validation [api_websocket_security] no_issues_found: no active websocket endpoints responded to upgrade handshake at checked paths.
+[manual_proxy] manual playbook verification queued. cert-in cisg-2024-01 (transport &amp; real-time channel security) dpdp rules 2025 - rule 6(1)(a)">
+        <div class="finding-top">
+          <div class="finding-title">[API-PRO-002] [WebSocket] Upgrade Origin (CSWSH), wss:// TLS, Authentication &amp; Message Validation</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 2 bindings executed</span>
+            <span class="badge sev-High">High</span>
+            <span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_websocket_security, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> CERT-In CISG-2024-01 (Transport &amp; Real-Time Channel Security) ; DPDP Rules 2025 - Rule 6(1)(a)
+        </div>
+        
+
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Verify WebSocket endpoints enforce encrypted wss:// transport and strict Origin allowlisting (CSWSH defense).</li>
+            
+            <li>Verify handshake authentication, message schema sanitization, and absence of leaked secrets/PII in server frames.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_websocket_security] NO_ISSUES_FOUND: No active WebSocket endpoints responded to upgrade handshake at checked paths.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="NO_ISSUES_FOUND" data-search="api-inf-001 [api9:2023] api specification validation &amp; consolidated endpoint inventory [api_spec_validate] no_issues_found: api inventory consolidated 7 endpoint(s) across 1 version(s); detected 0 specification issue(s). cert-in cisg-2024-01 (api &amp; asset inventory governance) cert-in cisg-2026-02 (shadow &amp; deprecated api exposure reduction)">
+        <div class="finding-top">
+          <div class="finding-title">[API-INF-001] [API9:2023] API Specification Validation &amp; Consolidated Endpoint Inventory</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 1 bindings executed</span>
+            <span class="badge sev-Medium">Medium</span>
+            <span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> automated &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_spec_validate
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> CERT-In CISG-2024-01 (API &amp; Asset Inventory Governance) ; CERT-In CISG-2026-02 (Shadow &amp; Deprecated API Exposure Reduction)
+        </div>
+        
+
+        
+
+        
+
+        <div class="evidence-box">[api_spec_validate] NO_ISSUES_FOUND: API inventory consolidated 7 endpoint(s) across 1 version(s); detected 0 specification issue(s).</div>
+      </div>
+      
+      <div class="finding-card" data-status="FAIL" data-search="api-inf-002 [api4:2023] unrestricted resource consumption &amp; rate limiting controls [api_rate_limit] fail (3 finding(s)): rate-limit assessment flagged 3 endpoint(s) lacking throttling signals.
+[manual_proxy] manual playbook verification queued. rbi digital payment security controls (api throttling &amp; availability) cert-in cisg-2024-01">
+        <div class="finding-top">
+          <div class="finding-title">[API-INF-002] [API4:2023] Unrestricted Resource Consumption &amp; Rate Limiting Controls</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">1 of 2 bindings executed</span>
+            <span class="badge sev-Medium">Medium</span>
+            <span class="badge st-FAIL">FAIL</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> hybrid &nbsp;|&nbsp;
+          <strong>Bindings:</strong> api_rate_limit, manual_proxy
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> RBI Digital Payment Security Controls (API Throttling &amp; Availability) ; CERT-In CISG-2024-01
+        </div>
+        
+
+        
+        <div class="atomic-list">
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>No Rate-Limiting Headers or Throttling Observed on &#39;/api/v1/orders&#39;</span>
+              <span>
+                
+                <span class="cov-badge">CWE-770</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-002:api_rate_limit:missing:/api/v1/orders</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: MISCONFIGURATION &nbsp;|&nbsp; API4:2023 Unrestricted Resource Consumption</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/orders</code></div>
+            <div><strong>Evidence:</strong> Sent 8 rapid GET requests to http://127.0.0.1:54842/api/v1/orders; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Configure per-IP / per-identity rate limiting at the API gateway and return standard RateLimit headers / HTTP 429.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>No Rate-Limiting Headers or Throttling Observed on &#39;/api/v1/admin/audit-export&#39;</span>
+              <span>
+                
+                <span class="cov-badge">CWE-770</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-002:api_rate_limit:missing:/api/v1/admin/audit-export</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: MISCONFIGURATION &nbsp;|&nbsp; API4:2023 Unrestricted Resource Consumption</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/api/v1/admin/audit-export</code></div>
+            <div><strong>Evidence:</strong> Sent 8 rapid GET requests to http://127.0.0.1:54842/api/v1/admin/audit-export; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Configure per-IP / per-identity rate limiting at the API gateway and return standard RateLimit headers / HTTP 429.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>No Rate-Limiting Headers or Throttling Observed on &#39;/graphql&#39;</span>
+              <span>
+                
+                <span class="cov-badge">CWE-770</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-002:api_rate_limit:missing:/graphql</code> &nbsp;|&nbsp; Confidence: SIGNAL &nbsp;|&nbsp; Type: MISCONFIGURATION &nbsp;|&nbsp; API4:2023 Unrestricted Resource Consumption</div>
+            <div class="atomic-meta"><strong>Method:</strong> GET &nbsp;|&nbsp; <strong>Endpoint:</strong> <code>/graphql</code></div>
+            <div><strong>Evidence:</strong> Sent 8 rapid GET requests to http://127.0.0.1:54842/graphql; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Configure per-IP / per-identity rate limiting at the API gateway and return standard RateLimit headers / HTTP 429.</div>
+          </div>
+          
+        </div>
+        
+
+        
+        <div class="playbook-box">
+          <strong>Manual Verification Playbook:</strong>
+          <ol>
+            
+            <li>Inspect API responses for standard RateLimit headers and verify bounded burst throttling (HTTP 429).</li>
+            
+            <li>Verify pagination limits and payload sizes are bounded server-side.</li>
+            
+          </ol>
+          <div class="playbook-fields">
+            <input type="text" placeholder="Tester Name" value="" />
+            <select>
+              <option value="PENDING" selected>Verdict: PENDING</option>
+              <option value="PASS" >Verdict: PASS</option>
+              <option value="FAIL" >Verdict: FAIL</option>
+              <option value="NOT_APPLICABLE" >Verdict: N/A</option>
+            </select>
+            <input type="text" placeholder="Manual Evidence / Observation Notes" value="" />
+          </div>
+        </div>
+        
+
+        <div class="evidence-box">[api_rate_limit] FAIL (3 finding(s)): Rate-limit assessment flagged 3 endpoint(s) lacking throttling signals.
+[manual_proxy] Manual playbook verification queued.</div>
+      </div>
+      
+      <div class="finding-card" data-status="FAIL" data-search="api-inf-004 [api8:2023] api security misconfiguration (tls, cors, headers &amp; methods) [httpx_tls] fail (2 finding(s)): cleartext http transport detected; hsts skipped over non-tls origin. hsts evaluation skipped: hsts headers are ignored by browsers over cleartext http.
+[httpx_headers] fail (6 finding(s)): identified 6 discrete header/banner issue(s) on http://127.0.0.1:54842.
+[httpx_cors] no_issues_found: no permissive cors reflection detected (acao=&#39;*&#39;, acac=&#39;none&#39;).
+[httpx_methods] no_issues_found: no risky http methods (trace/put/delete) detected. cert-in cisg-2024-01 (hardening &amp; transport security)">
+        <div class="finding-top">
+          <div class="finding-title">[API-INF-004] [API8:2023] API Security Misconfiguration (TLS, CORS, Headers &amp; Methods)</div>
+          <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+            <span class="cov-badge">4 of 4 bindings executed</span>
+            <span class="badge sev-Medium">Medium</span>
+            <span class="badge st-FAIL">FAIL</span>
+          </div>
+        </div>
+        <div class="tag-row">
+          <strong>Module:</strong> TIR-API &nbsp;|&nbsp;
+          <strong>Mode:</strong> automated &nbsp;|&nbsp;
+          <strong>Bindings:</strong> httpx_tls, httpx_headers, httpx_cors, httpx_methods
+        </div>
+        
+        <div class="tag-row">
+          <strong>India Compliance:</strong> CERT-In CISG-2024-01 (Hardening &amp; Transport Security)
+        </div>
+        
+
+        
+        <div class="atomic-list">
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Target Configured Over Cleartext HTTP (No TLS)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-319</span>
+                <span class="badge sev-High">High</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_tls:cleartext_target</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> Target URL &#39;http://127.0.0.1:54842&#39; uses unencrypted &#39;http://&#39; transport.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Enforce HTTPS (TLS 1.2/1.3) across all endpoints and redirect HTTP (port 80) to HTTPS (port 443).</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Missing Automatic HTTP-to-HTTPS Redirect</span>
+              <span>
+                
+                <span class="cov-badge">CWE-319</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_tls:no_https_redirect</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> GET http://127.0.0.1:54842 returned HTTP 200 (Location: &#39;none&#39;).</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Configure a permanent 301/308 redirect from HTTP to HTTPS.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Missing Content-Security-Policy (CSP) Header</span>
+              <span>
+                
+                <span class="cov-badge">CWE-693</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_headers:missing_content-security-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;content-security-policy&#39;.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Define a restrictive Content-Security-Policy header to mitigate XSS and unauthorized script execution.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Missing Clickjacking Protection (X-Frame-Options / CSP frame-ancestors)</span>
+              <span>
+                
+                <span class="cov-badge">CWE-1021</span>
+                <span class="badge sev-Medium">Medium</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_headers:missing_x-frame-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;x-frame-options&#39;.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Frame-Options: DENY&#39; (or SAMEORIGIN) and CSP &#39;frame-ancestors&#39; directive.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Missing X-Content-Type-Options: nosniff Header</span>
+              <span>
+                
+                <span class="cov-badge">CWE-16</span>
+                <span class="badge sev-Low">Low</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_headers:missing_x-content-type-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;x-content-type-options&#39;.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Content-Type-Options: nosniff&#39; to prevent MIME-sniffing attacks.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Missing Referrer-Policy Header</span>
+              <span>
+                
+                <span class="cov-badge">CWE-200</span>
+                <span class="badge sev-Low">Low</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_headers:missing_referrer-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;referrer-policy&#39;.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;Referrer-Policy: strict-origin-when-cross-origin&#39; or &#39;no-referrer&#39;.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Missing Permissions-Policy Header</span>
+              <span>
+                
+                <span class="cov-badge">CWE-693</span>
+                <span class="badge sev-Low">Low</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_headers:missing_permissions-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> Response from http://127.0.0.1:54842 (HTTP 200) did not include &#39;permissions-policy&#39;.</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Restrict powerful browser features via &#39;Permissions-Policy&#39; header.</div>
+          </div>
+          
+          <div class="atomic-item">
+            <div class="atomic-header">
+              <span>Technology Stack Disclosure via &#39;server&#39; Header</span>
+              <span>
+                
+                <span class="cov-badge">CWE-200</span>
+                <span class="badge sev-Low">Low</span>
+              </span>
+            </div>
+            <div class="atomic-meta">Rule: <code>API-INF-004:httpx_headers:leak_server</code> &nbsp;|&nbsp; Confidence: CONFIRMED &nbsp;|&nbsp; Type: VULNERABILITY</div>
+            <div><strong>Evidence:</strong> server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Strip or obfuscate the &#39;server&#39; response header on the web server/reverse proxy.</div>
+          </div>
+          
+        </div>
+        
+
+        
+
+        <div class="evidence-box">[httpx_tls] FAIL (2 finding(s)): Cleartext HTTP transport detected; HSTS skipped over non-TLS origin. HSTS evaluation skipped: HSTS headers are ignored by browsers over cleartext HTTP.
+[httpx_headers] FAIL (6 finding(s)): Identified 6 discrete header/banner issue(s) on http://127.0.0.1:54842.
+[httpx_cors] NO_ISSUES_FOUND: No permissive CORS reflection detected (ACAO=&#39;*&#39;, ACAC=&#39;none&#39;).
+[httpx_methods] NO_ISSUES_FOUND: No risky HTTP methods (TRACE/PUT/DELETE) detected.</div>
+      </div>
+      
+    </div>
+    <h2>5. Consolidated API &amp; Protocol Inventory (7 Endpoints)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Protocol</th>
+          <th>Method</th>
+          <th>Endpoint</th>
+          <th>Version</th>
+          <th>Auth Required</th>
+          <th>Sources</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <tr>
+          <td>rest</td>
+          <td><code>GET</code></td>
+          <td><code>/api/v1/orders/{orderId}</code></td>
+          <td>v1</td>
+          <td>Required</td>
+          <td>openapi:samples/openapi_sample.yaml</td>
+        </tr>
+        
+        <tr>
+          <td>rest</td>
+          <td><code>POST</code></td>
+          <td><code>/api/v1/orders</code></td>
+          <td>v1</td>
+          <td>Required</td>
+          <td>openapi:samples/openapi_sample.yaml</td>
+        </tr>
+        
+        <tr>
+          <td>rest</td>
+          <td><code>GET</code></td>
+          <td><code>/api/v1/admin/audit-export</code></td>
+          <td>v1</td>
+          <td>Required</td>
+          <td>openapi:samples/openapi_sample.yaml</td>
+        </tr>
+        
+        <tr>
+          <td>graphql</td>
+          <td><code>POST</code></td>
+          <td><code>/graphql#query:order</code></td>
+          <td>-</td>
+          <td>Unknown</td>
+          <td>graphql:sdl</td>
+        </tr>
+        
+        <tr>
+          <td>graphql</td>
+          <td><code>POST</code></td>
+          <td><code>/graphql#query:publicCatalog</code></td>
+          <td>-</td>
+          <td>Unknown</td>
+          <td>graphql:sdl</td>
+        </tr>
+        
+        <tr>
+          <td>graphql</td>
+          <td><code>POST</code></td>
+          <td><code>/graphql#query:legacyExport</code></td>
+          <td>-</td>
+          <td>Unknown</td>
+          <td>graphql:sdl</td>
+        </tr>
+        
+        <tr>
+          <td>graphql</td>
+          <td><code>POST</code></td>
+          <td><code>/graphql#mutation:approveOrder</code></td>
+          <td>-</td>
+          <td>Unknown</td>
+          <td>graphql:sdl</td>
+        </tr>
+        
+      </tbody>
+    </table>
+    
+    <h2>6. Global Security Standards Matrix (OWASP API, ASVS, NIST CSF, ISO 27001, PCI DSS)</h2>
+    
+      <h3>OWASP API Security Top 10 (2023)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 28%;">Standard Reference</th>
+            <th>Control Title</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td><strong>API-IAM-001</strong></td>
+            <td>OWASP API Top 10: API1:2023 BOLA</td>
+            <td>[API1:2023] Broken Object Level Authorization (BOLA / IDOR) Multi-Identity Matrix</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-002</strong></td>
+            <td>OWASP API Top 10: API5:2023 BFLA</td>
+            <td>[API5:2023] Broken Function Level Authorization (BFLA) Multi-Role Matrix</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-003</strong></td>
+            <td>OWASP API Top 10: API2:2023 Broken Authentication</td>
+            <td>[API2:2023] Broken Authentication, JWT Signature Bypass &amp; OAuth 2.0 / OIDC Security</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INJ-002</strong></td>
+            <td>OWASP API Top 10: API7:2023 Server Side Request Forgery</td>
+            <td>[API7:2023] Server-Side Request Forgery (SSRF) Controlled OOB Verification</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-LOG-001</strong></td>
+            <td>OWASP API Top 10: API6:2023 Unrestricted Access to Sensitive Business Flows</td>
+            <td>[API6:2023] Business Logic &amp; Multi-Step Workflow Integrity</td>
+            <td><span class="badge st-INCONCLUSIVE">INCONCLUSIVE</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-CRY-001</strong></td>
+            <td>OWASP API Top 10: API3:2023 BOPLA</td>
+            <td>[API3:2023 / DPDP] Sensitive Data &amp; PII Exposure in API Payloads</td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-004</strong></td>
+            <td>OWASP API Top 10: API3:2023 BOPLA</td>
+            <td>[API3:2023] Broken Object Property Level Authorization (BOPLA / Mass Assignment)</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-003</strong></td>
+            <td>OWASP API Top 10: API4:2023 / API8:2023</td>
+            <td>[API8:2023] GraphQL Deep Security (Introspection, Depth, Aliases, Batching &amp; Authz)</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INJ-001</strong></td>
+            <td>OWASP API Top 10: API8:2023 Security Misconfiguration</td>
+            <td>[API8:2023] Schema-Aware API Input Validation, Injection &amp; Error Handling</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-001</strong></td>
+            <td>OWASP API Top 10: API2:2023, API5:2023, API8:2023</td>
+            <td>[gRPC] gRPC Service Reflection, TLS/mTLS, Metadata &amp; RPC Authorization</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-002</strong></td>
+            <td>OWASP API Top 10: API2:2023, API8:2023</td>
+            <td>[WebSocket] Upgrade Origin (CSWSH), wss:// TLS, Authentication &amp; Message Validation</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-001</strong></td>
+            <td>OWASP API Top 10: API9:2023 Improper Inventory Management</td>
+            <td>[API9:2023] API Specification Validation &amp; Consolidated Endpoint Inventory</td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-002</strong></td>
+            <td>OWASP API Top 10: API4:2023 Unrestricted Resource Consumption</td>
+            <td>[API4:2023] Unrestricted Resource Consumption &amp; Rate Limiting Controls</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-004</strong></td>
+            <td>OWASP API Top 10: API8:2023 Security Misconfiguration</td>
+            <td>[API8:2023] API Security Misconfiguration (TLS, CORS, Headers &amp; Methods)</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+      <h3>PCI DSS v4.0</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 28%;">Standard Reference</th>
+            <th>Control Title</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td><strong>API-IAM-001</strong></td>
+            <td>PCI DSS v4.0: Req. 6.2.4, 7.2</td>
+            <td>[API1:2023] Broken Object Level Authorization (BOLA / IDOR) Multi-Identity Matrix</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-003</strong></td>
+            <td>PCI DSS v4.0: Req. 8.3, 8.4</td>
+            <td>[API2:2023] Broken Authentication, JWT Signature Bypass &amp; OAuth 2.0 / OIDC Security</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-LOG-001</strong></td>
+            <td>PCI DSS v4.0: Req. 6.2.4</td>
+            <td>[API6:2023] Business Logic &amp; Multi-Step Workflow Integrity</td>
+            <td><span class="badge st-INCONCLUSIVE">INCONCLUSIVE</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-CRY-001</strong></td>
+            <td>PCI DSS v4.0: Req. 3.4</td>
+            <td>[API3:2023 / DPDP] Sensitive Data &amp; PII Exposure in API Payloads</td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+      <h3>ISO/IEC 27001:2022</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 28%;">Standard Reference</th>
+            <th>Control Title</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td><strong>API-IAM-002</strong></td>
+            <td>ISO 27001:2022: A.8.2, A.8.3</td>
+            <td>[API5:2023] Broken Function Level Authorization (BFLA) Multi-Role Matrix</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-IAM-004</strong></td>
+            <td>ISO 27001:2022: A.8.26</td>
+            <td>[API3:2023] Broken Object Property Level Authorization (BOPLA / Mass Assignment)</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-001</strong></td>
+            <td>ISO 27001:2022: A.8.24, A.8.26</td>
+            <td>[gRPC] gRPC Service Reflection, TLS/mTLS, Metadata &amp; RPC Authorization</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-001</strong></td>
+            <td>ISO 27001:2022: A.5.9, A.8.9</td>
+            <td>[API9:2023] API Specification Validation &amp; Consolidated Endpoint Inventory</td>
+            <td><span class="badge st-NO_ISSUES_FOUND">NO_ISSUES_FOUND</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-002</strong></td>
+            <td>ISO 27001:2022: A.8.6</td>
+            <td>[API4:2023] Unrestricted Resource Consumption &amp; Rate Limiting Controls</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+      <h3>OWASP Web Security &amp; Top 10</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 110px;">Check ID</th>
+            <th style="width: 28%;">Standard Reference</th>
+            <th>Control Title</th>
+            <th style="width: 135px;">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+          <tr>
+            <td><strong>API-INJ-002</strong></td>
+            <td>OWASP Top 10: A10 SSRF</td>
+            <td>[API7:2023] Server-Side Request Forgery (SSRF) Controlled OOB Verification</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INF-003</strong></td>
+            <td>OWASP WSTG v4.2: WSTG-APIT-01</td>
+            <td>[API8:2023] GraphQL Deep Security (Introspection, Depth, Aliases, Batching &amp; Authz)</td>
+            <td><span class="badge st-FAIL">FAIL</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-INJ-001</strong></td>
+            <td>OWASP Top 10: A03 Injection</td>
+            <td>[API8:2023] Schema-Aware API Input Validation, Injection &amp; Error Handling</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+          <tr>
+            <td><strong>API-PRO-002</strong></td>
+            <td>OWASP WSTG v4.2: WSTG-CLNT-10</td>
+            <td>[WebSocket] Upgrade Origin (CSWSH), wss:// TLS, Authentication &amp; Message Validation</td>
+            <td><span class="badge st-HYBRID_REVIEW">HYBRID_REVIEW</span></td>
+          </tr>
+          
+        </tbody>
+      </table>
+    
+    
+    <h2>7. Assessment Methodology &amp; Limitations</h2>
+    <p style="color: var(--muted); margin-top: 0;">
+      TIRweb distinguishes confirmed defects (<code>CONFIRMED</code>) from heuristic review signals (<code>SIGNAL</code>), tooling gaps, and manual-only controls.
+      Automated scans respect configured request budgets, timeouts, and production safety guardrails; manual verification playbooks must be completed for full compliance sign-off.
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      const buttons = document.querySelectorAll(".filter-btn");
+      const searchInput = document.getElementById("searchInput");
+      const cards = document.querySelectorAll(".finding-card");
+      let activeStatus = "ALL";
+
+      function applyFilters() {
+        const query = (searchInput.value || "").trim().toLowerCase();
+        cards.forEach((card) => {
+          const matchesStatus = activeStatus === "ALL" || card.dataset.status === activeStatus;
+          const matchesText = !query || (card.dataset.search || "").includes(query);
+          card.style.display = matchesStatus && matchesText ? "block" : "none";
+        });
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          buttons.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeStatus = btn.dataset.filter;
+          applyFilters();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener("input", applyFilters);
+      }
+    })();
+  </script>
+</body>
+</html>

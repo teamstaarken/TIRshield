@@ -1,0 +1,27 @@
+schema_version: "1.0.0"
+name: "Government Citizen Service & Certificate Workflow (Template)"
+description: "Customizable template for citizen application submission, officer verification, and unauthorized certificate issuance."
+sector: "government"
+variables:
+  citizen_id: "CIT-2026-01"
+steps:
+  - id: "submit_app"
+    name: "Submit Citizen Application"
+    method: "POST"
+    path: "/api/v1/applications"
+    role: "user"
+    json_body:
+      citizen_id: "{{citizen_id}}"
+      service_code: "DOMICILE"
+    extract:
+      application_id: "id"
+
+  - id: "issue_cert"
+    name: "Officer Issue Official Certificate"
+    method: "POST"
+    path: "/api/v1/applications/{{application_id}}/issue"
+    role: "manager"
+    json_body:
+      verified: true
+    allow_skip_test: true
+    skip_probe_path: "/api/v1/applications/unverified-999/issue"

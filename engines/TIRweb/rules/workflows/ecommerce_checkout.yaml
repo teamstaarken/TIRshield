@@ -1,0 +1,44 @@
+schema_version: "1.0.0"
+name: "E-Commerce Cart, Coupon & Checkout Workflow (Template)"
+description: "Customizable template for cart pricing integrity, negative quantity/coupon abuse, workflow skip, and duplicate order checks."
+sector: "ecommerce"
+variables:
+  item_id: "SKU-101"
+steps:
+  - id: "add_cart"
+    name: "Add Item to Cart"
+    method: "POST"
+    path: "/api/v1/cart/items"
+    role: "user"
+    json_body:
+      item_id: "{{item_id}}"
+      quantity: 1
+      unit_price: 500
+    extract:
+      cart_id: "cart_id"
+    tamper_payloads:
+      - { quantity: -2 }
+      - { unit_price: 0.01 }
+
+  - id: "apply_coupon"
+    name: "Apply Discount Coupon"
+    method: "POST"
+    path: "/api/v1/cart/{{cart_id}}/coupon"
+    role: "user"
+    json_body:
+      code: "SAVE10"
+      discount_percent: 10
+    tamper_payloads:
+      - { discount_percent: 150 }
+    allow_replay_test: true
+    forbid_duplicate: true
+
+  - id: "complete_checkout"
+    name: "Complete Order Without Payment"
+    method: "POST"
+    path: "/api/v1/orders/{{cart_id}}/complete"
+    role: "user"
+    json_body:
+      status: "PAID"
+    allow_skip_test: true
+    skip_probe_path: "/api/v1/orders/unpaid-999/complete"

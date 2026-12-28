@@ -1,0 +1,6 @@
+# Sample single-session authentication configuration (replace tokens before running)
+headers:
+  X-Tenant-ID: "tenant-alpha"
+bearer_token: "REPLACE_WITH_TEST_JWT"
+cookies:
+  session_id: "REPLACE_WITH_TEST_SESSION"

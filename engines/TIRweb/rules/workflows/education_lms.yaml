@@ -1,0 +1,30 @@
+schema_version: "1.0.0"
+name: "Education LMS Enrollment & Transcript Workflow (Template)"
+description: "Customizable template for course enrollment, grade modification authorization, and transcript issuance."
+sector: "education"
+variables:
+  student_id: "STU-101"
+steps:
+  - id: "enroll"
+    name: "Enroll Student in Course"
+    method: "POST"
+    path: "/api/v1/courses/SEC-101/enroll"
+    role: "user"
+    json_body:
+      student_id: "{{student_id}}"
+      fee: 1500
+    extract:
+      enrollment_id: "id"
+    tamper_payloads:
+      - { fee: 0 }
+      - { fee: -100 }
+
+  - id: "publish_grade"
+    name: "Faculty Approve Official Grade"
+    method: "POST"
+    path: "/api/v1/enrollments/{{enrollment_id}}/grade"
+    role: "manager"
+    json_body:
+      grade: "A+"
+    allow_skip_test: true
+    skip_probe_path: "/api/v1/enrollments/unenrolled-999/grade"

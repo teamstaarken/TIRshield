@@ -1,0 +1,44 @@
+schema_version: "1.0.0"
+name: "Banking Fund Transfer & Approval Workflow (Template)"
+description: "Customizable template for banking/fintech transaction initiation, dual-control approval, amount tampering, and duplicate replay protection."
+sector: "bfsi_fintech"
+variables:
+  account_from: "ACC-1001"
+  account_to: "ACC-2002"
+steps:
+  - id: "initiate"
+    name: "Initiate Fund Transfer"
+    method: "POST"
+    path: "/api/v1/transfers"
+    role: "user"
+    json_body:
+      from_account: "{{account_from}}"
+      to_account: "{{account_to}}"
+      amount: 100
+      currency: "INR"
+    extract:
+      transaction_id: "id"
+    tamper_payloads:
+      - { amount: -500 }
+      - { amount: 0 }
+    allow_replay_test: true
+    forbid_duplicate: true
+
+  - id: "approve"
+    name: "Manager Transfer Approval"
+    method: "POST"
+    path: "/api/v1/transfers/{{transaction_id}}/approve"
+    role: "manager"
+    json_body:
+      decision: "APPROVE"
+    allow_skip_test: true
+    skip_probe_path: "/api/v1/transfers/uninitiated-999/approve"
+    allow_replay_test: true
+    forbid_duplicate: true
+
+reset_step:
+  id: "reset"
+  name: "Reset Test Transfer"
+  method: "POST"
+  path: "/api/v1/test/reset"
+  role: "admin"

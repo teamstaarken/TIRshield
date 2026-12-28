@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "probes": [
+    {
+      "name": "Gravatar",
+      "domain": "gravatar.com",
+      "category": "identity",
+      "method": "GET",
+      "url_template": "https://gravatar.com/{email_sha256}.json",
+      "profile_url_template": "https://gravatar.com/{email_sha256}",
+      "notifies_target": false,
+      "opsec_safe": true,
+      "outbound_exposure": "sha256_hash",
+      "confidence": 0.95,
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["entry", 0],
+      "profile_url_path": ["entry", 0, "profileUrl"],
+      "extract_paths": {
+        "display_name": ["entry", 0, "displayName"],
+        "preferred_username": ["entry", 0, "preferredUsername"],
+        "current_location": ["entry", 0, "currentLocation"],
+        "about_me": ["entry", 0, "aboutMe"],
+        "avatar_url": ["entry", 0, "thumbnailUrl"],
+        "verified_accounts": ["entry", 0, "accounts"]
+      }
+    },
+    {
+      "name": "OpenPGP Keyserver",
+      "domain": "keys.openpgp.org",
+      "category": "cryptography",
+      "method": "GET",
+      "url_template": "https://keys.openpgp.org/vks/v1/by-email/{email_encoded}",
+      "profile_url_template": "https://keys.openpgp.org/",
+      "notifies_target": false,
+      "opsec_safe": false,
+      "outbound_exposure": "plaintext_email",
+      "confidence": 0.95,
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "body_regex": "BEGIN PGP PUBLIC KEY BLOCK"
+    },
+    {
+      "name": "GitHub (public email)",
+      "domain": "github.com",
+      "category": "developer",
+      "method": "GET",
+      "url_template": "https://api.github.com/search/users?q={email_encoded}+in:email&per_page=3",
+      "profile_url_template": "https://github.com/",
+      "headers": {
+        "Accept": "application/vnd.github+json"
+      },
+      "notifies_target": false,
+      "opsec_safe": false,
+      "outbound_exposure": "plaintext_email",
+      "confidence": 0.92,
+      "rate_limit_statuses": [403, 429],
+      "json_truthy_path": ["items", 0, "login"],
+      "profile_url_path": ["items", 0, "html_url"],
+      "extract_paths": {
+        "total_matches": ["total_count"],
+        "login": ["items", 0, "login"],
+        "matches": ["items"]
+      }
+    },
+    {
+      "name": "Mozilla Accounts",
+      "domain": "accounts.firefox.com",
+      "category": "identity",
+      "method": "POST",
+      "url_template": "https://api.accounts.firefox.com/v1/account/status",
+      "profile_url_template": "https://accounts.firefox.com/",
+      "headers": {
+        "Accept": "application/json",
+        "Content-Type": "application/json"
+      },
+      "json_body_template": {
+        "email": "{email}"
+      },
+      "notifies_target": false,
+      "opsec_safe": false,
+      "outbound_exposure": "plaintext_email",
+      "confidence": 0.88,
+      "rate_limit_statuses": [429],
+      "json_equals": {
+        "path": ["exists"],
+        "value": true
+      }
+    },
+    {
+      "name": "Duolingo",
+      "domain": "duolingo.com",
+      "category": "education",
+      "method": "GET",
+      "url_template": "https://www.duolingo.com/2017-06-30/users?email={email_encoded}",
+      "profile_url_template": "https://www.duolingo.com/",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "notifies_target": false,
+      "opsec_safe": false,
+      "outbound_exposure": "plaintext_email",
+      "confidence": 0.85,
+      "rate_limit_statuses": [403, 429],
+      "json_truthy_path": ["users", 0],
+      "extract_paths": {
+        "username": ["users", 0, "username"],
+        "name": ["users", 0, "name"]
+      }
+    }
+  ]
+}

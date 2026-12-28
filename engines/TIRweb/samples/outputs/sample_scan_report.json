@@ -1,0 +1,1298 @@
+{
+  "tool": "TIRweb",
+  "schema_version": "1.0.0",
+  "target": "http://127.0.0.1:54842",
+  "profile": "bfsi_fintech",
+  "assessment_mode": "safe_active",
+  "engagement": {
+    "engagement_id": "LOCAL-ENGAGEMENT",
+    "authorized_operator": "Security Assessment Team",
+    "environment": "staging",
+    "authorization_confirmed": false,
+    "target": "http://127.0.0.1:54842",
+    "assessment_mode": "safe_active"
+  },
+  "profile_selection": {
+    "profile": "bfsi_fintech",
+    "total_available": 14,
+    "selected_count": 14,
+    "excluded_count": 0,
+    "excluded_checks": []
+  },
+  "auth_context": {
+    "authenticated": false,
+    "header_names": [],
+    "has_bearer_token": false,
+    "cookie_names": []
+  },
+  "tooling_gaps": [
+    {
+      "tool": "nuclei_ssrf",
+      "affected_checks_count": 1,
+      "affected_check_ids": [
+        "API-INJ-002"
+      ],
+      "remediation": "Install 'nuclei_ssrf' or run inside the official TIRweb Docker image."
+    }
+  ],
+  "summary": {
+    "total": 14,
+    "conclusively_assessed": 8,
+    "conclusive_label": "8 of 14 conclusively assessed",
+    "atomic_findings_total": 23,
+    "fail": 6,
+    "no_issues_found": 2,
+    "hybrid_review": 5,
+    "manual_required": 0,
+    "inconclusive": 1
+  },
+  "results": [
+    {
+      "check_id": "API-INF-001",
+      "module_id": "TIR-API",
+      "title": "[API9:2023] API Specification Validation & Consolidated Endpoint Inventory",
+      "severity": "Medium",
+      "execution_mode": "automated",
+      "status": "NO_ISSUES_FOUND",
+      "conclusive": true,
+      "bindings_executed": 1,
+      "bindings_total": 1,
+      "coverage_label": "1 of 1 bindings executed",
+      "tools_invoked": [
+        "api_spec_validate"
+      ],
+      "missing_tools": [],
+      "findings": [],
+      "manual_playbook": null,
+      "output_summary": "[api_spec_validate] NO_ISSUES_FOUND: API inventory consolidated 7 endpoint(s) across 1 version(s); detected 0 specification issue(s).",
+      "india_compliance": [
+        "CERT-In CISG-2024-01 (API & Asset Inventory Governance)",
+        "CERT-In CISG-2026-02 (Shadow & Deprecated API Exposure Reduction)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API9:2023 Improper Inventory Management",
+        "ISO 27001:2022: A.5.9, A.8.9"
+      ],
+      "timestamp": "2026-12-05T11:12:29.430752+00:00"
+    },
+    {
+      "check_id": "API-IAM-001",
+      "module_id": "TIR-API",
+      "title": "[API1:2023] Broken Object Level Authorization (BOLA / IDOR) Multi-Identity Matrix",
+      "severity": "Critical",
+      "execution_mode": "hybrid",
+      "status": "FAIL",
+      "conclusive": true,
+      "bindings_executed": 2,
+      "bindings_total": 3,
+      "coverage_label": "2 of 3 bindings executed",
+      "tools_invoked": [
+        "api_bola_matrix",
+        "httpx_idor_diff",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [
+        {
+          "rule_id": "API-IAM-001:api_bola_matrix:/api/v1/orders/ORD-101",
+          "title": "Potential BOLA / Cross-User Object Access on '/api/v1/orders/ORD-101'",
+          "severity": "Critical",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for 'admin' (admin) and HTTP 200 for 'user_alice' (user) with matching payload digest.",
+          "remediation": "Enforce server-side object ownership/tenant checks on every resource identifier before returning records.",
+          "cwe": "CWE-639",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/api/v1/orders/ORD-101",
+          "method": "GET",
+          "role": "user",
+          "owasp_api": "API1:2023 Broken Object Level Authorization",
+          "request_evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101\nhost: 127.0.0.1:54842\naccept: */*\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1\nauthorization: Bearer demo...***REDACTED***",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 56\naccess-control-allow-origin: *\n\n{\"service\": \"Sample FinTech Orders API\", \"status\": \"ok\"}",
+          "reproduction": "curl -i -X GET 'http://127.0.0.1:54842/api/v1/orders/ORD-101' -H 'Authorization: Bearer demo...***REDACTED***'",
+          "business_impact": null,
+          "retest_status": null
+        }
+      ],
+      "manual_playbook": {
+        "steps": [
+          "Compare object-parameterized API endpoint responses across User A, User B, and low-privilege tokens.",
+          "Confirm cross-user and cross-tenant object identifier substitution is rejected with HTTP 403/404."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_bola_matrix] FAIL (1 finding(s)): BOLA matrix tested 1 endpoint(s) across 3 identities; flagged 1 issue(s).\n[httpx_idor_diff] INCONCLUSIVE: SKIPPED_PRIMARY_AUTH: Configure --auth-file before running differential access comparison.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "DPDP Rules 2025 - Rule 6(1)(b) (Access Control Safeguards)",
+        "RBI Digital Payment Security Controls (Customer Data Isolation)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API1:2023 BOLA",
+        "PCI DSS v4.0: Req. 6.2.4, 7.2"
+      ],
+      "timestamp": "2026-12-05T11:12:29.430855+00:00"
+    },
+    {
+      "check_id": "API-IAM-002",
+      "module_id": "TIR-API",
+      "title": "[API5:2023] Broken Function Level Authorization (BFLA) Multi-Role Matrix",
+      "severity": "Critical",
+      "execution_mode": "hybrid",
+      "status": "FAIL",
+      "conclusive": true,
+      "bindings_executed": 2,
+      "bindings_total": 3,
+      "coverage_label": "2 of 3 bindings executed",
+      "tools_invoked": [
+        "api_bfla_matrix",
+        "nuclei_bfla",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [
+        {
+          "rule_id": "API-IAM-002:api_bfla_matrix:anonymous:GET:/api/v1/orders/ORD-101",
+          "title": "BFLA: 'anonymous' Role Reached GET '/api/v1/orders/ORD-101' (HTTP 200)",
+          "severity": "High",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for 'anonymous' (role=anonymous) and HTTP 200 for 'admin' (role=admin).",
+          "remediation": "Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.",
+          "cwe": "CWE-285",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/api/v1/orders/ORD-101",
+          "method": "GET",
+          "role": "anonymous",
+          "owasp_api": "API5:2023 Broken Function Level Authorization",
+          "request_evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101\nhost: 127.0.0.1:54842\naccept: */*\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 56\naccess-control-allow-origin: *\n\n{\"service\": \"Sample FinTech Orders API\", \"status\": \"ok\"}",
+          "reproduction": "curl -i -X GET 'http://127.0.0.1:54842/api/v1/orders/ORD-101'",
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-IAM-002:api_bfla_matrix:user:GET:/api/v1/orders/ORD-101",
+          "title": "BFLA: 'user' Role Reached GET '/api/v1/orders/ORD-101' (HTTP 200)",
+          "severity": "High",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for 'user_alice' (role=user) and HTTP 200 for 'admin' (role=admin).",
+          "remediation": "Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.",
+          "cwe": "CWE-285",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/api/v1/orders/ORD-101",
+          "method": "GET",
+          "role": "user",
+          "owasp_api": "API5:2023 Broken Function Level Authorization",
+          "request_evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101\nhost: 127.0.0.1:54842\naccept: */*\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1\nauthorization: Bearer demo...***REDACTED***",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 56\naccess-control-allow-origin: *\n\n{\"service\": \"Sample FinTech Orders API\", \"status\": \"ok\"}",
+          "reproduction": "curl -i -X GET 'http://127.0.0.1:54842/api/v1/orders/ORD-101' -H 'Authorization: Bearer demo...***REDACTED***'",
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-IAM-002:api_bfla_matrix:user:GET:/api/v1/orders/ORD-101",
+          "title": "BFLA: 'user' Role Reached GET '/api/v1/orders/ORD-101' (HTTP 200)",
+          "severity": "High",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101 returned HTTP 200 for 'user_bob' (role=user) and HTTP 200 for 'admin' (role=admin).",
+          "remediation": "Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.",
+          "cwe": "CWE-285",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/api/v1/orders/ORD-101",
+          "method": "GET",
+          "role": "user",
+          "owasp_api": "API5:2023 Broken Function Level Authorization",
+          "request_evidence": "GET http://127.0.0.1:54842/api/v1/orders/ORD-101\nhost: 127.0.0.1:54842\naccept: */*\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1\nauthorization: Bearer demo...***REDACTED***",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 56\naccess-control-allow-origin: *\n\n{\"service\": \"Sample FinTech Orders API\", \"status\": \"ok\"}",
+          "reproduction": "curl -i -X GET 'http://127.0.0.1:54842/api/v1/orders/ORD-101' -H 'Authorization: Bearer demo...***REDACTED***'",
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-IAM-002:api_bfla_matrix:anonymous:GET:/api/v1/admin/audit-export",
+          "title": "BFLA: 'anonymous' Role Reached GET '/api/v1/admin/audit-export' (HTTP 200)",
+          "severity": "Critical",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for 'anonymous' (role=anonymous) and HTTP 200 for 'admin' (role=admin).",
+          "remediation": "Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.",
+          "cwe": "CWE-285",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/api/v1/admin/audit-export",
+          "method": "GET",
+          "role": "anonymous",
+          "owasp_api": "API5:2023 Broken Function Level Authorization",
+          "request_evidence": "GET http://127.0.0.1:54842/api/v1/admin/audit-export\nhost: 127.0.0.1:54842\naccept: */*\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 56\naccess-control-allow-origin: *\n\n{\"service\": \"Sample FinTech Orders API\", \"status\": \"ok\"}",
+          "reproduction": "curl -i -X GET 'http://127.0.0.1:54842/api/v1/admin/audit-export'",
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-IAM-002:api_bfla_matrix:user:GET:/api/v1/admin/audit-export",
+          "title": "BFLA: 'user' Role Reached GET '/api/v1/admin/audit-export' (HTTP 200)",
+          "severity": "Critical",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for 'user_alice' (role=user) and HTTP 200 for 'admin' (role=admin).",
+          "remediation": "Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.",
+          "cwe": "CWE-285",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/api/v1/admin/audit-export",
+          "method": "GET",
+          "role": "user",
+          "owasp_api": "API5:2023 Broken Function Level Authorization",
+          "request_evidence": "GET http://127.0.0.1:54842/api/v1/admin/audit-export\nhost: 127.0.0.1:54842\naccept: */*\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1\nauthorization: Bearer demo...***REDACTED***",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 56\naccess-control-allow-origin: *\n\n{\"service\": \"Sample FinTech Orders API\", \"status\": \"ok\"}",
+          "reproduction": "curl -i -X GET 'http://127.0.0.1:54842/api/v1/admin/audit-export' -H 'Authorization: Bearer demo...***REDACTED***'",
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-IAM-002:api_bfla_matrix:user:GET:/api/v1/admin/audit-export",
+          "title": "BFLA: 'user' Role Reached GET '/api/v1/admin/audit-export' (HTTP 200)",
+          "severity": "Critical",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/admin/audit-export returned HTTP 200 for 'user_bob' (role=user) and HTTP 200 for 'admin' (role=admin).",
+          "remediation": "Enforce explicit role/permission guards per HTTP method and route on the API gateway and service handlers.",
+          "cwe": "CWE-285",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/api/v1/admin/audit-export",
+          "method": "GET",
+          "role": "user",
+          "owasp_api": "API5:2023 Broken Function Level Authorization",
+          "request_evidence": "GET http://127.0.0.1:54842/api/v1/admin/audit-export\nhost: 127.0.0.1:54842\naccept: */*\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1\nauthorization: Bearer demo...***REDACTED***",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 56\naccess-control-allow-origin: *\n\n{\"service\": \"Sample FinTech Orders API\", \"status\": \"ok\"}",
+          "reproduction": "curl -i -X GET 'http://127.0.0.1:54842/api/v1/admin/audit-export' -H 'Authorization: Bearer demo...***REDACTED***'",
+          "business_impact": null,
+          "retest_status": null
+        }
+      ],
+      "manual_playbook": {
+        "steps": [
+          "Evaluate endpoint and HTTP method access across anonymous, standard user, manager, admin, and service identities.",
+          "Verify administrative and state-changing operations enforce strict server-side role authorization."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_bfla_matrix] FAIL (6 finding(s)): BFLA matrix evaluated 2 endpoint(s); flagged 6 authorization gap(s).\n[nuclei_bfla] NO_ISSUES_FOUND: Probed 5 administrative path(s); none reachable unauthenticated.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "DPDP Rules 2025 - Rule 6(1)(b) (Role-Based Access Enforcement)",
+        "CERT-In CISG-2024-01 (API Authorization)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API5:2023 BFLA",
+        "ISO 27001:2022: A.8.2, A.8.3"
+      ],
+      "timestamp": "2026-12-05T11:12:29.447639+00:00"
+    },
+    {
+      "check_id": "API-IAM-003",
+      "module_id": "TIR-API",
+      "title": "[API2:2023] Broken Authentication, JWT Signature Bypass & OAuth 2.0 / OIDC Security",
+      "severity": "Critical",
+      "execution_mode": "hybrid",
+      "status": "FAIL",
+      "conclusive": true,
+      "bindings_executed": 3,
+      "bindings_total": 4,
+      "coverage_label": "3 of 4 bindings executed",
+      "tools_invoked": [
+        "api_jwt_oauth",
+        "httpx_jwt",
+        "httpx_api_auth",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [
+        {
+          "rule_id": "API-IAM-003:httpx_api_auth:malformed_jwt:/api/v1/orders",
+          "title": "API Endpoint Accepted Malformed Bearer Token ('/api/v1/orders')",
+          "severity": "Critical",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/orders with malformed JWT returned HTTP 200.",
+          "remediation": "Enforce cryptographic JWT signature verification before granting access.",
+          "cwe": "CWE-347",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-IAM-003:httpx_api_auth:malformed_jwt:/api/v1/admin/audit-export",
+          "title": "API Endpoint Accepted Malformed Bearer Token ('/api/v1/admin/audit-export')",
+          "severity": "Critical",
+          "evidence": "GET http://127.0.0.1:54842/api/v1/admin/audit-export with malformed JWT returned HTTP 200.",
+          "remediation": "Enforce cryptographic JWT signature verification before granting access.",
+          "cwe": "CWE-347",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-IAM-003:httpx_api_auth:malformed_jwt:/graphql",
+          "title": "API Endpoint Accepted Malformed Bearer Token ('/graphql')",
+          "severity": "Critical",
+          "evidence": "GET http://127.0.0.1:54842/graphql with malformed JWT returned HTTP 200.",
+          "remediation": "Enforce cryptographic JWT signature verification before granting access.",
+          "cwe": "CWE-347",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        }
+      ],
+      "manual_playbook": {
+        "steps": [
+          "Verify endpoints reject alg=none, stripped signatures, and tampered JWT claims.",
+          "Audit OAuth 2.0 / OIDC discovery metadata for HTTPS issuers, PKCE S256 support, implicit flow disabled, and strict redirect_uri validation."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_jwt_oauth] NO_ISSUES_FOUND: No JWT bearer token or OAuth/OIDC discovery endpoints present to evaluate.\n[httpx_jwt] INCONCLUSIVE: SKIPPED_NO_JWT: No bearer_token configured in AuthContext.\n[httpx_api_auth] FAIL (3 finding(s)): http://127.0.0.1:54842/api/v1/orders: unauthenticated=200/success, malformed_jwt=200/success. | http://127.0.0.1:54842/api/v1/admin/audit-export: unauthenticated=200/success, malformed_jwt=200/success. | http://127.0.0.1:54842/graphql: unauthenticated=200/success, malformed_jwt=200/success.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "RBI Digital Payment Security Controls (Token & OAuth Hygiene)",
+        "CERT-In CISG-2024-01 (Authentication Controls)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API2:2023 Broken Authentication",
+        "PCI DSS v4.0: Req. 8.3, 8.4"
+      ],
+      "timestamp": "2026-12-05T11:12:29.464764+00:00"
+    },
+    {
+      "check_id": "API-IAM-004",
+      "module_id": "TIR-API",
+      "title": "[API3:2023] Broken Object Property Level Authorization (BOPLA / Mass Assignment)",
+      "severity": "High",
+      "execution_mode": "hybrid",
+      "status": "HYBRID_REVIEW",
+      "conclusive": false,
+      "bindings_executed": 1,
+      "bindings_total": 2,
+      "coverage_label": "1 of 2 bindings executed",
+      "tools_invoked": [
+        "api_bopla",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [],
+      "manual_playbook": {
+        "steps": [
+          "Compare live API JSON responses against documented OpenAPI schemas to detect excessive or sensitive property exposure.",
+          "Verify write endpoints reject unexpected privilege attributes (role, is_admin, account_status)."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_bopla] NO_ISSUES_FOUND: BOPLA inspected 2 endpoint(s); no sensitive or mass-assigned properties detected.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "DPDP Rules 2025 - Rule 6(1)(a) & (b) (Data Minimization & Property Protection)",
+        "CERT-In CISG-2024-01"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API3:2023 BOPLA",
+        "ISO 27001:2022: A.8.26"
+      ],
+      "timestamp": "2026-12-05T11:12:29.481784+00:00"
+    },
+    {
+      "check_id": "API-INF-002",
+      "module_id": "TIR-API",
+      "title": "[API4:2023] Unrestricted Resource Consumption & Rate Limiting Controls",
+      "severity": "Medium",
+      "execution_mode": "hybrid",
+      "status": "FAIL",
+      "conclusive": true,
+      "bindings_executed": 1,
+      "bindings_total": 2,
+      "coverage_label": "1 of 2 bindings executed",
+      "tools_invoked": [
+        "api_rate_limit",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [
+        {
+          "rule_id": "API-INF-002:api_rate_limit:missing:/api/v1/orders",
+          "title": "No Rate-Limiting Headers or Throttling Observed on '/api/v1/orders'",
+          "severity": "Medium",
+          "evidence": "Sent 8 rapid GET requests to http://127.0.0.1:54842/api/v1/orders; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.",
+          "remediation": "Configure per-IP / per-identity rate limiting at the API gateway and return standard RateLimit headers / HTTP 429.",
+          "cwe": "CWE-770",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "MISCONFIGURATION",
+          "endpoint": "/api/v1/orders",
+          "method": "GET",
+          "role": null,
+          "owasp_api": "API4:2023 Unrestricted Resource Consumption",
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-002:api_rate_limit:missing:/api/v1/admin/audit-export",
+          "title": "No Rate-Limiting Headers or Throttling Observed on '/api/v1/admin/audit-export'",
+          "severity": "Medium",
+          "evidence": "Sent 8 rapid GET requests to http://127.0.0.1:54842/api/v1/admin/audit-export; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.",
+          "remediation": "Configure per-IP / per-identity rate limiting at the API gateway and return standard RateLimit headers / HTTP 429.",
+          "cwe": "CWE-770",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "MISCONFIGURATION",
+          "endpoint": "/api/v1/admin/audit-export",
+          "method": "GET",
+          "role": null,
+          "owasp_api": "API4:2023 Unrestricted Resource Consumption",
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-002:api_rate_limit:missing:/graphql",
+          "title": "No Rate-Limiting Headers or Throttling Observed on '/graphql'",
+          "severity": "Medium",
+          "evidence": "Sent 8 rapid GET requests to http://127.0.0.1:54842/graphql; all returned HTTP 200 with no RateLimit-* / X-RateLimit-* headers or HTTP 429 response.",
+          "remediation": "Configure per-IP / per-identity rate limiting at the API gateway and return standard RateLimit headers / HTTP 429.",
+          "cwe": "CWE-770",
+          "cve": null,
+          "confidence": "SIGNAL",
+          "finding_type": "MISCONFIGURATION",
+          "endpoint": "/graphql",
+          "method": "GET",
+          "role": null,
+          "owasp_api": "API4:2023 Unrestricted Resource Consumption",
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        }
+      ],
+      "manual_playbook": {
+        "steps": [
+          "Inspect API responses for standard RateLimit headers and verify bounded burst throttling (HTTP 429).",
+          "Verify pagination limits and payload sizes are bounded server-side."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_rate_limit] FAIL (3 finding(s)): Rate-limit assessment flagged 3 endpoint(s) lacking throttling signals.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "RBI Digital Payment Security Controls (API Throttling & Availability)",
+        "CERT-In CISG-2024-01"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API4:2023 Unrestricted Resource Consumption",
+        "ISO 27001:2022: A.8.6"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498640+00:00"
+    },
+    {
+      "check_id": "API-INF-003",
+      "module_id": "TIR-API",
+      "title": "[API8:2023] GraphQL Deep Security (Introspection, Depth, Aliases, Batching & Authz)",
+      "severity": "High",
+      "execution_mode": "hybrid",
+      "status": "FAIL",
+      "conclusive": true,
+      "bindings_executed": 1,
+      "bindings_total": 2,
+      "coverage_label": "1 of 2 bindings executed",
+      "tools_invoked": [
+        "api_graphql_deep",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [
+        {
+          "rule_id": "API-INF-003:api_graphql_deep:introspection:/graphql",
+          "title": "GraphQL Schema Introspection Enabled (/graphql)",
+          "severity": "Medium",
+          "evidence": "POST http://127.0.0.1:54842/graphql returned full schema (2 types, 0 queries, 0 mutations).",
+          "remediation": "Disable GraphQL introspection in production and enforce schema allowlisting / persisted queries.",
+          "cwe": "CWE-200",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "MISCONFIGURATION",
+          "endpoint": "/graphql",
+          "method": "POST",
+          "role": null,
+          "owasp_api": "API8:2023 Security Misconfiguration",
+          "request_evidence": "POST http://127.0.0.1:54842/graphql\nhost: 127.0.0.1:54842\naccept-encoding: gzip, deflate, br\nconnection: keep-alive\nuser-agent: python-httpx/0.28.1\ncontent-type: application/json\naccept: application/json\ncontent-length: 294\n\n{\"query\":\"query TirwebIntrospection {  __schema {    queryType { name }    mutationType { name }    subscriptionType { name }    types {      kind name      fields(includeDeprecated: true) {        name isDeprecated        args { name type { kind name ofType { kind name } } }      }    }  }}\"}",
+          "response_evidence": "HTTP 200\nserver: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1\ndate: Sat, 05 Dec 2026 11:12:29 GMT\ncontent-type: application/json\ncontent-length: 72\naccess-control-allow-origin: *\n\n{\"data\": {\"__schema\": {\"types\": [{\"name\": \"Query\"}, {\"name\": \"User\"}]}}}",
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-003:api_graphql_deep:no_depth_limit:/graphql",
+          "title": "Missing GraphQL Query Depth Limit (/graphql)",
+          "severity": "Medium",
+          "evidence": "POST http://127.0.0.1:54842/graphql accepted a 12-level nested query without depth rejection.",
+          "remediation": "Enforce a maximum query depth (e.g., <= 7) and cost analysis.",
+          "cwe": "CWE-770",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": "/graphql",
+          "method": "POST",
+          "role": null,
+          "owasp_api": "API4:2023 Unrestricted Resource Consumption",
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        }
+      ],
+      "manual_playbook": {
+        "steps": [
+          "Verify GraphQL introspection and GraphiQL IDE are disabled in production.",
+          "Verify query depth limits, alias limits, array batching limits, and field-level authentication are enforced."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_graphql_deep] FAIL (2 finding(s)): Deep GraphQL assessment flagged 2 issue(s) across /graphql.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "CERT-In CISG-2024-01 (API & GraphQL Security Hardening)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API4:2023 / API8:2023",
+        "OWASP WSTG v4.2: WSTG-APIT-01"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498702+00:00"
+    },
+    {
+      "check_id": "API-CRY-001",
+      "module_id": "TIR-API",
+      "title": "[API3:2023 / DPDP] Sensitive Data & PII Exposure in API Payloads",
+      "severity": "High",
+      "execution_mode": "automated",
+      "status": "NO_ISSUES_FOUND",
+      "conclusive": true,
+      "bindings_executed": 1,
+      "bindings_total": 1,
+      "coverage_label": "1 of 1 bindings executed",
+      "tools_invoked": [
+        "api_sensitive_data"
+      ],
+      "missing_tools": [],
+      "findings": [],
+      "manual_playbook": null,
+      "output_summary": "[api_sensitive_data] NO_ISSUES_FOUND: Sensitive data scan inspected 3 endpoint(s); no unmasked PII or secret patterns detected.",
+      "india_compliance": [
+        "DPDP Act 2023 & DPDP Rules 2025 - Rule 6(1)(a) (Personal Data Protection)",
+        "RBI Digital Payment Security Controls"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API3:2023 BOPLA",
+        "PCI DSS v4.0: Req. 3.4"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498723+00:00"
+    },
+    {
+      "check_id": "API-INJ-001",
+      "module_id": "TIR-API",
+      "title": "[API8:2023] Schema-Aware API Input Validation, Injection & Error Handling",
+      "severity": "High",
+      "execution_mode": "hybrid",
+      "status": "HYBRID_REVIEW",
+      "conclusive": false,
+      "bindings_executed": 3,
+      "bindings_total": 4,
+      "coverage_label": "3 of 4 bindings executed",
+      "tools_invoked": [
+        "api_fuzz_input",
+        "httpx_canary_inj",
+        "httpx_errors",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [],
+      "manual_playbook": {
+        "steps": [
+          "Fuzz documented query/body parameters with type mismatches, boundary values, malformed JSON, SQL/NoSQL operators, SSTI, and path traversal probes.",
+          "Verify malformed inputs return structured 4xx validation errors without stack traces or unhandled 500s."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_fuzz_input] INCONCLUSIVE: INCONCLUSIVE_FUZZ: No parameterized REST endpoints matched current assessment mode.\n[httpx_canary_inj] NO_ISSUES_FOUND: No unencoded canary reflection or SQL error signatures detected.\n[httpx_errors] NO_ISSUES_FOUND: No stack traces or verbose framework errors detected on malformed probes.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "CERT-In CISG-2024-01 (Input Validation & Safe Error Handling)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API8:2023 Security Misconfiguration",
+        "OWASP Top 10: A03 Injection"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498737+00:00"
+    },
+    {
+      "check_id": "API-INF-004",
+      "module_id": "TIR-API",
+      "title": "[API8:2023] API Security Misconfiguration (TLS, CORS, Headers & Methods)",
+      "severity": "Medium",
+      "execution_mode": "automated",
+      "status": "FAIL",
+      "conclusive": true,
+      "bindings_executed": 4,
+      "bindings_total": 4,
+      "coverage_label": "4 of 4 bindings executed",
+      "tools_invoked": [
+        "httpx_tls",
+        "httpx_headers",
+        "httpx_cors",
+        "httpx_methods"
+      ],
+      "missing_tools": [],
+      "findings": [
+        {
+          "rule_id": "API-INF-004:httpx_tls:cleartext_target",
+          "title": "Target Configured Over Cleartext HTTP (No TLS)",
+          "severity": "High",
+          "evidence": "Target URL 'http://127.0.0.1:54842' uses unencrypted 'http://' transport.",
+          "remediation": "Enforce HTTPS (TLS 1.2/1.3) across all endpoints and redirect HTTP (port 80) to HTTPS (port 443).",
+          "cwe": "CWE-319",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-004:httpx_tls:no_https_redirect",
+          "title": "Missing Automatic HTTP-to-HTTPS Redirect",
+          "severity": "Medium",
+          "evidence": "GET http://127.0.0.1:54842 returned HTTP 200 (Location: 'none').",
+          "remediation": "Configure a permanent 301/308 redirect from HTTP to HTTPS.",
+          "cwe": "CWE-319",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-004:httpx_headers:missing_content-security-policy",
+          "title": "Missing Content-Security-Policy (CSP) Header",
+          "severity": "Medium",
+          "evidence": "Response from http://127.0.0.1:54842 (HTTP 200) did not include 'content-security-policy'.",
+          "remediation": "Define a restrictive Content-Security-Policy header to mitigate XSS and unauthorized script execution.",
+          "cwe": "CWE-693",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-004:httpx_headers:missing_x-frame-options",
+          "title": "Missing Clickjacking Protection (X-Frame-Options / CSP frame-ancestors)",
+          "severity": "Medium",
+          "evidence": "Response from http://127.0.0.1:54842 (HTTP 200) did not include 'x-frame-options'.",
+          "remediation": "Set 'X-Frame-Options: DENY' (or SAMEORIGIN) and CSP 'frame-ancestors' directive.",
+          "cwe": "CWE-1021",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-004:httpx_headers:missing_x-content-type-options",
+          "title": "Missing X-Content-Type-Options: nosniff Header",
+          "severity": "Low",
+          "evidence": "Response from http://127.0.0.1:54842 (HTTP 200) did not include 'x-content-type-options'.",
+          "remediation": "Set 'X-Content-Type-Options: nosniff' to prevent MIME-sniffing attacks.",
+          "cwe": "CWE-16",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-004:httpx_headers:missing_referrer-policy",
+          "title": "Missing Referrer-Policy Header",
+          "severity": "Low",
+          "evidence": "Response from http://127.0.0.1:54842 (HTTP 200) did not include 'referrer-policy'.",
+          "remediation": "Set 'Referrer-Policy: strict-origin-when-cross-origin' or 'no-referrer'.",
+          "cwe": "CWE-200",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-004:httpx_headers:missing_permissions-policy",
+          "title": "Missing Permissions-Policy Header",
+          "severity": "Low",
+          "evidence": "Response from http://127.0.0.1:54842 (HTTP 200) did not include 'permissions-policy'.",
+          "remediation": "Restrict powerful browser features via 'Permissions-Policy' header.",
+          "cwe": "CWE-693",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        },
+        {
+          "rule_id": "API-INF-004:httpx_headers:leak_server",
+          "title": "Technology Stack Disclosure via 'server' Header",
+          "severity": "Low",
+          "evidence": "server: BaseHTTP/0.6 Python/3.14.7, DemoGateway/2.4.1",
+          "remediation": "Strip or obfuscate the 'server' response header on the web server/reverse proxy.",
+          "cwe": "CWE-200",
+          "cve": null,
+          "confidence": "CONFIRMED",
+          "finding_type": "VULNERABILITY",
+          "endpoint": null,
+          "method": null,
+          "role": null,
+          "owasp_api": null,
+          "request_evidence": null,
+          "response_evidence": null,
+          "reproduction": null,
+          "business_impact": null,
+          "retest_status": null
+        }
+      ],
+      "manual_playbook": null,
+      "output_summary": "[httpx_tls] FAIL (2 finding(s)): Cleartext HTTP transport detected; HSTS skipped over non-TLS origin. HSTS evaluation skipped: HSTS headers are ignored by browsers over cleartext HTTP.\n[httpx_headers] FAIL (6 finding(s)): Identified 6 discrete header/banner issue(s) on http://127.0.0.1:54842.\n[httpx_cors] NO_ISSUES_FOUND: No permissive CORS reflection detected (ACAO='*', ACAC='none').\n[httpx_methods] NO_ISSUES_FOUND: No risky HTTP methods (TRACE/PUT/DELETE) detected.",
+      "india_compliance": [
+        "CERT-In CISG-2024-01 (Hardening & Transport Security)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API8:2023 Security Misconfiguration"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498759+00:00"
+    },
+    {
+      "check_id": "API-PRO-001",
+      "module_id": "TIR-API",
+      "title": "[gRPC] gRPC Service Reflection, TLS/mTLS, Metadata & RPC Authorization",
+      "severity": "High",
+      "execution_mode": "hybrid",
+      "status": "HYBRID_REVIEW",
+      "conclusive": false,
+      "bindings_executed": 1,
+      "bindings_total": 2,
+      "coverage_label": "1 of 2 bindings executed",
+      "tools_invoked": [
+        "api_grpc_security",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [],
+      "manual_playbook": {
+        "steps": [
+          "Ingest .proto service definitions and check whether unauthenticated Server Reflection is exposed.",
+          "Verify TLS/mTLS enforcement (no cleartext h2c), metadata auth interceptors, and role-based RPC authorization."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_grpc_security] NO_ISSUES_FOUND: gRPC security assessment completed (2 check(s)); no issues detected. Transport(127.0.0.1:54842): alpn=none,h2_settings=False.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "CERT-In CISG-2024-01 (API & Microservice Security)",
+        "RBI Digital Payment Security Controls (Microservice Transport & Auth)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API2:2023, API5:2023, API8:2023",
+        "ISO 27001:2022: A.8.24, A.8.26"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498770+00:00"
+    },
+    {
+      "check_id": "API-PRO-002",
+      "module_id": "TIR-API",
+      "title": "[WebSocket] Upgrade Origin (CSWSH), wss:// TLS, Authentication & Message Validation",
+      "severity": "High",
+      "execution_mode": "hybrid",
+      "status": "HYBRID_REVIEW",
+      "conclusive": false,
+      "bindings_executed": 1,
+      "bindings_total": 2,
+      "coverage_label": "1 of 2 bindings executed",
+      "tools_invoked": [
+        "api_websocket_security",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [],
+      "manual_playbook": {
+        "steps": [
+          "Verify WebSocket endpoints enforce encrypted wss:// transport and strict Origin allowlisting (CSWSH defense).",
+          "Verify handshake authentication, message schema sanitization, and absence of leaked secrets/PII in server frames."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_websocket_security] NO_ISSUES_FOUND: No active WebSocket endpoints responded to upgrade handshake at checked paths.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "CERT-In CISG-2024-01 (Transport & Real-Time Channel Security)",
+        "DPDP Rules 2025 - Rule 6(1)(a)"
+      ],
+      "global_compliance": [
+        "OWASP WSTG v4.2: WSTG-CLNT-10",
+        "OWASP API Top 10: API2:2023, API8:2023"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498784+00:00"
+    },
+    {
+      "check_id": "API-LOG-001",
+      "module_id": "TIR-API",
+      "title": "[API6:2023] Business Logic & Multi-Step Workflow Integrity",
+      "severity": "Critical",
+      "execution_mode": "hybrid",
+      "status": "INCONCLUSIVE",
+      "conclusive": false,
+      "bindings_executed": 1,
+      "bindings_total": 2,
+      "coverage_label": "1 of 2 bindings executed",
+      "tools_invoked": [
+        "api_business_logic",
+        "manual_proxy"
+      ],
+      "missing_tools": [],
+      "findings": [],
+      "manual_playbook": {
+        "steps": [
+          "Execute multi-step workflow sequences to verify state-transition enforcement (step skip prevention), role approval isolation, price/quantity/coupon tampering resistance, and duplicate transaction replay protection."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_business_logic] INCONCLUSIVE: SKIPPED_NO_WORKFLOWS: Pass --workflow <file.yaml> (see rules/workflows/ templates) to run automated business-logic and state-transition checks.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "RBI Digital Payment Security Controls (Transaction Integrity & Dual Control)",
+        "CERT-In CISG-2024-01 (Business Logic Validation)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API6:2023 Unrestricted Access to Sensitive Business Flows",
+        "PCI DSS v4.0: Req. 6.2.4"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498800+00:00"
+    },
+    {
+      "check_id": "API-INJ-002",
+      "module_id": "TIR-API",
+      "title": "[API7:2023] Server-Side Request Forgery (SSRF) Controlled OOB Verification",
+      "severity": "Critical",
+      "execution_mode": "hybrid",
+      "status": "HYBRID_REVIEW",
+      "conclusive": false,
+      "bindings_executed": 1,
+      "bindings_total": 3,
+      "coverage_label": "1 of 3 bindings executed",
+      "tools_invoked": [
+        "api_ssrf_oob",
+        "nuclei_ssrf",
+        "manual_proxy"
+      ],
+      "missing_tools": [
+        "nuclei_ssrf"
+      ],
+      "findings": [],
+      "manual_playbook": {
+        "steps": [
+          "Identify URL, webhook, callback, and redirect parameters and verify via controlled OOB callbacks that arbitrary external/internal fetches are blocked."
+        ],
+        "tester_name": "",
+        "evidence_notes": "",
+        "verdict": "PENDING"
+      },
+      "output_summary": "[api_ssrf_oob] NO_ISSUES_FOUND: No URL/webhook/redirect parameters discovered in API inventory or endpoints for SSRF testing.\n[nuclei_ssrf] Tooling gap: external binary not installed.\n[manual_proxy] Manual playbook verification queued.",
+      "india_compliance": [
+        "CERT-In CISG-2024-01 (SSRF & Egress Isolation)",
+        "CERT-In CISG-2026-02 (Cloud Metadata Isolation)"
+      ],
+      "global_compliance": [
+        "OWASP API Top 10: API7:2023 Server Side Request Forgery",
+        "OWASP Top 10: A10 SSRF"
+      ],
+      "timestamp": "2026-12-05T11:12:29.498819+00:00"
+    }
+  ],
+  "identities": [
+    {
+      "name": "user_alice",
+      "role": "user",
+      "tenant_id": "tenant-alpha",
+      "owned_ids_count": 1,
+      "authenticated": true,
+      "header_names": [],
+      "has_bearer_token": true,
+      "cookie_names": []
+    },
+    {
+      "name": "user_bob",
+      "role": "user",
+      "tenant_id": "tenant-beta",
+      "owned_ids_count": 1,
+      "authenticated": true,
+      "header_names": [],
+      "has_bearer_token": true,
+      "cookie_names": []
+    },
+    {
+      "name": "admin",
+      "role": "admin",
+      "tenant_id": null,
+      "owned_ids_count": 0,
+      "authenticated": true,
+      "header_names": [],
+      "has_bearer_token": true,
+      "cookie_names": []
+    }
+  ],
+  "api_inventory": {
+    "target": "http://127.0.0.1:54842",
+    "api_versions": [
+      "v1"
+    ],
+    "security_schemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "endpoints": [
+      {
+        "path": "/api/v1/orders/{orderId}",
+        "method": "GET",
+        "protocol": "rest",
+        "summary": "Fetch order details by ID",
+        "version": "v1",
+        "deprecated": false,
+        "auth_required": true,
+        "security_schemes": [
+          "bearerAuth"
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "location": "path",
+            "required": true,
+            "schema_type": "string",
+            "format": null,
+            "enum": [],
+            "example": "ORD-101"
+          }
+        ],
+        "request_body_fields": {},
+        "required_body_fields": [],
+        "response_fields": [],
+        "response_content_types": [],
+        "sources": [
+          "openapi:samples/openapi_sample.yaml"
+        ],
+        "risk_indicators": [
+          "object-id-parameter"
+        ]
+      },
+      {
+        "path": "/api/v1/orders",
+        "method": "POST",
+        "protocol": "rest",
+        "summary": "Create order",
+        "version": "v1",
+        "deprecated": false,
+        "auth_required": true,
+        "security_schemes": [
+          "bearerAuth"
+        ],
+        "parameters": [],
+        "request_body_fields": {
+          "item_id": "string",
+          "quantity": "integer",
+          "note": "string"
+        },
+        "required_body_fields": [
+          "item_id",
+          "quantity"
+        ],
+        "response_fields": [],
+        "response_content_types": [],
+        "sources": [
+          "openapi:samples/openapi_sample.yaml"
+        ],
+        "risk_indicators": []
+      },
+      {
+        "path": "/api/v1/admin/audit-export",
+        "method": "GET",
+        "protocol": "rest",
+        "summary": "Administrative audit export",
+        "version": "v1",
+        "deprecated": false,
+        "auth_required": true,
+        "security_schemes": [
+          "bearerAuth"
+        ],
+        "parameters": [],
+        "request_body_fields": {},
+        "required_body_fields": [],
+        "response_fields": [],
+        "response_content_types": [],
+        "sources": [
+          "openapi:samples/openapi_sample.yaml"
+        ],
+        "risk_indicators": []
+      },
+      {
+        "path": "/graphql#query:order",
+        "method": "POST",
+        "protocol": "graphql",
+        "summary": "GraphQL query order",
+        "version": null,
+        "deprecated": false,
+        "auth_required": null,
+        "security_schemes": [],
+        "parameters": [
+          {
+            "name": "id",
+            "location": "body",
+            "required": true,
+            "schema_type": "ID",
+            "format": null,
+            "enum": [],
+            "example": null
+          }
+        ],
+        "request_body_fields": {},
+        "required_body_fields": [],
+        "response_fields": [],
+        "response_content_types": [],
+        "sources": [
+          "graphql:sdl"
+        ],
+        "risk_indicators": []
+      },
+      {
+        "path": "/graphql#query:publicCatalog",
+        "method": "POST",
+        "protocol": "graphql",
+        "summary": "GraphQL query publicCatalog",
+        "version": null,
+        "deprecated": false,
+        "auth_required": null,
+        "security_schemes": [],
+        "parameters": [],
+        "request_body_fields": {},
+        "required_body_fields": [],
+        "response_fields": [],
+        "response_content_types": [],
+        "sources": [
+          "graphql:sdl"
+        ],
+        "risk_indicators": []
+      },
+      {
+        "path": "/graphql#query:legacyExport",
+        "method": "POST",
+        "protocol": "graphql",
+        "summary": "GraphQL query legacyExport",
+        "version": null,
+        "deprecated": true,
+        "auth_required": null,
+        "security_schemes": [],
+        "parameters": [],
+        "request_body_fields": {},
+        "required_body_fields": [],
+        "response_fields": [],
+        "response_content_types": [],
+        "sources": [
+          "graphql:sdl"
+        ],
+        "risk_indicators": []
+      },
+      {
+        "path": "/graphql#mutation:approveOrder",
+        "method": "POST",
+        "protocol": "graphql",
+        "summary": "GraphQL mutation approveOrder",
+        "version": null,
+        "deprecated": false,
+        "auth_required": null,
+        "security_schemes": [],
+        "parameters": [
+          {
+            "name": "id",
+            "location": "body",
+            "required": true,
+            "schema_type": "ID",
+            "format": null,
+            "enum": [],
+            "example": null
+          },
+          {
+            "name": "approved",
+            "location": "body",
+            "required": true,
+            "schema_type": "Boolean",
+            "format": null,
+            "enum": [],
+            "example": null
+          }
+        ],
+        "request_body_fields": {},
+        "required_body_fields": [],
+        "response_fields": [],
+        "response_content_types": [],
+        "sources": [
+          "graphql:sdl"
+        ],
+        "risk_indicators": [
+          "mutation"
+        ]
+      }
+    ],
+    "graphql_schemas": [
+      {
+        "endpoint": "/graphql",
+        "source": "sdl",
+        "types_count": 3,
+        "queries": [
+          "order",
+          "publicCatalog",
+          "legacyExport"
+        ],
+        "mutations": [
+          "approveOrder"
+        ],
+        "deprecated_fields": [
+          "Query.legacyExport"
+        ],
+        "sensitive_fields": [],
+        "types": {
+          "Query": [
+            "order",
+            "publicCatalog",
+            "legacyExport"
+          ],
+          "Mutation": [
+            "approveOrder"
+          ],
+          "Order": [
+            "id",
+            "customerEmail",
+            "totalAmount"
+          ]
+        }
+      },
+      {
+        "endpoint": "/graphql",
+        "source": "introspection",
+        "types_count": 2,
+        "queries": [],
+        "mutations": [],
+        "deprecated_fields": [],
+        "sensitive_fields": [],
+        "types": {
+          "Query": [],
+          "User": []
+        }
+      }
+    ],
+    "spec_issues": []
+  }
+}

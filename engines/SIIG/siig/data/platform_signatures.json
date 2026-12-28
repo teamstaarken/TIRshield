@@ -1,0 +1,365 @@
+{
+  "schema_version": "1.0",
+  "platforms": [
+    {
+      "name": "GitHub",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://api.github.com/users/{handle}",
+      "profile_template": "https://github.com/{handle}",
+      "response_mode": "json",
+      "headers": {"Accept": "application/vnd.github+json"},
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "blocked_statuses": [403],
+      "json_truthy_path": ["login"],
+      "profile_url_path": ["html_url"],
+      "extract_paths": {
+        "login": ["login"],
+        "name": ["name"],
+        "bio": ["bio"],
+        "company": ["company"],
+        "location": ["location"],
+        "blog": ["blog"],
+        "twitter_username": ["twitter_username"],
+        "public_repos": ["public_repos"],
+        "followers": ["followers"],
+        "created_at": ["created_at"],
+        "avatar_url": ["avatar_url"]
+      },
+      "confidence": 0.74
+    },
+    {
+      "name": "GitLab",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://gitlab.com/api/v4/users?username={handle}",
+      "profile_template": "https://gitlab.com/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "blocked_statuses": [403],
+      "json_truthy_path": [0, "username"],
+      "profile_url_path": [0, "web_url"],
+      "extract_paths": {
+        "username": [0, "username"],
+        "name": [0, "name"],
+        "state": [0, "state"],
+        "avatar_url": [0, "avatar_url"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Keybase",
+      "category": "identity",
+      "method": "GET",
+      "api_template": "https://keybase.io/_/api/1.0/user/lookup.json?usernames={handle}",
+      "profile_template": "https://keybase.io/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["them", 0, "id"],
+      "extract_paths": {
+        "full_name": ["them", 0, "profile", "full_name"],
+        "location": ["them", 0, "profile", "location"],
+        "bio": ["them", 0, "profile", "bio"],
+        "proofs": ["them", 0, "proofs_summary", "all"]
+      },
+      "confidence": 0.76
+    },
+    {
+      "name": "Dev.to",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://dev.to/api/users/by_username?url={handle}",
+      "profile_template": "https://dev.to/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["username"],
+      "extract_paths": {
+        "name": ["name"],
+        "summary": ["summary"],
+        "location": ["location"],
+        "joined_at": ["joined_at"],
+        "github_username": ["github_username"],
+        "twitter_username": ["twitter_username"],
+        "website_url": ["website_url"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Hacker News",
+      "category": "tech_community",
+      "method": "GET",
+      "api_template": "https://hacker-news.firebaseio.com/v0/user/{handle}.json",
+      "profile_template": "https://news.ycombinator.com/user?id={handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["id"],
+      "extract_paths": {
+        "id": ["id"],
+        "karma": ["karma"],
+        "created_unix": ["created"],
+        "about": ["about"]
+      },
+      "confidence": 0.7
+    },
+    {
+      "name": "Codeberg",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://codeberg.org/api/v1/users/{handle}",
+      "profile_template": "https://codeberg.org/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["login"],
+      "extract_paths": {
+        "login": ["login"],
+        "full_name": ["full_name"],
+        "location": ["location"],
+        "website": ["website"],
+        "followers_count": ["followers_count"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Hugging Face",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://huggingface.co/api/users/{handle}/overview",
+      "profile_template": "https://huggingface.co/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["_id"],
+      "extract_paths": {
+        "fullname": ["fullname"],
+        "num_models": ["numModels"],
+        "num_datasets": ["numDatasets"],
+        "avatar_url": ["avatarUrl"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Crates.io",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://crates.io/api/v1/users/{handle}",
+      "profile_template": "https://crates.io/users/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["user", "login"],
+      "extract_paths": {
+        "login": ["user", "login"],
+        "name": ["user", "name"],
+        "avatar_url": ["user", "avatar"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "RubyGems",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://rubygems.org/api/v1/profiles/{handle}.json",
+      "profile_template": "https://rubygems.org/profiles/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["handle"],
+      "extract_paths": {
+        "handle": ["handle"],
+        "email": ["email"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Bluesky",
+      "category": "social",
+      "method": "GET",
+      "api_template": "https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor={handle}.bsky.social",
+      "profile_template": "https://bsky.app/profile/{handle}.bsky.social",
+      "response_mode": "json",
+      "not_found_statuses": [400, 404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["handle"],
+      "extract_paths": {
+        "handle": ["handle"],
+        "display_name": ["displayName"],
+        "description": ["description"],
+        "followers_count": ["followersCount"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Mastodon",
+      "category": "social",
+      "method": "GET",
+      "api_template": "https://mastodon.social/api/v1/accounts/lookup?acct={handle}",
+      "profile_template": "https://mastodon.social/@{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["acct"],
+      "profile_url_path": ["url"],
+      "extract_paths": {
+        "acct": ["acct"],
+        "display_name": ["display_name"],
+        "followers_count": ["followers_count"],
+        "created_at": ["created_at"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Telegram",
+      "category": "social",
+      "method": "GET",
+      "api_template": "https://t.me/{handle}",
+      "profile_template": "https://t.me/{handle}",
+      "response_mode": "text",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "body_regex": "tgme_page_title[^>]*>\\s*(?:<span[^>]*>)?([^<]+)",
+      "not_found_regex": "Telegram:\\s*Contact",
+      "confidence": 0.68
+    },
+    {
+      "name": "YouTube",
+      "category": "social",
+      "method": "GET",
+      "api_template": "https://www.youtube.com/@{handle}",
+      "profile_template": "https://www.youtube.com/@{handle}",
+      "response_mode": "text",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "body_regex": "(?:channel_id=|https://www\\.youtube\\.com/channel/)",
+      "confidence": 0.72
+    },
+    {
+      "name": "Medium",
+      "category": "social",
+      "method": "GET",
+      "api_template": "https://medium.com/feed/@{handle}",
+      "profile_template": "https://medium.com/@{handle}",
+      "response_mode": "text",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "body_regex": "<(?:rss|feed)\\b",
+      "confidence": 0.7
+    },
+    {
+      "name": "Docker Hub",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://hub.docker.com/v2/users/{handle}/",
+      "profile_template": "https://hub.docker.com/u/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["username"],
+      "extract_paths": {
+        "username": ["username"],
+        "full_name": ["full_name"],
+        "company": ["company"],
+        "location": ["location"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Bitbucket",
+      "category": "developer",
+      "method": "GET",
+      "api_template": "https://api.bitbucket.org/2.0/users/{handle}",
+      "profile_template": "https://bitbucket.org/{handle}/",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["display_name"],
+      "profile_url_path": ["links", "html", "href"],
+      "extract_paths": {
+        "display_name": ["display_name"],
+        "nickname": ["nickname"],
+        "account_status": ["account_status"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Gravatar",
+      "category": "identity",
+      "method": "GET",
+      "api_template": "https://gravatar.com/{handle}.json",
+      "profile_template": "https://gravatar.com/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["entry", 0],
+      "profile_url_path": ["entry", 0, "profileUrl"],
+      "extract_paths": {
+        "display_name": ["entry", 0, "displayName"],
+        "preferred_username": ["entry", 0, "preferredUsername"],
+        "current_location": ["entry", 0, "currentLocation"],
+        "about_me": ["entry", 0, "aboutMe"],
+        "avatar_url": ["entry", 0, "thumbnailUrl"]
+      },
+      "confidence": 0.72
+    },
+    {
+      "name": "Chess.com",
+      "category": "community",
+      "method": "GET",
+      "api_template": "https://api.chess.com/pub/player/{handle}",
+      "profile_template": "https://www.chess.com/member/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["username"],
+      "profile_url_path": ["url"],
+      "extract_paths": {
+        "username": ["username"],
+        "name": ["name"],
+        "location": ["location"]
+      },
+      "confidence": 0.62
+    },
+    {
+      "name": "Lichess",
+      "category": "community",
+      "method": "GET",
+      "api_template": "https://lichess.org/api/user/{handle}",
+      "profile_template": "https://lichess.org/@/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "json_truthy_path": ["id"],
+      "profile_url_path": ["url"],
+      "extract_paths": {
+        "username": ["username"],
+        "created_at_ms": ["createdAt"]
+      },
+      "confidence": 0.62
+    },
+    {
+      "name": "Reddit",
+      "category": "social",
+      "method": "GET",
+      "api_template": "https://www.reddit.com/user/{handle}/about.json",
+      "profile_template": "https://www.reddit.com/user/{handle}",
+      "response_mode": "json",
+      "not_found_statuses": [404],
+      "rate_limit_statuses": [429],
+      "blocked_statuses": [403],
+      "timeout_override": 4.0,
+      "json_equals": {"path": ["kind"], "value": "t2"},
+      "json_truthy_path": ["data", "name"],
+      "extract_paths": {
+        "name": ["data", "name"],
+        "total_karma": ["data", "total_karma"],
+        "created_utc": ["data", "created_utc"]
+      },
+      "confidence": 0.72
+    }
+  ]
+}

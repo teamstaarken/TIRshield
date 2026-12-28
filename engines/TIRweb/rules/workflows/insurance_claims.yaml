@@ -1,0 +1,32 @@
+schema_version: "1.0.0"
+name: "Insurance Policy & Claims Settlement Workflow (Template)"
+description: "Customizable template for insurance claim submission, adjuster dual-control approval, payout tampering, and duplicate claim protection."
+sector: "insurance"
+variables:
+  policy_id: "POL-1001"
+steps:
+  - id: "submit_claim"
+    name: "Submit Insurance Claim"
+    method: "POST"
+    path: "/api/v1/policies/{{policy_id}}/claims"
+    role: "user"
+    json_body:
+      claim_amount: 5000
+      incident_type: "medical"
+    extract:
+      claim_id: "claim_id"
+    tamper_payloads:
+      - { claim_amount: -1000 }
+      - { claim_amount: 999999999 }
+    allow_replay_test: true
+    forbid_duplicate: true
+
+  - id: "approve_claim"
+    name: "Adjuster Approve Claim Payout"
+    method: "POST"
+    path: "/api/v1/claims/{{claim_id}}/approve"
+    role: "manager"
+    json_body:
+      decision: "APPROVED"
+    allow_skip_test: true
+    skip_probe_path: "/api/v1/claims/unsubmitted-999/approve"

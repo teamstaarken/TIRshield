@@ -1,0 +1,18 @@
+# Sample multi-role test identity configuration (replace tokens before running)
+roles:
+  user_alice:
+    role: user
+    tenant_id: tenant-alpha
+    owned_ids: ["ORD-101"]
+    bearer_token: "REPLACE_WITH_USER_A_TEST_JWT"
+  user_bob:
+    role: user
+    tenant_id: tenant-beta
+    owned_ids: ["ORD-202"]
+    bearer_token: "REPLACE_WITH_USER_B_TEST_JWT"
+  manager:
+    role: manager
+    bearer_token: "REPLACE_WITH_MANAGER_TEST_JWT"
+  admin:
+    role: admin
+    bearer_token: "REPLACE_WITH_ADMIN_TEST_JWT"

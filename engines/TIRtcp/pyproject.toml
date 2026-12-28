@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tirtcp"
+version = "1.0.0"
+description = "Enterprise Cybersecurity, Thick-Client, Internal Network (TIRnet) & Active Directory (TIRad) Assessment Platform"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary - Internal Security Assessment Tool" }
+dependencies = [
+    "PyYAML>=6.0.1",
+    "dnfile>=0.15.0",
+    "asn1crypto>=1.5.1",
+    "pefile>=2023.2.7",
+]
+
+[project.optional-dependencies]
+network = [
+    "scapy>=2.9.0",
+    "dpkt>=1.9.8",
+]
+reporting = [
+    "weasyprint>=62.0",
+]
+runtime = [
+    "frida>=16.2.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pyinstaller>=6.10.0",
+]
+[project.scripts]
+tirtcp = "analyzer.tirtcp:main"
+
+[tool.setuptools.packages.find]
+include = ["analyzer*", "collector*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
