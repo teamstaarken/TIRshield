@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TIRshield — 11-Tool Security Assessment Workbench</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <!-- Slim Left Rail -->
+    <aside class="rail" id="rail">
+      <div class="rail-brand">
+        <div class="logo-mark" aria-hidden="true">TS</div>
+        <div class="brand-text">
+          <div class="brand-name">TIRshield</div>
+          <div class="brand-sub">11-Engine Workbench</div>
+        </div>
+      </div>
+
+      <button class="btn-new" id="btnNewEngagement" type="button">+ New Engagement</button>
+
+      <div class="rail-section-label">Engagements</div>
+      <nav class="eng-list" id="engagementList" aria-label="Engagements"></nav>
+
+      <div class="rail-footer">
+        <button class="health-pill" id="btnOpenHealth" type="button">
+          <span class="dot" id="healthDot"></span>
+          <span id="healthLabel">Checking engines...</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workbench -->
+    <main class="canvas" id="canvas">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="btnToggleRail" title="Toggle sidebar" type="button">☰</button>
+          <div class="title-block">
+            <h1 class="eng-title" id="currentEngTitle">Loading workspace...</h1>
+            <div class="eng-meta" id="currentEngMeta"></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span class="mode-badge" id="modeBadge">Offline · IST</span>
+          <button class="icon-btn" id="btnTheme" title="Toggle dark/light theme" type="button">◐</button>
+          <button class="btn-report primary" id="btnReportHtml" type="button">HTML Report</button>
+          <button class="btn-report" id="btnReportPdf" type="button">PDF Report</button>
+          <div class="dropdown">
+            <button class="btn-report subtle" id="btnExportMore" type="button" title="Additional formats">More ▾</button>
+            <div class="dropdown-menu hidden" id="exportMenu">
+              <button data-format="json" type="button">JSON Bundle (SHA-256 Sealed)</button>
+              <button data-format="sarif" type="button">SARIF 2.1.0</button>
+              <button data-format="csv" type="button">CSV Findings Register</button>
+              <button data-format="md" type="button">Markdown Summary</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="workbench" id="workbench">
+        <!-- Step 1: 11 Clickable Tool Cards -->
+        <div class="section-head">
+          <div>
+            <h2>1. Select Tools &amp; Configure Inputs</h2>
+            <p class="section-sub">Click any card to enter paths, upload files (auto-fills local path), or configure parameters. Select multiple cards for a synchronized phase workflow.</p>
+          </div>
+          <span class="selected-counter" id="selectedCounter">0 selected</span>
+        </div>
+
+        <div class="card-grid" id="toolGrid"></div>
+
+        <!-- Step 2: Active Card Input Panel -->
+        <section class="config-panel hidden" id="configPanel"></section>
+
+        <!-- Step 3: Synchronized Workflow Strip + Start / Reset Action Bar -->
+        <section class="workflow-bar">
+          <div class="wf-strip">
+            <span class="wf-title">Workflow:</span>
+            <div class="wf-phases" id="workflowPhases">
+              <span class="muted">Click one or more tool cards above to build a synchronized execution plan.</span>
+            </div>
+          </div>
+          <div class="wf-handoffs hidden" id="workflowHandoffs"></div>
+
+          <div class="action-row">
+            <div class="toggle-group">
+              <label class="toggle-pill" title="Air-gapped safe defaults (recommended)">
+                <input type="checkbox" id="chkOffline" checked>
+                <span>Offline Mode</span>
+              </label>
+              <label class="toggle-pill" title="Confirm written authorization for active checks">
+                <input type="checkbox" id="chkAuth">
+                <span>Auth Confirmed</span>
+              </label>
+              <label class="toggle-pill" title="Use staarken-ai / local Ollama for Phase 4 correlation & report narrative">
+                <input type="checkbox" id="chkLlm" checked>
+                <span>LLM Report Synthesis</span>
+              </label>
+            </div>
+            <div class="btn-group">
+              <button class="btn-reset" id="btnResetAll" type="button">Reset</button>
+              <button class="btn-start" id="btnStart" type="button" disabled>Start Workflow</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 4: Execution History, LLM Report Narrative & Unified Findings -->
+        <div id="runsContainer" class="runs-container"></div>
+        <div id="findingsSection" class="findings-section hidden"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Datalist for installed Ollama models -->
+  <datalist id="ollamaModelsList"></datalist>
+
+  <!-- Slide-over Engine Health Drawer -->
+  <div class="drawer-backdrop hidden" id="healthBackdrop"></div>
+  <aside class="drawer hidden" id="healthDrawer" aria-label="Engine Health">
+    <div class="drawer-head">
+      <div>
+        <h2>System &amp; Engine Health</h2>
+        <p class="drawer-sub" id="auditStatus">Checking audit chain...</p>
+      </div>
+      <button class="icon-btn" id="btnCloseHealth" type="button">✕</button>
+    </div>
+    <div class="drawer-body" id="healthBody"></div>
+  </aside>
+
+  <!-- Minimal New Engagement Modal -->
+  <div class="modal-backdrop hidden" id="newEngBackdrop">
+    <div class="modal">
+      <h2>New Engagement</h2>
+      <label class="field">
+        <span>Engagement Name</span>
+        <input id="inpEngName" type="text" placeholder="e.g. Q4 Core Banking VAPT">
+      </label>
+      <label class="field">
+        <span>Client Name</span>
+        <input id="inpEngClient" type="text" placeholder="e.g. Acme Financial Ltd">
+      </label>
+      <label class="field">
+        <span>Authorization Reference (optional)</span>
+        <input id="inpEngAuthRef" type="text" placeholder="e.g. SOW-2026-041">
+      </label>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btnCancelEng" type="button">Cancel</button>
+        <button class="btn-primary" id="btnCreateEng" type="button">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

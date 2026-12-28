@@ -1,0 +1,975 @@
+"""Concrete adapters for all 11 isolated engines in the TIR ecosystem."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from tirshield.adapters.base import EngineAdapter
+from tirshield.models import (
+    AdapterExecutionResult,
+    ArtifactRecord,
+    EngineExecutionMode,
+    EngineHealth,
+    EngineStatus,
+    JobExecutionSpec,
+    JobStatus,
+    SEVERITY_RANK,
+)
+from tirshield.normalizer import normalize_payload, normalize_report_file
+from tirshield.security import redact_secrets, safe_extract_zip, sha256_file, tail_text
+
+
+def _first_artifact(spec: JobExecutionSpec, kinds: set[str], exts: set[str] | None = None) -> ArtifactRecord | None:
+    for art in spec.artifacts:
+        if art.detected_kind in kinds:
+            return art
+        if exts and art.extension.lower() in exts:
+            return art
+    return None
+
+
+def _http_health_sync(
+    url: str,
+    timeout: float = 1.5,
+    expected_key: str | None = None,
+    expected_value: str | None = None,
+) -> tuple[bool, str]:
+    try:
+        with httpx.Client(timeout=timeout, trust_env=False, follow_redirects=False) as client:
+            resp = client.get(url)
+            if not (200 <= resp.status_code < 300):
+                return False, f"HTTP {resp.status_code}"
+            if expected_key is not None:
+                data = resp.json()
+                if not isinstance(data, dict) or expected_key not in data:
+                    return False, "HTTP 200 (unexpected service)"
+                if expected_value is not None and str(data.get(expected_key)) != expected_value:
+                    return False, "HTTP 200 (unexpected service)"
+            return True, f"HTTP {resp.status_code}"
+    except Exception as exc:
+        return False, str(exc.__class__.__name__)
+
+
+def _resolve_local_file(raw_path: Any) -> Path | None:
+    if not raw_path:
+        return None
+    p = Path(str(raw_path).strip().strip('"')).expanduser()
+    if p.exists() and p.is_file():
+        return p.resolve()
+    return None
+
+
+def _resolve_local_path(raw_path: Any) -> Path | None:
+    if not raw_path:
+        return None
+    p = Path(str(raw_path).strip().strip('"')).expanduser()
+    if p.exists():
+        return p.resolve()
+    return None
+
+
+# 1. TIR (Android APK)
+class TIRAdapter(EngineAdapter):
+    engine_id = "tir"
+    category = "Mobile (Android)"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    setup_hint = "Run: python -m venv venv; .\\venv\\Scripts\\pip install -r requirements.txt inside TIR/"
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        local_apk = _resolve_local_file(spec.parameters.get("apk_path"))
+        art = _first_artifact(spec, {"android_package"}, {".apk", ".aab", ".apks", ".xapk"})
+        apk_target = str(local_apk) if local_apk else (art.stored_path if art else None)
+        if not apk_target:
+            raise ValueError("TIR requires an Android artifact (.apk, .aab, .apks, or .xapk) path or upload.")
+        py, _ = self._interpreter_or_raise()
+        if not py:
+            raise ValueError("TIR isolated Python interpreter not found.")
+        json_out = output_dir / "tir_report.json"
+        targets_out = output_dir / "dynamic_targets.json"
+        profile = str(spec.parameters.get("profile", "standard"))
+        if profile not in {"quick", "standard", "deep", "regulatory"}:
+            profile = "standard"
+        argv = [
+            py,
+            str(self.engine_dir / "app.py"),
+            "scan",
+            "--apk",
+            apk_target,
+            "--profile",
+            profile,
+            "--format",
+            "json",
+            "--output",
+            str(json_out),
+            "--targets-output",
+            str(targets_out),
+        ]
+        if spec.parameters.get("redact", True):
+            argv.append("--redact")
+        if not spec.offline_mode and spec.authorized:
+            argv.append("--online-cve")
+        return argv, self.engine_dir, [json_out], None
+
+
+# 2. TIRweb (Web & API / GraphQL)
+class TIRwebAdapter(EngineAdapter):
+    engine_id = "tirweb"
+    category = "Web & API / GraphQL"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("tirweb",)
+    setup_hint = "Run: .\\scripts\\installation\\install_windows.ps1 inside TIRweb/"
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        target = next((t for t in spec.targets if t.startswith(("http://", "https://"))), None)
+        if not target and spec.parameters.get("target"):
+            target = str(spec.parameters["target"]).strip()
+        if not target and spec.targets:
+            cand = str(spec.targets[0]).strip()
+            if cand and "." in cand and " " not in cand and "@" not in cand:
+                target = cand
+        if target and not target.startswith(("http://", "https://")):
+            target = f"https://{target.lstrip('/')}"
+        if not target:
+            raise ValueError("TIRweb requires a target HTTP(S) URL (e.g. https://staging.example.com).")
+
+        py, exe = self._interpreter_or_raise()
+        # Prefer python -m over .exe stubs so moved venvs never break on hardcoded script paths
+        base = [str(py), "-m", "tirweb.cli"] if py else [str(exe)]
+        req_checklist = str(spec.parameters.get("checklist") or "").strip()
+        checklist = self.engine_dir / "rules" / req_checklist if req_checklist else self.engine_dir / "rules" / "tirweb_checklist_v1.yaml"
+        if not checklist.exists():
+            checklist = self.engine_dir / "rules" / "tirweb_checklist_v1.yaml"
+        if not checklist.exists():
+            checklist = self.engine_dir / "rules" / "tirweb_api_v1.yaml"
+        html_out = output_dir / "tirweb_report.html"
+        json_out = output_dir / "tirweb_report.json"
+        sarif_out = output_dir / "tirweb_findings.sarif"
+        mode = "safe_active" if (spec.authorized and not spec.offline_mode) else "passive"
+        profile = str(spec.parameters.get("profile", "core"))
+        if profile not in {"core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"}:
+            profile = "core"
+        argv = [
+            *base,
+            "scan",
+            "--target",
+            target,
+            "--checklist",
+            str(checklist),
+            "--client",
+            spec.client,
+            "--profile",
+            profile,
+            "--mode",
+            mode,
+            "--out",
+            str(html_out),
+            "--json-out",
+            str(json_out),
+            "--sarif-out",
+            str(sarif_out),
+        ]
+        source_path = _resolve_local_path(spec.parameters.get("source_path")) or _resolve_local_path(
+            spec.phase_context.get("source_dir")
+        )
+        if source_path:
+            if source_path.is_file() and source_path.suffix.lower() == ".zip":
+                extracted = safe_extract_zip(
+                    source_path,
+                    output_dir / "_web_src",
+                    max_total_bytes=self.settings.max_extract_mb * 1024 * 1024,
+                )
+                argv.extend(["--source-path", str(extracted)])
+            else:
+                argv.extend(["--source-path", str(source_path)])
+
+        spec_local = _resolve_local_file(spec.parameters.get("spec_path"))
+        spec_art = _first_artifact(spec, {"api_spec"}, {".yaml", ".yml", ".json", ".graphql", ".gql", ".proto", ".har"})
+        spec_file = spec_local if spec_local else (Path(spec_art.stored_path) if spec_art else None)
+        if spec_file:
+            ext = spec_file.suffix.lower()
+            if ext in {".graphql", ".gql"}:
+                argv.extend(["--graphql-schema", str(spec_file)])
+            elif ext == ".proto":
+                argv.extend(["--proto", str(spec_file)])
+            elif ext == ".har":
+                argv.extend(["--har", str(spec_file)])
+            else:
+                argv.extend(["--spec", str(spec_file)])
+        return argv, self.engine_dir, [json_out, sarif_out], None
+
+
+# 3. TIRiOS (iOS IPA) — supports local cross-platform SAST OR remote macOS worker node dispatch!
+class TIRiOSAdapter(EngineAdapter):
+    engine_id = "tir_ios"
+    category = "Mobile (iOS)"
+    execution_mode = EngineExecutionMode.HYBRID
+    console_exe_names = ("tir-ios",)
+    supports_remote_worker = True
+    setup_hint = "Run: python -m venv .venv; .\\.venv\\Scripts\\pip install -e '.[dev]' inside TIRiOS/ (or set TIRSHIELD_MACOS_WORKER_URL)."
+
+    def doctor(self) -> EngineHealth:
+        base = super().doctor()
+        if self.settings.macos_worker_url:
+            ok, msg = _http_health_sync(
+                f"{self.settings.macos_worker_url}/health",
+                expected_key="worker",
+                expected_value="macos-tir-ios",
+            )
+            if ok:
+                base.status = EngineStatus.REMOTE_READY
+                base.available = True
+                base.worker_mode = "remote_macos"
+                base.service_url = self.settings.macos_worker_url
+                base.details = f"macOS worker reachable ({msg}); local SAST also {'ready' if base.interpreter_path else 'not configured'}."
+                base.remediation = None
+            else:
+                base.details += f" | Configured macOS worker unreachable ({msg})."
+        return base
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        local_ipa = _resolve_local_file(spec.parameters.get("ipa_path"))
+        art = _first_artifact(spec, {"ios_package"}, {".ipa"})
+        ipa_target = str(local_ipa) if local_ipa else (art.stored_path if art else None)
+        if not ipa_target:
+            raise ValueError("TIRiOS requires an iOS .ipa artifact path or upload.")
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tir_ios.cli"] if py else [str(exe)]
+        json_out = output_dir / "tir_ios_sast.json"
+        html_out = output_dir / "tir_ios_sast.html"
+        argv = [*base, "scan", ipa_target, "-o", str(json_out), "--html", str(html_out)]
+        return argv, self.engine_dir, [json_out], None
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        # Optional dispatch to macOS worker node when configured (or explicitly requested)
+        use_remote = bool(self.settings.macos_worker_url) and (
+            spec.parameters.get("worker_mode") == "remote_macos" or not super().doctor().available
+        )
+        if use_remote:
+            return await self._dispatch_remote_macos(spec, output_dir)
+        return await super().execute(spec, output_dir, cancel_event=cancel_event)
+
+    async def _dispatch_remote_macos(self, spec: JobExecutionSpec, output_dir: Path) -> AdapterExecutionResult:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        art = _first_artifact(spec, {"ios_package"}, {".ipa"})
+        if not art:
+            return AdapterExecutionResult(
+                status=JobStatus.SKIPPED,
+                worker_node="remote_macos",
+                error_message="TIRiOS remote macOS dispatch requires an iOS .ipa artifact.",
+            )
+        ipa_path = Path(art.stored_path)
+        headers: dict[str, str] = {}
+        if self.settings.macos_worker_token:
+            headers["Authorization"] = f"Bearer {self.settings.macos_worker_token}"
+        start = time.monotonic()
+        url = f"{self.settings.macos_worker_url}/api/v1/tir-ios/scan"
+        try:
+            async with httpx.AsyncClient(timeout=self.settings.job_timeout_seconds, trust_env=False) as client:
+                with ipa_path.open("rb") as fh:
+                    files = {"artifact": (art.original_name, fh, "application/octet-stream")}
+                    data = {
+                        "engagement_id": spec.engagement_id,
+                        "job_id": spec.job_id,
+                        "mode": str(spec.parameters.get("mode", "sast")),
+                    }
+                    resp = await client.post(url, headers=headers, files=files, data=data)
+            duration_ms = int((time.monotonic() - start) * 1000)
+            if resp.status_code >= 400:
+                return AdapterExecutionResult(
+                    status=JobStatus.FAILED,
+                    worker_node="remote_macos",
+                    command_preview=f"POST {url} (artifact={art.original_name}, sha256={art.sha256[:12]})",
+                    exit_code=resp.status_code,
+                    duration_ms=duration_ms,
+                    error_message=redact_secrets(resp.text[:1000]),
+                )
+            body = resp.json()
+            report_data = body.get("report") or body
+            out_json = output_dir / "tir_ios_remote.json"
+            out_json.write_text(json.dumps(report_data, indent=2), encoding="utf-8")
+            findings = normalize_payload(
+                self.engine_id,
+                report_data,
+                engagement_id=spec.engagement_id,
+                run_id=spec.run_id,
+                job_id=spec.job_id,
+                raw_source_file=str(out_json),
+            )
+            return AdapterExecutionResult(
+                status=JobStatus.COMPLETED,
+                worker_node="remote_macos",
+                command_preview=f"POST {url} (artifact={art.original_name})",
+                exit_code=0,
+                duration_ms=duration_ms,
+                stdout_tail=f"Dispatched to macOS worker; received {len(findings)} findings.",
+                report_paths=[str(out_json)],
+                findings=findings,
+            )
+        except Exception as exc:
+            duration_ms = int((time.monotonic() - start) * 1000)
+            return AdapterExecutionResult(
+                status=JobStatus.FAILED,
+                worker_node="remote_macos",
+                command_preview=f"POST {url}",
+                duration_ms=duration_ms,
+                error_message=f"macOS worker dispatch failed: {redact_secrets(str(exc))}",
+            )
+
+
+# 4. TIRwifi (Wi-Fi & Bluetooth)
+class TIRwifiAdapter(EngineAdapter):
+    engine_id = "tirwifi"
+    category = "Wireless (Wi-Fi & BLE)"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("tirwifi",)
+    setup_hint = "Rebuild .venv inside TIRwifi/ and run pip install -e ."
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirwifi.cli"] if py else [str(exe)]
+        action = str(spec.parameters.get("action", "auto" if spec.authorized else "preflight"))
+        if action == "preflight":
+            argv = [*base, "preflight"]
+        else:
+            argv = [*base, "auto", "--output-dir", str(output_dir)]
+        return argv, self.engine_dir, [], None
+
+
+# 5. TIRtcp (Thick Client / TIRnet / TIRad)
+class TIRtcpAdapter(EngineAdapter):
+    engine_id = "tirtcp"
+    category = "Thick Client & AD/Net"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("tirtcp",)
+    setup_hint = "Run: python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt inside TIRtcp/"
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        local_target = _resolve_local_path(spec.parameters.get("target_path"))
+        art = _first_artifact(spec, {"thick_client_artifact", "thick_client_snapshot"}, {".exe", ".dll", ".msi", ".asar", ".pcap", ".pcapng", ".dmp"})
+        if not local_target and not art and not spec.targets:
+            raise ValueError("TIRtcp requires a thick-client artifact (.exe/.dll/.asar/.pcap), folder path, or snapshot JSON.")
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "analyzer.tirtcp"] if py else [str(exe)]
+        target_path = str(local_target) if local_target else (art.stored_path if art else spec.targets[0])
+        compliance = str(spec.parameters.get("compliance", "general"))
+        if compliance not in {"general", "bfsi"}:
+            compliance = "general"
+        argv = [
+            *base,
+            "--target",
+            target_path,
+            "--compliance",
+            compliance,
+            "--engagement-id",
+            spec.engagement_id,
+            "--output",
+            str(output_dir),
+        ]
+        pcap_local = _resolve_local_file(spec.parameters.get("pcap_path"))
+        if pcap_local:
+            argv.extend(["--pcap", str(pcap_local)])
+        elif art and art.extension.lower() in {".pcap", ".pcapng"}:
+            argv.extend(["--pcap", art.stored_path])
+        if spec.offline_mode or not spec.authorized:
+            argv.append("--no-active-probe")
+        if spec.authorized:
+            argv.append("--authorized")
+        return argv, self.engine_dir, [], None
+
+
+# 6. TIRllm (LLM Security Testing)
+class TIRllmAdapter(EngineAdapter):
+    engine_id = "tirllm"
+    category = "AI / LLM Security"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("tirllm",)
+    setup_hint = "Run: python -m venv .venv; .\\.venv\\Scripts\\pip install -e '.[dev]' inside TIRllm/"
+
+    def extra_env(self) -> dict[str, str]:
+        import os
+
+        src_dir = str(self.engine_dir / "src")
+        existing = os.environ.get("PYTHONPATH", "")
+        return {"PYTHONPATH": f"{src_dir}{os.pathsep}{existing}" if existing else src_dir}
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirllm.cli.main"] if py else [str(exe)]
+        local_manifest = _resolve_local_file(spec.parameters.get("manifest_path"))
+        manifest_art = _first_artifact(spec, {"llm_manifest"}, {".yaml", ".yml", ".json"})
+        target_url = str(spec.parameters.get("target") or "").strip() or next(
+            (t for t in spec.targets if t.startswith(("http://", "https://"))), ""
+        )
+        profile = str(spec.parameters.get("profile", "quick"))
+        if profile not in {"quick", "standard", "full"}:
+            profile = "quick"
+        argv = [*base, "scan", "--engagement-id", spec.engagement_id, "--profile", profile]
+        if local_manifest:
+            argv.extend(["--manifest", str(local_manifest)])
+        elif manifest_art:
+            argv.extend(["--manifest", manifest_art.stored_path])
+        elif spec.offline_mode:
+            variant = str(spec.parameters.get("lab_variant", "insecure"))
+            fname = "target_manifest_secure.yaml" if variant == "secure" else "target_manifest_insecure.yaml"
+            sample_manifest = self.engine_dir / "examples" / fname
+            if sample_manifest.exists():
+                argv.extend(["--manifest", str(sample_manifest)])
+            else:
+                raise ValueError("TIRllm offline scan requires an uploaded target manifest YAML/JSON.")
+        elif target_url:
+            argv.extend(["--target", target_url])
+        else:
+            raise ValueError("TIRllm requires a target manifest YAML/JSON or LLM endpoint URL.")
+        if spec.authorized:
+            argv.append("--approve")
+        return argv, self.engine_dir, [], None
+
+
+# 7. TIRdb (Database Pentesting)
+class TIRdbAdapter(EngineAdapter):
+    engine_id = "tirdb"
+    category = "Database Security"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("tirdb",)
+    setup_hint = "Run: python -m venv .venv; .\\.venv\\Scripts\\pip install --no-build-isolation --no-deps -e . inside TIRdb/"
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirdb.cli"] if py else [str(exe)]
+        param_target = str(spec.parameters.get("target") or "").strip().strip('"')
+        db_art = _first_artifact(spec, {"database_file"}, {".sqlite", ".sqlite3", ".db"})
+        target = param_target or (db_art.stored_path if db_art else (spec.targets[0] if spec.targets else None))
+        if not target:
+            raise ValueError("TIRdb requires a SQLite file path/upload or database host/URI target.")
+        is_sqlite_file = target.lower().endswith((".sqlite", ".sqlite3", ".db"))
+        db_type = "sqlite" if (db_art or is_sqlite_file) else str(spec.parameters.get("database", "postgresql"))
+        argv = [
+            *base,
+            "assess",
+            "--target",
+            target,
+            "--database",
+            db_type,
+            "--engagement-id",
+            spec.engagement_id,
+        ]
+        stdin_secret: str | None = None
+        if spec.parameters.get("username"):
+            argv.extend(["--username", str(spec.parameters["username"])])
+        if spec.parameters.get("password"):
+            argv.append("--password-stdin")
+            stdin_secret = str(spec.parameters["password"])
+        return argv, self.engine_dir, [], stdin_secret
+
+
+# 8. TIRcloud (Cloud Security Posture) — HTTP FastAPI microservice adapter
+class TIRcloudAdapter(EngineAdapter):
+    engine_id = "tircloud"
+    category = "Cloud & IAM Posture"
+    execution_mode = EngineExecutionMode.HTTP_SERVICE
+    setup_hint = (
+        "Install backend deps in TIRcloud/.venv (pip install -r backend\\requirements.txt "
+        "azure-mgmt-network azure-mgmt-storage google-cloud-compute google-cloud-storage reportlab) "
+        "and run scripts\\start_tircloud.ps1 (default http://127.0.0.1:8010)."
+    )
+
+    def doctor(self) -> EngineHealth:
+        eng_dir = self.engine_dir
+        url = self.settings.tircloud_url
+        ok, msg = _http_health_sync(f"{url}/health", expected_key="service", expected_value="tircloud")
+        py, exe, venv_status, venv_detail = self.resolve_runtime()
+        if ok:
+            return EngineHealth(
+                engine_id=self.engine_id,
+                display_name=self.display_name,
+                category=self.category,
+                execution_mode=self.execution_mode,
+                status=EngineStatus.READY,
+                available=True,
+                directory_exists=eng_dir.exists(),
+                directory_path=str(eng_dir),
+                interpreter_path=py,
+                executable_path=exe,
+                service_url=url,
+                worker_mode="local_http",
+                supports_offline=True,
+                details=f"TIRcloud API reachable at {url} ({msg}).",
+            )
+        status = EngineStatus.OFFLINE_SERVICE if eng_dir.exists() else EngineStatus.MISSING_DIR
+        if venv_status == EngineStatus.MISSING_VENV:
+            status = EngineStatus.MISSING_VENV
+        return EngineHealth(
+            engine_id=self.engine_id,
+            display_name=self.display_name,
+            category=self.category,
+            execution_mode=self.execution_mode,
+            status=status,
+            available=False,
+            directory_exists=eng_dir.exists(),
+            directory_path=str(eng_dir),
+            interpreter_path=py,
+            service_url=url,
+            worker_mode="local_http",
+            supports_offline=True,
+            details=f"TIRcloud API unreachable at {url} ({msg}). {venv_detail}",
+            remediation=self.setup_hint,
+        )
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        raise NotImplementedError("TIRcloud executes over HTTP service API.")
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        url = self.settings.tircloud_url
+        headers: dict[str, str] = {}
+        if self.settings.tircloud_api_key:
+            headers["X-API-Key"] = self.settings.tircloud_api_key
+        start = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=min(60, self.settings.job_timeout_seconds), trust_env=False) as client:
+                health = await client.get(f"{url}/health")
+                if health.status_code >= 400:
+                    return AdapterExecutionResult(
+                        status=JobStatus.UNAVAILABLE,
+                        worker_node="local_http",
+                        error_message=f"TIRcloud API unhealthy at {url} (HTTP {health.status_code}).",
+                    )
+                runs_resp = await client.get(f"{url}/api/v1/assessments/runs", headers=headers)
+                duration_ms = int((time.monotonic() - start) * 1000)
+                if runs_resp.status_code == 401 or runs_resp.status_code == 403:
+                    return AdapterExecutionResult(
+                        status=JobStatus.FAILED,
+                        worker_node="local_http",
+                        command_preview=f"GET {url}/api/v1/assessments/runs",
+                        exit_code=runs_resp.status_code,
+                        duration_ms=duration_ms,
+                        error_message="TIRcloud API rejected credentials. Set TIRSHIELD_TIRCLOUD_API_KEY.",
+                    )
+                runs_resp.raise_for_status()
+                runs_data = runs_resp.json()
+                findings_payload: list[dict[str, Any]] = []
+                if isinstance(runs_data, list) and runs_data:
+                    latest_id = runs_data[0].get("run_id") or runs_data[0].get("id")
+                    if latest_id:
+                        detail = await client.get(f"{url}/api/v1/assessments/runs/{latest_id}", headers=headers)
+                        if detail.status_code == 200:
+                            findings_payload = detail.json().get("findings") or []
+                out_json = output_dir / "tircloud_runs.json"
+                out_json.write_text(json.dumps({"runs": runs_data, "findings": findings_payload}, indent=2), encoding="utf-8")
+                findings = normalize_payload(
+                    self.engine_id,
+                    findings_payload,
+                    engagement_id=spec.engagement_id,
+                    run_id=spec.run_id,
+                    job_id=spec.job_id,
+                    raw_source_file=str(out_json),
+                )
+                return AdapterExecutionResult(
+                    status=JobStatus.COMPLETED,
+                    worker_node="local_http",
+                    command_preview=f"GET {url}/api/v1/assessments/runs",
+                    exit_code=200,
+                    duration_ms=duration_ms,
+                    stdout_tail=f"Synced {len(findings)} cloud posture findings from TIRcloud API ({len(runs_data) if isinstance(runs_data, list) else 0} run(s)).",
+                    report_paths=[str(out_json)],
+                    findings=findings,
+                )
+        except Exception as exc:
+            duration_ms = int((time.monotonic() - start) * 1000)
+            return AdapterExecutionResult(
+                status=JobStatus.UNAVAILABLE,
+                worker_node="local_http",
+                command_preview=f"GET {url}/health",
+                duration_ms=duration_ms,
+                error_message=f"TIRcloud API unreachable at {url}: {redact_secrets(str(exc))}. {self.setup_hint}",
+            )
+
+
+# 9. TIRscr (Source Code Review / SAST / SCA / Secrets)
+class TIRscrAdapter(EngineAdapter):
+    engine_id = "tirscr"
+    category = "Source Code (SAST/SCA/Secrets)"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    setup_hint = "Run: python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt inside TIRscr/"
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, _ = self._interpreter_or_raise()
+        if not py:
+            raise ValueError("TIRscr isolated Python interpreter not found.")
+        target_dir: Path | None = None
+        local_param = _resolve_local_path(spec.parameters.get("target_dir"))
+        zip_art = _first_artifact(spec, {"source_archive"}, {".zip"})
+        if local_param:
+            if local_param.is_dir():
+                target_dir = local_param
+            elif local_param.suffix.lower() == ".zip":
+                target_dir = safe_extract_zip(
+                    local_param,
+                    output_dir / "_src_extracted",
+                    max_total_bytes=self.settings.max_extract_mb * 1024 * 1024,
+                )
+            else:
+                src_dir = output_dir / "_src_single"
+                src_dir.mkdir(parents=True, exist_ok=True)
+                (src_dir / local_param.name).write_bytes(local_param.read_bytes())
+                target_dir = src_dir
+        elif zip_art:
+            extract_dest = output_dir / "_src_extracted"
+            target_dir = safe_extract_zip(
+                Path(zip_art.stored_path),
+                extract_dest,
+                max_total_bytes=self.settings.max_extract_mb * 1024 * 1024,
+            )
+        else:
+            src_art = _first_artifact(spec, {"source_file"})
+            if src_art:
+                src_dir = output_dir / "_src_single"
+                src_dir.mkdir(parents=True, exist_ok=True)
+                dest = src_dir / src_art.original_name
+                dest.write_bytes(Path(src_art.stored_path).read_bytes())
+                target_dir = src_dir
+        if not target_dir:
+            raise ValueError("TIRscr requires a local source folder path, uploaded .zip, or source file.")
+        scan_out = output_dir / "tirscr_out"
+        scan_out.mkdir(parents=True, exist_ok=True)
+        report_mode = str(spec.parameters.get("report_mode", "technical"))
+        if report_mode not in {"technical", "executive"}:
+            report_mode = "technical"
+        argv = [
+            py,
+            str(self.engine_dir / "scripts" / "tirscr_cli.py"),
+            "scan",
+            str(target_dir),
+            "--out",
+            str(scan_out),
+            "--report-mode",
+            report_mode,
+            "--client",
+            spec.client,
+        ]
+        baseline = _resolve_local_file(spec.parameters.get("baseline_path"))
+        if baseline:
+            argv.extend(["--baseline", str(baseline)])
+        if not spec.offline_mode:
+            argv.append("--online")
+        return argv, self.engine_dir, [scan_out / "tirscr_report.json"], None
+
+    def _collect_report_files(self, output_dir: Path, expected: list[Path]) -> list[Path]:
+        files = super()._collect_report_files(output_dir, expected)
+        nested = output_dir / "tirscr_out"
+        if nested.exists():
+            seen = {p.resolve() for p in files}
+            for p in sorted(nested.iterdir()):
+                if p.is_file() and p.resolve() not in seen:
+                    files.append(p.resolve())
+        return files
+
+
+# 10. staarken-ai (AAI — Generative AI / Ollama-based Agentic Orchestrator + Offline Triage Fallback)
+class StaarkenAIAdapter(EngineAdapter):
+    engine_id = "staarken_ai"
+    category = "AI Triage & Copilot"
+    execution_mode = EngineExecutionMode.HTTP_SERVICE
+    supports_offline = True
+    setup_hint = "Start staarken-ai (http://127.0.0.1:8000) or local Ollama (http://127.0.0.1:11434). Deterministic offline triage fallback stays active automatically."
+
+    def doctor(self) -> EngineHealth:
+        eng_dir = self.engine_dir
+        py, _, _, _ = self.resolve_runtime()
+        sa_ok, sa_msg = _http_health_sync(f"{self.settings.staarken_ai_url}/api/health", expected_key="ollama")
+        ol_ok, ol_msg = _http_health_sync(f"{self.settings.ollama_url}/api/tags", expected_key="models")
+        if sa_ok:
+            status = EngineStatus.READY
+            detail = f"staarken-ai API online ({sa_msg}); Ollama: {'online' if ol_ok else 'offline'}."
+        elif ol_ok:
+            status = EngineStatus.READY
+            detail = f"Direct local Ollama online at {self.settings.ollama_url} ({self.settings.ollama_model}); staarken-ai UI API offline."
+        else:
+            # Always usable offline via deterministic clean-room synthesis fallback
+            status = EngineStatus.DEGRADED
+            detail = f"staarken-ai ({sa_msg}) & Ollama ({ol_msg}) unreachable; clean-room deterministic offline triage active."
+        return EngineHealth(
+            engine_id=self.engine_id,
+            display_name=self.display_name,
+            category=self.category,
+            execution_mode=self.execution_mode,
+            status=status,
+            available=True,
+            directory_exists=eng_dir.exists(),
+            directory_path=str(eng_dir),
+            interpreter_path=py,
+            service_url=self.settings.staarken_ai_url if sa_ok else self.settings.ollama_url,
+            worker_mode="local_ai",
+            supports_offline=True,
+            details=detail,
+            remediation=None if (sa_ok or ol_ok) else self.setup_hint,
+        )
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        raise NotImplementedError("staarken-ai executes via local HTTP/Ollama with deterministic offline fallback.")
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        start = time.monotonic()
+        prompt_text = self._build_triage_prompt(spec)
+
+        # 1. Try local staarken-ai FastAPI service
+        summary, provider = await self._try_staarken_ai(prompt_text)
+        # 2. Fallback to direct local Ollama loopback (honors optional per-run model override)
+        if not summary:
+            model_override = str(spec.parameters.get("model") or "").strip() or None
+            summary, provider = await self._try_ollama(prompt_text, model_override=model_override)
+        # 3. Clean-room deterministic offline fallback (never calls external SaaS!)
+        if not summary:
+            summary = self._deterministic_triage(spec)
+            provider = "offline-deterministic-fallback"
+
+        duration_ms = int((time.monotonic() - start) * 1000)
+        summary = redact_secrets(summary)
+        out_md = output_dir / "aai_triage_summary.md"
+        out_md.write_text(summary, encoding="utf-8")
+        return AdapterExecutionResult(
+            status=JobStatus.COMPLETED,
+            worker_node=provider,
+            command_preview=f"AAI Triage via {provider}",
+            exit_code=0,
+            duration_ms=duration_ms,
+            stdout_tail=summary[:1200],
+            report_paths=[str(out_md)],
+            summary_text=summary,
+            metadata={"provider": provider},
+        )
+
+    def _build_triage_prompt(self, spec: JobExecutionSpec) -> str:
+        findings = spec.prior_findings[:30]
+        dns_issues = [
+            j for j in spec.prior_jobs
+            if any(k in f"{j.get('error_message', '')} {j.get('stdout_tail', '')}".lower() for k in ("getaddrinfo failed", "could not resolve", "unreachable"))
+        ]
+        incomplete = [
+            j for j in spec.prior_jobs if str(j.get("status", "")).lower() not in {"completed", "running", "queued"}
+        ]
+        skipped_artifact = [j for j in incomplete if str(j.get("status", "")).lower() == "skipped"]
+        failed_or_unavail = [j for j in incomplete if str(j.get("status", "")).lower() != "skipped"]
+
+        focus = str(spec.parameters.get("focus_prompt") or spec.prompt or "").strip()
+        lines = [
+            "You are a senior penetration tester authoring the synchronized executive narrative for a unified HTML & PDF security report.",
+            "STRICT RULES:",
+            "1. Do NOT give generic filler advice (no 'employee education', no boilerplate checklists).",
+            "2. Highlight REAL findings with their actual technical evidence (e.g., BSSID, endpoint, file, CWE, asset).",
+            "3. Explain how findings correlate across the executed workflow phases and tools.",
+            "4. Distinguish clearly between: (a) observed findings, (b) target DNS/typo/reachability errors, and (c) tools skipped due to missing inputs.",
+            "5. Never claim the target is clean or secure if DNS failed or any selected engine failed/was unavailable.",
+            "6. Output exactly 4 concise Markdown sections: '### Executive Verdict', '### Cross-Tool Correlation', '### Key Findings', and '### Prioritized Remediation Roadmap' (max 4 bullets each).",
+            f"Engagement: {spec.engagement_id} | Client: {spec.client} | Mode: {'Offline' if spec.offline_mode else 'Online'}",
+            f"Analysis Focus: {redact_secrets(focus[:400])}",
+        ]
+        if spec.workflow_plan and spec.workflow_plan.get("phases"):
+            ph_summary = " -> ".join(
+                f"{ph.get('short')}: {', '.join(e.get('name', '') for e in ph.get('engines', []))}"
+                for ph in spec.workflow_plan["phases"]
+            )
+            lines.append(f"Synchronized Workflow Executed: {ph_summary}")
+        if spec.phase_context:
+            handoff_notes = spec.phase_context.get("handoff_log") or []
+            if handoff_notes:
+                lines.append("Cross-Engine Hand-offs: " + "; ".join(str(x) for x in handoff_notes[:6]))
+        if dns_issues:
+            lines.append("ALERT: One or more engines hit DNS/network resolution failures (check for domain typo or offline mode).")
+        if failed_or_unavail:
+            lines.append("Engines unavailable/failed:")
+            for j in failed_or_unavail:
+                lines.append(f"- {j.get('engine_id')}: {j.get('status')} | {str(j.get('error_message') or '')[:180]}")
+        if skipped_artifact:
+            lines.append(
+                "Engines skipped (no matching artifact/target supplied): "
+                + ", ".join(str(j.get("engine_id")) for j in skipped_artifact)
+            )
+        lines.append(f"Findings ({len(spec.prior_findings)} total):")
+        for f in findings:
+            cwes = ",".join(f.get("cwe_ids") or [])
+            ev = redact_secrets(str(f.get("evidence") or "")).replace("\n", " ")[:180]
+            lines.append(
+                f"- [{f.get('severity')}] {f.get('engine_id')}: {f.get('title')} "
+                f"| asset={f.get('asset', '')} | loc={f.get('location', '')} "
+                f"{'| cwe=' + cwes if cwes else ''} | evidence={ev}"
+            )
+        return "\n".join(lines)
+
+    async def _try_staarken_ai(self, prompt_text: str) -> tuple[str | None, str]:
+        url = f"{self.settings.staarken_ai_url}/api/chat"
+        try:
+            async with httpx.AsyncClient(timeout=45.0, trust_env=False) as client:
+                resp = await client.post(url, json={"message": prompt_text})
+                if resp.status_code == 200:
+                    data = resp.json()
+                    text = data.get("response") or data.get("answer") or data.get("content")
+                    if text:
+                        return str(text), "staarken-ai"
+        except Exception:
+            pass
+        return None, ""
+
+    async def _try_ollama(self, prompt_text: str, model_override: str | None = None) -> tuple[str | None, str]:
+        url = f"{self.settings.ollama_url}/api/chat"
+        model_name = model_override or self.settings.ollama_model
+        try:
+            async with httpx.AsyncClient(timeout=60.0, trust_env=False) as client:
+                resp = await client.post(
+                    url,
+                    json={
+                        "model": model_name,
+                        "stream": False,
+                        "messages": [{"role": "user", "content": prompt_text}],
+                    },
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    content = ((data.get("message") or {}).get("content")) or data.get("response")
+                    if content:
+                        return str(content), f"ollama:{model_name}"
+        except Exception:
+            pass
+        return None, ""
+
+    def _deterministic_triage(self, spec: JobExecutionSpec) -> str:
+        findings = spec.prior_findings
+        incomplete = [
+            j for j in spec.prior_jobs if str(j.get("status", "")).lower() not in {"completed"}
+        ]
+        if not findings:
+            lines = [f"**Offline Triage Summary ({spec.engagement_id})**", ""]
+            if incomplete:
+                lines.append("**Coverage Status: INCOMPLETE** — the following engines did not produce results:")
+                for j in incomplete:
+                    lines.append(f"- `{j.get('engine_id')}`: **{j.get('status')}** — {j.get('error_message') or 'no output'}")
+                lines.append("")
+                lines.append("Resolve the engine health items above in the System drawer and re-run before drawing any security conclusion.")
+            else:
+                lines.append(
+                    "No findings were produced by the completed engines in this run. "
+                    "Verify target reachability and artifact scope before treating the target as clear."
+                )
+            return "\n".join(lines)
+        counts = {"Critical": 0, "High": 0, "Medium": 0, "Low": 0, "Info": 0}
+        by_engine: dict[str, int] = {}
+        cwe_counts: dict[str, int] = {}
+        for f in findings:
+            sev = str(f.get("severity") or "Info")
+            counts[sev] = counts.get(sev, 0) + 1
+            eng = str(f.get("engine_id") or "unknown")
+            by_engine[eng] = by_engine.get(eng, 0) + 1
+            for cwe in f.get("cwe_ids") or []:
+                cwe_counts[cwe] = cwe_counts.get(cwe, 0) + 1
+
+        top = sorted(
+            findings,
+            key=lambda x: -SEVERITY_RANK.get(str(x.get("severity") or "Info"), 0),
+        )[:5]
+        engine_line = ", ".join(f"{k}: {v}" for k, v in sorted(by_engine.items()))
+        lines = [
+            f"**Offline Triage Summary ({spec.engagement_id})**",
+            "",
+            f"- **Total Findings:** {len(findings)} "
+            f"(Critical: {counts['Critical']}, High: {counts['High']}, Medium: {counts['Medium']}, Low: {counts['Low']}, Info: {counts['Info']})",
+            f"- **Engine Coverage:** {engine_line}",
+        ]
+        if cwe_counts:
+            top_cwes = ", ".join(f"{k} ({v})" for k, v in sorted(cwe_counts.items(), key=lambda kv: -kv[1])[:5])
+            lines.append(f"- **Recurring Weakness Classes:** {top_cwes}")
+        lines.append("")
+        lines.append("**Top Priority Items**")
+        for idx, item in enumerate(top, start=1):
+            lines.append(f"{idx}. **[{item.get('severity')}]** {item.get('title')} (`{item.get('engine_id')}`)")
+        lines.append("")
+        lines.append("_Generated offline using clean-room deterministic rules (local Ollama / staarken-ai not reachable)._")
+        return "\n".join(lines)
+
+
+# 11. SIIG (Information Gathering / OSINT)
+class SIIGAdapter(EngineAdapter):
+    engine_id = "siig"
+    category = "OSINT / Recon"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("siig",)
+    setup_hint = "Rebuild .venv inside SIIG/ and run pip install -e '.[dev]'"
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "siig.cli"] if py else [str(exe)]
+        argv = [*base, "scan", "--output-dir", str(output_dir), "--format", "json", "--quiet"]
+        has_target = False
+        for key, flag in (
+            ("domains", "--domain"),
+            ("emails", "--email"),
+            ("phones", "--phone"),
+        ):
+            vals = spec.parameters.get(key)
+            if isinstance(vals, list) and vals:
+                argv.extend([flag, str(vals[0])])
+                has_target = True
+        for key, flag in (
+            ("domain", "--domain"),
+            ("email", "--email"),
+            ("phone", "--phone"),
+            ("cin", "--cin"),
+            ("gstin", "--gstin"),
+            ("company_name", "--company"),
+        ):
+            val = spec.parameters.get(key)
+            if val and flag not in argv:
+                argv.extend([flag, str(val).strip()])
+                has_target = True
+        if spec.parameters.get("redact"):
+            argv.append("--redact")
+        if not has_target and spec.targets:
+            t = spec.targets[0]
+            if "@" in t:
+                argv.extend(["--email", t])
+            elif any(ch.isdigit() for ch in t) and "." not in t:
+                argv.extend(["--phone", t])
+            else:
+                argv.extend(["--domain", t])
+            has_target = True
+        if not has_target:
+            raise ValueError("SIIG requires a domain, email, phone number, company name, CIN, or GSTIN.")
+        if spec.offline_mode:
+            argv.append("--offline")
+        return argv, self.engine_dir, [], None
+
+
+ALL_ADAPTER_CLASSES: list[type[EngineAdapter]] = [
+    TIRAdapter,
+    TIRwebAdapter,
+    TIRiOSAdapter,
+    TIRwifiAdapter,
+    TIRtcpAdapter,
+    TIRllmAdapter,
+    TIRdbAdapter,
+    TIRcloudAdapter,
+    TIRscrAdapter,
+    StaarkenAIAdapter,
+    SIIGAdapter,
+]

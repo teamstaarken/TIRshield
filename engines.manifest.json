@@ -1,0 +1,131 @@
+{
+  "platform": "TIRshield",
+  "version": "1.0.0",
+  "architecture": "modular-adapter-layer (all 11 engines remain isolated repositories and virtual environments)",
+  "engines": [
+    {
+      "engine_id": "siig",
+      "folder": "SIIG",
+      "category": "OSINT & Recon",
+      "phase": 1,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "SIIG/.venv",
+      "standalone_git_repo": true,
+      "remote_url": "https://github.com/Vj/SIIG.git",
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e \".[dev]\""
+    },
+    {
+      "engine_id": "tirwifi",
+      "folder": "TIRwifi",
+      "category": "Wireless (Wi-Fi & BLE)",
+      "phase": 2,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRwifi/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
+    },
+    {
+      "engine_id": "tircloud",
+      "folder": "TIRcloud",
+      "category": "Cloud & IAM Posture",
+      "phase": 2,
+      "execution_mode": "http_service",
+      "default_url": "http://127.0.0.1:8010",
+      "venv_path": "TIRcloud/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r backend\\requirements.txt azure-mgmt-network azure-mgmt-storage google-cloud-compute google-cloud-storage reportlab"
+    },
+    {
+      "engine_id": "tirdb",
+      "folder": "TIRdb",
+      "category": "Database Security",
+      "phase": 2,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRdb/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
+    },
+    {
+      "engine_id": "tirscr",
+      "folder": "TIRscr",
+      "category": "Source Code Review (SAST/SCA/Secrets)",
+      "phase": 3,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRscr/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt"
+    },
+    {
+      "engine_id": "tirweb",
+      "folder": "TIRweb",
+      "category": "Web & API / GraphQL",
+      "phase": 3,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRweb/.venv",
+      "standalone_git_repo": true,
+      "remote_url": "https://github.com/Vj/TIRweb.git",
+      "setup_cmd": ".\\scripts\\installation\\install_windows.ps1"
+    },
+    {
+      "engine_id": "tir",
+      "folder": "TIR",
+      "category": "Mobile (Android APK/AAB)",
+      "phase": 3,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIR/venv",
+      "standalone_git_repo": true,
+      "remote_url": "https://github.com/Vj/TIR.git",
+      "setup_cmd": "python -m venv venv; .\\venv\\Scripts\\pip install -r requirements.txt"
+    },
+    {
+      "engine_id": "tir_ios",
+      "folder": "TIRiOS",
+      "category": "Mobile (iOS IPA)",
+      "phase": 3,
+      "execution_mode": "hybrid",
+      "venv_path": "TIRiOS/.venv",
+      "standalone_git_repo": true,
+      "remote_url": "https://github.com/Vj/TIRiOS.git",
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e \".[dev]\""
+    },
+    {
+      "engine_id": "tirtcp",
+      "folder": "TIRtcp",
+      "category": "Thick Client, TIRnet & TIRad",
+      "phase": 3,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRtcp/.venv",
+      "standalone_git_repo": true,
+      "remote_url": "https://github.com/Vj/TIRtcp.git",
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt"
+    },
+    {
+      "engine_id": "tirllm",
+      "folder": "TIRllm",
+      "category": "Defensive LLM Security",
+      "phase": 3,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRllm/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e \".[dev]\""
+    },
+    {
+      "engine_id": "staarken_ai",
+      "folder": "staarken-ai",
+      "category": "Local Ollama / AAI Report Copilot",
+      "phase": 4,
+      "execution_mode": "http_service",
+      "default_url": "http://127.0.0.1:8000",
+      "fallback": "direct local Ollama (http://127.0.0.1:11434) -> offline deterministic fallback",
+      "venv_path": "staarken-ai/.venv",
+      "standalone_git_repo": true,
+      "remote_url": "https://github.com/teamstaarken/staarken-ai.git",
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt"
+    }
+  ]
+}

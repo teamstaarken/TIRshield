@@ -1,0 +1,438 @@
+"""Offline-first unified reporting platform (HTML, PDF, JSON, SARIF, CSV, MD) with IST timestamps."""
+
+from __future__ import annotations
+
+import csv
+import html
+import io
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from tirshield import APP_NAME, APP_VERSION
+from tirshield.models import (
+    EngagementRecord,
+    JobRecord,
+    RunRecord,
+    SEVERITY_RANK,
+    UnifiedFinding,
+    format_ist,
+    ist_now_iso,
+)
+from tirshield.security import sha256_text
+
+_SEV_ORDER = ["Critical", "High", "Medium", "Low", "Info"]
+_SEV_COLORS = {
+    "Critical": "#dc2626",
+    "High": "#ea580c",
+    "Medium": "#ca8a04",
+    "Low": "#2563eb",
+    "Info": "#64748b",
+}
+
+
+def _safe_markdown_to_html(text: str) -> str:
+    """Convert a tiny safe Markdown subset (headings, bullets, bold, code) into XSS-escaped HTML."""
+    lines = text.splitlines()
+    out: list[str] = []
+    in_list = False
+
+    def _inline(raw: str) -> str:
+        s = html.escape(raw)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+        s = re.sub(r"_([^_]+)_", r"<em>\1</em>", s)
+        return s
+
+    for raw in lines:
+        line = raw.strip()
+        if not line:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            continue
+        if line.startswith("### "):
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(f"<h4>{_inline(line[4:])}</h4>")
+        elif line.startswith("## "):
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(f"<h3>{_inline(line[3:])}</h3>")
+        elif line.startswith("# "):
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(f"<h3>{_inline(line[2:])}</h3>")
+        elif re.match(r"^[-*]\s+", line) or re.match(r"^\d+\.\s+", line):
+            if not in_list:
+                out.append("<ul>")
+                in_list = True
+            body = re.sub(r"^(?:[-*]|\d+\.)\s+", "", line)
+            out.append(f"<li>{_inline(body)}</li>")
+        else:
+            if in_list:
+                out.append("</ul>")
+                in_list = False
+            out.append(f"<p>{_inline(line)}</p>")
+
+    if in_list:
+        out.append("</ul>")
+    return "\n".join(out)
+
+
+def build_report_bundle(
+    engagement: EngagementRecord,
+    runs: list[RunRecord],
+    jobs: list[JobRecord],
+    findings: list[UnifiedFinding],
+) -> dict[str, Any]:
+    """Build canonical report dictionary sealed with a SHA-256 provenance digest."""
+    ordered_findings = sorted(
+        findings, key=lambda f: (-SEVERITY_RANK.get(f.severity.value, 0), f.engine_id, f.title)
+    )
+    sev_counts = {s: 0 for s in _SEV_ORDER}
+    engine_counts: dict[str, int] = {}
+    for f in ordered_findings:
+        sev_counts[f.severity.value] = sev_counts.get(f.severity.value, 0) + 1
+        engine_counts[f.engine_id] = engine_counts.get(f.engine_id, 0) + 1
+
+    latest_summary = next((r.ai_summary for r in runs if r.ai_summary), "")
+    latest_provider = next((r.ai_provider for r in runs if r.ai_provider), "")
+    latest_workflow = next((r.workflow_plan for r in runs if r.workflow_plan), {})
+
+    payload: dict[str, Any] = {
+        "generator": f"{APP_NAME} v{APP_VERSION}",
+        "timezone": "IST (UTC+05:30)",
+        "generated_at": ist_now_iso(),
+        "engagement": engagement.model_dump(),
+        "summary": {
+            "total_findings": len(ordered_findings),
+            "severity_counts": sev_counts,
+            "engine_counts": engine_counts,
+            "run_count": len(runs),
+            "job_count": len(jobs),
+            "executive_ai_summary": latest_summary,
+            "executive_ai_provider": latest_provider,
+            "workflow_plan": latest_workflow,
+        },
+        "runs": [r.model_dump() for r in runs],
+        "jobs": [j.model_dump() for j in jobs],
+        "findings": [f.model_dump() for f in ordered_findings],
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    payload["provenance_sha256"] = sha256_text(canonical)
+    return payload
+
+
+def _render_severity_svg(sev_counts: dict[str, int]) -> str:
+    total = max(1, sum(sev_counts.values()))
+    bar_height = 22
+    gap = 10
+    width = 480
+    height = len(_SEV_ORDER) * (bar_height + gap) + 16
+    rows: list[str] = []
+    for idx, sev in enumerate(_SEV_ORDER):
+        cnt = sev_counts.get(sev, 0)
+        y = 8 + idx * (bar_height + gap)
+        bar_w = int((cnt / total) * 300) if cnt > 0 else 0
+        color = _SEV_COLORS[sev]
+        rows.append(
+            f'<text x="0" y="{y + 16}" fill="#334155" font-size="12" font-family="Segoe UI,system-ui,sans-serif" font-weight="600">{sev}</text>'
+            f'<rect x="82" y="{y}" width="300" height="{bar_height}" rx="4" fill="#f1f5f9"/>'
+            f'<rect x="82" y="{y}" width="{bar_w}" height="{bar_height}" rx="4" fill="{color}"/>'
+            f'<text x="394" y="{y + 16}" fill="#0f172a" font-size="12" font-family="Segoe UI,system-ui,sans-serif" font-weight="700">{cnt}</text>'
+        )
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="100%" style="max-width:480px;height:auto">{"".join(rows)}</svg>'
+
+
+def render_html_report(bundle: dict[str, Any]) -> str:
+    """Render a standalone offline-safe HTML & print-ready PDF report with zero external CDNs."""
+    eng = bundle["engagement"]
+    summary = bundle["summary"]
+    sev_counts = summary["severity_counts"]
+    jobs = bundle["jobs"]
+    findings = bundle["findings"]
+    workflow = summary.get("workflow_plan") or {}
+    esc = html.escape
+
+    kpi_html = "".join(
+        f'<div class="kpi"><span class="kpi-label">{esc(s)}</span>'
+        f'<span class="kpi-val" style="color:{_SEV_COLORS[s]}">{sev_counts.get(s, 0)}</span></div>'
+        for s in _SEV_ORDER
+    )
+
+    workflow_html = ""
+    if workflow.get("phases"):
+        step_cards_list: list[str] = []
+        for ph in workflow["phases"]:
+            badges = "".join(
+                f'<span class="engine-badge">{esc(str(e.get("name", "")))}</span>'
+                for e in ph.get("engines", [])
+            )
+            step_cards_list.append(
+                f'<div class="wf-phase"><div class="wf-label">{esc(str(ph.get("label", "")))}</div>'
+                f'<div class="wf-tools">{badges}</div></div>'
+            )
+        step_cards = "".join(step_cards_list)
+        handoffs = workflow.get("handoffs") or []
+        ho_html = (
+            "<ul class='ho-list'>" + "".join(
+                f"<li><strong>{esc(str(h.get('from', '')))} &rarr; {esc(str(h.get('to', '')))}:</strong> {esc(str(h.get('description', '')))}</li>"
+                for h in handoffs
+            ) + "</ul>"
+            if handoffs else ""
+        )
+        workflow_html = f'<section class="card"><h2>Synchronized Workflow Execution</h2><div class="wf-grid">{step_cards}</div>{ho_html}</section>'
+
+    jobs_rows = "".join(
+        f"<tr><td>{esc(str(j.get('phase_label') or f'Phase {j.get('phase', 3)}'))}</td>"
+        f"<td><strong>{esc(str(j['display_name']))}</strong><br><span class='muted'>{esc(str(j['engine_id']))}</span></td>"
+        f"<td><span class='pill pill-{esc(str(j['status']))}'>{esc(str(j['status']))}</span></td>"
+        f"<td>{esc(str(j['worker_node']))}</td>"
+        f"<td>{int(j.get('duration_ms', 0))} ms</td>"
+        f"<td>{int(j.get('finding_count', 0))}</td>"
+        f"<td class='muted'>{esc(str(j.get('error_message') or '—'))[:180]}</td></tr>"
+        for j in sorted(jobs, key=lambda x: (int(x.get("phase", 3)), str(x.get("engine_id", ""))))
+    ) or "<tr><td colspan='7' class='muted'>No engine jobs executed yet.</td></tr>"
+
+    findings_html = ""
+    for idx, f in enumerate(findings, start=1):
+        sev = str(f.get("severity", "Info"))
+        color = _SEV_COLORS.get(sev, "#64748b")
+        cwes = ", ".join(f.get("cwe_ids") or []) or "—"
+        refs = ", ".join(f.get("compliance_refs") or []) or "—"
+        corr = ", ".join(f.get("correlated_engines") or [f.get("engine_id", "")])
+        findings_html += f"""
+        <article class="finding-card" style="border-left:4px solid {color}">
+          <div class="finding-head">
+            <div>
+              <span class="sev-badge" style="background:{color}">{esc(sev)}</span>
+              <span class="engine-badge">{esc(str(f.get('engine_id', '')))}</span>
+              <span class="status-badge">{esc(str(f.get('status', '')))}</span>
+            </div>
+            <span class="muted">#{idx} · {esc(str(f.get('engine_finding_id') or f.get('uid', '')))}</span>
+          </div>
+          <h3>{esc(str(f.get('title', '')))}</h3>
+          <div class="meta-grid">
+            <div><strong>Asset:</strong> {esc(str(f.get('asset') or '—'))}</div>
+            <div><strong>Location:</strong> <code>{esc(str(f.get('location') or '—'))}</code></div>
+            <div><strong>CWE:</strong> {esc(cwes)}</div>
+            <div><strong>Correlated:</strong> {esc(corr)}</div>
+          </div>
+          {f"<p><strong>Description:</strong> {esc(str(f.get('description')))}</p>" if f.get('description') else ""}
+          {f"<pre>{esc(str(f.get('evidence'))[:1600])}</pre>" if f.get('evidence') else ""}
+          {f"<p><strong>Remediation:</strong> {esc(str(f.get('remediation')))}</p>" if f.get('remediation') else ""}
+          <p class="muted small"><strong>Standards:</strong> {esc(refs)} &nbsp;|&nbsp; <strong>Evidence SHA-256:</strong> <code>{esc(str(f.get('evidence_hash', ''))[:24])}…</code></p>
+        </article>
+        """
+    if not findings_html:
+        findings_html = "<p class='muted'>No findings recorded for this engagement.</p>"
+
+    ai_block = ""
+    if summary.get("executive_ai_summary"):
+        ai_html = _safe_markdown_to_html(str(summary["executive_ai_summary"]))
+        ai_block = f"""
+        <section class="card ai-section">
+          <h2>LLM Executive Narrative &amp; Report Synthesis <span class="muted small">({esc(str(summary.get('executive_ai_provider') or 'local'))})</span></h2>
+          <div class="ai-prose">{ai_html}</div>
+        </section>
+        """
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{esc(APP_NAME)} Report — {esc(eng['name'])}</title>
+<style>
+  @page {{
+    size: A4;
+    margin: 16mm 14mm 18mm 14mm;
+    @top-right {{ content: "{esc(APP_NAME)} · {esc(eng['id'])}"; font-size: 8pt; color: #64748b; font-family: 'Segoe UI', system-ui, sans-serif; }}
+    @bottom-left {{ content: "Confidential — {esc(eng['client'])}"; font-size: 8pt; color: #64748b; font-family: 'Segoe UI', system-ui, sans-serif; }}
+    @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; font-family: 'Segoe UI', system-ui, sans-serif; }}
+  }}
+  body{{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:28px;line-height:1.5}}
+  .wrap{{max-width:1080px;margin:0 auto}}
+  header{{background:#0f172a;color:#f8fafc;padding:26px 30px;border-radius:12px;margin-bottom:20px}}
+  header h1{{margin:0 0 6px;font-size:22px;letter-spacing:-0.01em}}
+  header .sub{{color:#cbd5e1;font-size:12.5px}}
+  .seal{{font-family:Consolas,monospace;font-size:10.5px;color:#94a3b8;margin-top:10px}}
+  .card{{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:18px 22px;margin-bottom:18px}}
+  .kpis{{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}}
+  .kpi{{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;text-align:center}}
+  .kpi-label{{display:block;font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase}}
+  .kpi-val{{display:block;font-size:26px;font-weight:700;margin-top:3px}}
+  h2{{margin:0 0 12px;font-size:16px;border-bottom:1px solid #e2e8f0;padding-bottom:7px;color:#0f172a}}
+  .wf-grid{{display:flex;flex-wrap:wrap;gap:10px}}
+  .wf-phase{{flex:1;min-width:180px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px}}
+  .wf-label{{font-size:11px;font-weight:700;color:#334155;margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em}}
+  .wf-tools{{display:flex;flex-wrap:wrap;gap:4px}}
+  .ho-list{{margin:10px 0 0;padding-left:18px;font-size:12px;color:#334155}}
+  .ai-section{{border-left:4px solid #4f46e5}}
+  .ai-prose h3,.ai-prose h4{{margin:12px 0 6px;font-size:14px;color:#1e293b}}
+  .ai-prose p{{margin:6px 0;font-size:12.8px}}
+  .ai-prose ul{{margin:4px 0 8px;padding-left:20px;font-size:12.8px}}
+  .ai-prose li{{margin-bottom:3px}}
+  table{{width:100%;border-collapse:collapse;font-size:12px}}
+  th,td{{text-align:left;padding:8px 9px;border-bottom:1px solid #e2e8f0;vertical-align:top}}
+  th{{color:#475569;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}}
+  .finding-card{{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:14px 18px;margin-bottom:12px;break-inside:avoid}}
+  .finding-head{{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}}
+  .finding-card h3{{margin:0 0 7px;font-size:14px}}
+  .meta-grid{{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:12px;color:#334155;margin-bottom:6px}}
+  .sev-badge,.engine-badge,.status-badge,.pill{{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:600;margin-right:4px}}
+  .sev-badge{{color:#fff}}
+  .engine-badge{{background:#e0f2fe;color:#0369a1}}
+  .status-badge{{background:#f1f5f9;color:#334155}}
+  .pill-completed{{background:#dcfce7;color:#166534}}
+  .pill-failed{{background:#fee2e2;color:#991b1b}}
+  .pill-unavailable,.pill-skipped{{background:#fef3c7;color:#92400e}}
+  pre{{background:#f1f5f9;padding:9px 11px;border-radius:6px;overflow-x:auto;font-size:11px;white-space:pre-wrap;word-break:break-word}}
+  code{{font-family:Consolas,monospace;font-size:11.5px;background:#f1f5f9;padding:1px 4px;border-radius:3px}}
+  .muted{{color:#64748b}} .small{{font-size:11px}}
+  @media print{{body{{background:#fff;padding:0}} header{{border-radius:8px}} .card{{break-inside:avoid}}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>{esc(APP_NAME)} Unified Security Assessment Report</h1>
+    <div class="sub">
+      <strong>Engagement:</strong> {esc(eng['name'])} ({esc(eng['id'])}) &nbsp;·&nbsp;
+      <strong>Client:</strong> {esc(eng['client'])} &nbsp;·&nbsp;
+      <strong>Mode:</strong> {'Offline / Air-Gapped' if eng.get('offline_mode') else 'Online'} &nbsp;·&nbsp;
+      <strong>Generated:</strong> {esc(format_ist(bundle['generated_at']))}
+    </div>
+    <div class="seal">SHA-256 Provenance Seal: {esc(bundle['provenance_sha256'])}</div>
+  </header>
+
+  <div class="kpis">{kpi_html}</div>
+
+  {ai_block}
+
+  {workflow_html}
+
+  <section class="card">
+    <h2>Severity Distribution</h2>
+    {_render_severity_svg(sev_counts)}
+  </section>
+
+  <section class="card">
+    <h2>Engine Orchestration Coverage</h2>
+    <table>
+      <thead><tr><th>Phase</th><th>Engine</th><th>Status</th><th>Worker</th><th>Duration</th><th>Findings</th><th>Notes</th></tr></thead>
+      <tbody>{jobs_rows}</tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Consolidated Findings ({len(findings)})</h2>
+    {findings_html}
+  </section>
+</div>
+</body>
+</html>"""
+
+
+def render_sarif_report(bundle: dict[str, Any]) -> dict[str, Any]:
+    """Export findings as SARIF 2.1.0 for CI/CD and DefectDojo interoperability."""
+    rules_map: dict[str, dict[str, Any]] = {}
+    results: list[dict[str, Any]] = []
+    sev_to_level = {"Critical": "error", "High": "error", "Medium": "warning", "Low": "note", "Info": "note"}
+    for f in bundle["findings"]:
+        rule_id = f"{f['engine_id']}:{f.get('engine_finding_id') or f['uid']}"
+        if rule_id not in rules_map:
+            rules_map[rule_id] = {
+                "id": rule_id,
+                "name": f["title"][:120],
+                "shortDescription": {"text": f["title"]},
+                "help": {"text": f.get("remediation") or "Remediate according to organizational security policy."},
+                "properties": {"tags": f.get("cwe_ids") or [], "engine": f["engine_id"]},
+            }
+        results.append(
+            {
+                "ruleId": rule_id,
+                "level": sev_to_level.get(str(f.get("severity", "Info")), "note"),
+                "message": {"text": f"{f['title']} — {f.get('description') or f.get('evidence') or ''}"[:1000]},
+                "locations": [{"physicalLocation": {"artifactLocation": {"uri": str(f.get("location") or f.get("asset") or "engagement")}}}],
+                "fingerprints": {"tirshieldUid/v1": f["uid"]},
+            }
+        )
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{"tool": {"driver": {"name": APP_NAME, "version": APP_VERSION, "rules": list(rules_map.values())}}, "results": results}],
+    }
+
+
+def render_csv_report(bundle: dict[str, Any]) -> str:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "uid", "severity", "cvss_score", "status", "engine_id", "engine_finding_id",
+        "title", "category", "asset", "location", "cwe_ids", "compliance_refs",
+        "correlated_engines", "remediation", "evidence_hash",
+    ])
+    for f in bundle["findings"]:
+        writer.writerow([
+            f["uid"], f["severity"], f.get("cvss_score") if f.get("cvss_score") is not None else "",
+            f["status"], f["engine_id"], f.get("engine_finding_id", ""),
+            f["title"], f.get("category", ""), f.get("asset", ""), f.get("location", ""),
+            ";".join(f.get("cwe_ids") or []),
+            ";".join(f.get("compliance_refs") or []),
+            ";".join(f.get("correlated_engines") or []),
+            f.get("remediation", ""), f.get("evidence_hash", ""),
+        ])
+    return buf.getvalue()
+
+
+def render_markdown_report(bundle: dict[str, Any]) -> str:
+    eng = bundle["engagement"]
+    summary = bundle["summary"]
+    sev = summary["severity_counts"]
+    lines = [
+        f"# {APP_NAME} Unified Security Assessment Report",
+        "",
+        f"- **Engagement:** {eng['name']} (`{eng['id']}`)",
+        f"- **Client:** {eng['client']}",
+        f"- **Mode:** {'Offline / Air-Gapped' if eng.get('offline_mode') else 'Online'}",
+        f"- **Generated:** {format_ist(bundle['generated_at'])}",
+        f"- **SHA-256 Seal:** `{bundle['provenance_sha256']}`",
+        "",
+        "## Severity Summary",
+        "",
+        "| Critical | High | Medium | Low | Info | Total |",
+        "| :---: | :---: | :---: | :---: | :---: | :---: |",
+        f"| {sev['Critical']} | {sev['High']} | {sev['Medium']} | {sev['Low']} | {sev['Info']} | {summary['total_findings']} |",
+        "",
+    ]
+    if summary.get("executive_ai_summary"):
+        lines.extend(["## Executive Triage Brief", "", str(summary["executive_ai_summary"]), ""])
+    lines.extend(["## Findings", ""])
+    for idx, f in enumerate(bundle["findings"], start=1):
+        lines.append(f"### {idx}. [{f['severity']}] {f['title']} (`{f['engine_id']}`)")
+        if f.get("location") or f.get("asset"):
+            lines.append(f"- **Target / Location:** `{f.get('location') or f.get('asset')}`")
+        if f.get("cwe_ids"):
+            lines.append(f"- **CWE:** {', '.join(f['cwe_ids'])}")
+        if f.get("description"):
+            lines.append(f"- **Description:** {f['description']}")
+        if f.get("remediation"):
+            lines.append(f"- **Remediation:** {f['remediation']}")
+        lines.append("")
+    return "\n".join(lines)
+
+
+def write_pdf_report(html_content: str, output_path: Path) -> Path:
+    """Render HTML report to PDF via WeasyPrint."""
+    try:
+        from weasyprint import HTML  # type: ignore[import-untyped]
+    except Exception as exc:
+        raise RuntimeError(f"WeasyPrint PDF export unavailable: {exc}") from exc
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    HTML(string=html_content).write_pdf(str(output_path))
+    return output_path

@@ -1,0 +1,32 @@
+# TIRshield runtime state & local environments
+tirshield_data/
+*.egg-info/
+__pycache__/
+.pytest_cache/
+.pytest_tmp/
+.venv/
+venv/
+dist/
+build/
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.pdf
+*.sarif
+
+# Keep all 11 isolated backend engines out of this orchestration repo
+# (See engines.manifest.json for their separate repos & venv setup)
+/SIIG/
+/staarken-ai/
+/TIR/
+/TIRcloud/
+/TIRdb/
+/TIRiOS/
+/TIRllm/
+/TIRscr/
+/TIRtcp/
+/TIRweb/
+/TIRwifi/

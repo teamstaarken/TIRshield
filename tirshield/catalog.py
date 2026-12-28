@@ -1,0 +1,461 @@
+"""Declarative capability catalog and logical phase workflow planner for all 11 TIR tools."""
+
+from __future__ import annotations
+
+from typing import Any
+
+PHASES: dict[int, dict[str, str]] = {
+    1: {"label": "Phase 1 · Recon & OSINT", "short": "Recon"},
+    2: {"label": "Phase 2 · Surface & Infrastructure", "short": "Infra"},
+    3: {"label": "Phase 3 · Application, Code & AI", "short": "Assess"},
+    4: {"label": "Phase 4 · LLM Correlation & Report Synthesis", "short": "LLM Report"},
+}
+
+HANDOFF_RULES: list[dict[str, str]] = [
+    {
+        "from": "siig",
+        "to": "tirweb",
+        "description": "Passes OSINT target domain context to Web/API assessment when no explicit URL is set.",
+    },
+    {
+        "from": "tirscr",
+        "to": "tirweb",
+        "description": "Hands off scanned source directory as --source-path so TIRweb trivy_sca/secret checks execute.",
+    },
+    {
+        "from": "tir",
+        "to": "staarken_ai",
+        "description": "Forwards extracted Android dynamic_targets.json endpoint inventory for cross-engine correlation.",
+    },
+    {
+        "from": "tirweb",
+        "to": "staarken_ai",
+        "description": "Forwards conclusively assessed web/API findings and coverage gaps for report narrative.",
+    },
+    {
+        "from": "tirscr",
+        "to": "staarken_ai",
+        "description": "Forwards SAST/SCA/secrets findings for code-to-runtime risk correlation.",
+    },
+]
+
+TOOL_CATALOG: list[dict[str, Any]] = [
+    {
+        "engine_id": "siig",
+        "name": "SIIG",
+        "subtitle": "Information Gathering / OSINT",
+        "category": "OSINT & Recon",
+        "badge": "OSINT",
+        "phase": 1,
+        "description": "Person & org OSINT, DNS/RDAP/CT recon, lookalike domains, CIN/GSTIN decoding, and footprint mapping.",
+        "fields": [
+            {"key": "domain", "label": "Target Domain", "type": "text", "placeholder": "e.g. staarkeninfosec.com", "required_group": "siig_target"},
+            {"key": "company_name", "label": "Company Name", "type": "text", "placeholder": "e.g. Staarken Infosec", "required_group": "siig_target"},
+            {"key": "email", "label": "Email Address", "type": "text", "placeholder": "e.g. security@example.com", "required_group": "siig_target"},
+            {"key": "phone", "label": "Phone Number", "type": "text", "placeholder": "e.g. +91 9820012345", "required_group": "siig_target"},
+            {"key": "cin", "label": "Indian MCA CIN", "type": "text", "placeholder": "21-char CIN (optional)", "required_group": "siig_target"},
+            {"key": "gstin", "label": "Indian GSTIN", "type": "text", "placeholder": "15-char GSTIN (optional)", "required_group": "siig_target"},
+            {"key": "redact", "label": "Redact raw PII in exported SIIG report", "type": "checkbox", "default": False},
+        ],
+    },
+    {
+        "engine_id": "tirwifi",
+        "name": "TIRwifi",
+        "subtitle": "Wi-Fi & Bluetooth / BLE",
+        "category": "Wireless",
+        "badge": "RF",
+        "phase": 2,
+        "description": "Wireless preflight discovery, rogue AP / WPA2-WPA3 / 802.1X auditing, segmentation, and BLE checks.",
+        "fields": [
+            {
+                "key": "action",
+                "label": "Execution Mode",
+                "type": "select",
+                "default": "preflight",
+                "options": [
+                    {"value": "preflight", "label": "Preflight (Safe Passive Auto-Discovery)"},
+                    {"value": "auto", "label": "Full Auto Assessment (Requires Auth)"},
+                ],
+                "help": "Use Preflight for safe discovery; Full Auto requires Authorization Confirmed.",
+            },
+        ],
+    },
+    {
+        "engine_id": "tircloud",
+        "name": "TIRcloud",
+        "subtitle": "Cloud & IAM Posture",
+        "category": "Cloud",
+        "badge": "CSPM",
+        "phase": 2,
+        "description": "Syncs read-only AWS, Azure, GCP, and Kubernetes posture findings from the local TIRcloud FastAPI service.",
+        "fields": [
+            {"key": "provider", "label": "Provider Filter (optional)", "type": "select", "default": "all", "options": [
+                {"value": "all", "label": "All Providers"},
+                {"value": "aws", "label": "AWS"},
+                {"value": "azure", "label": "Azure"},
+                {"value": "gcp", "label": "GCP"},
+                {"value": "kubernetes", "label": "Kubernetes"},
+            ]},
+            {"key": "scope_id", "label": "Account / Subscription / Project ID (optional)", "type": "text", "placeholder": "e.g. 123456789012"},
+        ],
+    },
+    {
+        "engine_id": "tirdb",
+        "name": "TIRdb",
+        "subtitle": "Database Pentesting",
+        "category": "Database",
+        "badge": "DB",
+        "phase": 2,
+        "description": "Protocol-native security checks for SQLite, PostgreSQL, MySQL/MariaDB, MSSQL, Oracle, MongoDB, and Redis.",
+        "fields": [
+            {
+                "key": "database",
+                "label": "Database Engine",
+                "type": "select",
+                "default": "sqlite",
+                "options": [
+                    {"value": "sqlite", "label": "SQLite (Local File)"},
+                    {"value": "postgresql", "label": "PostgreSQL"},
+                    {"value": "mysql", "label": "MySQL"},
+                    {"value": "mariadb", "label": "MariaDB"},
+                    {"value": "mssql", "label": "Microsoft SQL Server"},
+                    {"value": "oracle", "label": "Oracle Database"},
+                    {"value": "mongodb", "label": "MongoDB"},
+                    {"value": "redis", "label": "Redis"},
+                ],
+            },
+            {
+                "key": "target",
+                "label": "Host / URI or SQLite File Path",
+                "type": "file_path",
+                "accept": ".sqlite,.sqlite3,.db",
+                "placeholder": "e.g. C:\\data\\app.sqlite or 127.0.0.1:5432",
+                "required": True,
+                "help": "Upload a SQLite file to auto-fill its local path, or paste a host/URI.",
+            },
+            {"key": "username", "label": "Username (optional)", "type": "text", "placeholder": "Authenticated audit user"},
+            {"key": "password", "label": "Password (stdin-only, never stored)", "type": "password", "placeholder": "Passed via --password-stdin in memory only", "secret": True},
+        ],
+    },
+    {
+        "engine_id": "tirscr",
+        "name": "TIRscr",
+        "subtitle": "Source Code Review (SAST/SCA/Secrets)",
+        "category": "Code Review",
+        "badge": "SAST",
+        "phase": 3,
+        "description": "Offline SAST, secrets detection, OSV SCA, IaC, SBOM/SPDX/VEX generation, and baseline retest diffing.",
+        "fields": [
+            {
+                "key": "target_dir",
+                "label": "Source Folder Path or Upload .zip",
+                "type": "file_or_dir",
+                "accept": ".zip,.py,.js,.ts,.java,.php,.go,.cs,.rb",
+                "placeholder": "e.g. C:\\projects\\my-app (or upload .zip)",
+                "required": True,
+                "help": "Paste a local repo folder path or upload a ZIP archive to auto-fill its path.",
+            },
+            {
+                "key": "report_mode",
+                "label": "TIRscr Report Mode",
+                "type": "select",
+                "default": "technical",
+                "options": [
+                    {"value": "technical", "label": "Technical (Full Code Snippets)"},
+                    {"value": "executive", "label": "Executive Summary"},
+                ],
+            },
+            {
+                "key": "baseline_path",
+                "label": "Baseline JSON / SARIF Path (optional)",
+                "type": "file_path",
+                "accept": ".json,.sarif",
+                "placeholder": "Prior tirscr_report.json for Fixed/Open/New diff",
+            },
+        ],
+    },
+    {
+        "engine_id": "tirweb",
+        "name": "TIRweb",
+        "subtitle": "Web & API / GraphQL",
+        "category": "Web & API",
+        "badge": "WEB",
+        "phase": 3,
+        "description": "OWASP WSTG v4.2 web scanning plus OpenAPI, GraphQL, gRPC, WebSocket, headers, TLS, and Indian compliance mapping.",
+        "fields": [
+            {
+                "key": "target",
+                "label": "Target URL or Domain",
+                "type": "text",
+                "placeholder": "e.g. https://www.staarkeninfosec.com",
+                "required": True,
+                "help": "Bare domains automatically promote to https://<domain>.",
+            },
+            {
+                "key": "profile",
+                "label": "Domain Profile",
+                "type": "select",
+                "default": "core",
+                "options": [
+                    {"value": "core", "label": "Core Web / General"},
+                    {"value": "bfsi_fintech", "label": "BFSI / Fintech"},
+                    {"value": "saas_multitenant", "label": "SaaS Multi-Tenant"},
+                    {"value": "healthcare_pii", "label": "Healthcare / PII"},
+                    {"value": "ecommerce", "label": "E-Commerce"},
+                ],
+            },
+            {
+                "key": "checklist",
+                "label": "Checklist Ruleset",
+                "type": "select",
+                "default": "tirweb_checklist_v1.yaml",
+                "options": [
+                    {"value": "tirweb_checklist_v1.yaml", "label": "Full Web Checklist (v1)"},
+                    {"value": "tirweb_api_v1.yaml", "label": "API Security Checklist (v1)"},
+                    {"value": "tirweb_wstg_v42_full.yaml", "label": "OWASP WSTG v4.2 Full"},
+                ],
+            },
+            {
+                "key": "spec_path",
+                "label": "OpenAPI / GraphQL / Proto / HAR File (optional)",
+                "type": "file_path",
+                "accept": ".yaml,.yml,.json,.graphql,.gql,.proto,.har",
+                "placeholder": "Upload spec or enter local path",
+            },
+            {
+                "key": "source_path",
+                "label": "Local Source Path for trivy_sca (optional)",
+                "type": "file_or_dir",
+                "accept": ".zip",
+                "placeholder": "Auto-filled from TIRscr if both are selected",
+            },
+        ],
+    },
+    {
+        "engine_id": "tir",
+        "name": "TIR",
+        "subtitle": "Android APK / AAB Security",
+        "category": "Mobile (Android)",
+        "badge": "APK",
+        "phase": 3,
+        "description": "OWASP MASVS static analysis for APK, Split APKs, and AAB bundles plus dynamic target seed extraction.",
+        "fields": [
+            {
+                "key": "apk_path",
+                "label": "APK / AAB / APKS / XAPK Path or Upload",
+                "type": "file_path",
+                "accept": ".apk,.aab,.apks,.xapk",
+                "placeholder": "e.g. C:\\samples\\app.apk",
+                "required": True,
+            },
+            {
+                "key": "profile",
+                "label": "Scan Profile",
+                "type": "select",
+                "default": "standard",
+                "options": [
+                    {"value": "quick", "label": "Quick"},
+                    {"value": "standard", "label": "Standard"},
+                    {"value": "deep", "label": "Deep"},
+                    {"value": "regulatory", "label": "Regulatory (RBI/SEBI/NPCI)"},
+                ],
+            },
+            {"key": "redact", "label": "Redact detected secrets in evidence", "type": "checkbox", "default": True},
+        ],
+    },
+    {
+        "engine_id": "tir_ios",
+        "name": "TIRiOS",
+        "subtitle": "iOS IPA Security",
+        "category": "Mobile (iOS)",
+        "badge": "IPA",
+        "phase": 3,
+        "description": "Cross-platform Mach-O, Info.plist, entitlements, and secrets SAST with optional macOS worker dispatch.",
+        "fields": [
+            {
+                "key": "ipa_path",
+                "label": "iOS .ipa Path or Upload",
+                "type": "file_path",
+                "accept": ".ipa",
+                "placeholder": "e.g. C:\\samples\\TargetApp.ipa",
+                "required": True,
+            },
+            {
+                "key": "worker_mode",
+                "label": "Execution Node",
+                "type": "select",
+                "default": "local",
+                "options": [
+                    {"value": "local", "label": "Local Cross-Platform SAST"},
+                    {"value": "remote_macos", "label": "Remote macOS Worker Node"},
+                ],
+            },
+        ],
+    },
+    {
+        "engine_id": "tirtcp",
+        "name": "TIRtcp",
+        "subtitle": "Thick Client, TIRnet & TIRad",
+        "category": "Thick Client",
+        "badge": "TCP",
+        "phase": 3,
+        "description": "PE/Authenticode/.NET/Electron hardening, PCAP wire protocol analysis, and offline TIRnet/TIRad snapshots.",
+        "fields": [
+            {
+                "key": "target_path",
+                "label": "Binary, Folder, PCAP, or Snapshot Path",
+                "type": "file_or_dir",
+                "accept": ".exe,.dll,.msi,.asar,.pcap,.pcapng,.dmp,.yaml,.yml,.json",
+                "placeholder": "e.g. C:\\Program Files\\ClientApp",
+                "required": True,
+            },
+            {
+                "key": "compliance",
+                "label": "Compliance Profile",
+                "type": "select",
+                "default": "general",
+                "options": [
+                    {"value": "general", "label": "General (DPDP / CWE / ASVS)"},
+                    {"value": "bfsi", "label": "BFSI (PCI DSS v4.0.1 / RBI DPSC)"},
+                ],
+            },
+            {
+                "key": "pcap_path",
+                "label": "Optional PCAP / PCAPNG Capture Path",
+                "type": "file_path",
+                "accept": ".pcap,.pcapng",
+                "placeholder": "Optional offline traffic capture",
+            },
+        ],
+    },
+    {
+        "engine_id": "tirllm",
+        "name": "TIRllm",
+        "subtitle": "LLM Security Testing",
+        "category": "AI / LLM",
+        "badge": "LLM",
+        "phase": 3,
+        "description": "Defensive OWASP LLM Top 10, MITRE ATLAS, RAG/agent guardrails, and synthetic lab verification.",
+        "fields": [
+            {
+                "key": "manifest_path",
+                "label": "Target Manifest YAML/JSON (optional)",
+                "type": "file_path",
+                "accept": ".yaml,.yml,.json",
+                "placeholder": "Leave empty to use built-in synthetic lab manifest in offline mode",
+            },
+            {"key": "target", "label": "LLM Endpoint URL (optional, online mode)", "type": "text", "placeholder": "e.g. http://127.0.0.1:11434"},
+            {
+                "key": "profile",
+                "label": "Assessment Profile",
+                "type": "select",
+                "default": "quick",
+                "options": [
+                    {"value": "quick", "label": "Quick"},
+                    {"value": "standard", "label": "Standard"},
+                    {"value": "full", "label": "Full"},
+                ],
+            },
+            {
+                "key": "lab_variant",
+                "label": "Offline Synthetic Manifest",
+                "type": "select",
+                "default": "insecure",
+                "options": [
+                    {"value": "insecure", "label": "Vulnerable Reference Manifest"},
+                    {"value": "secure", "label": "Hardened Reference Manifest"},
+                ],
+            },
+        ],
+    },
+    {
+        "engine_id": "staarken_ai",
+        "name": "staarken-ai",
+        "subtitle": "Local Ollama / AAI Report Copilot",
+        "category": "AI Synthesis",
+        "badge": "AAI",
+        "phase": 4,
+        "description": "Local Ollama / staarken-ai orchestrator that correlates multi-tool findings and drafts the HTML/PDF report narrative.",
+        "fields": [
+            {
+                "key": "focus_prompt",
+                "label": "Analysis Focus / Custom Instructions",
+                "type": "textarea",
+                "placeholder": "e.g. Highlight cross-engine risks, compliance gaps (DPDP/CERT-In/OWASP), and top remediation priorities.",
+            },
+            {
+                "key": "model",
+                "label": "Local Ollama Model Override (optional)",
+                "type": "text",
+                "placeholder": "Default: llama3:8b (auto-uses installed model if specified)",
+            },
+        ],
+    },
+]
+
+TOOL_BY_ID: dict[str, dict[str, Any]] = {t["engine_id"]: t for t in TOOL_CATALOG}
+SECRET_FIELD_KEYS: set[str] = {
+    f["key"] for t in TOOL_CATALOG for f in t["fields"] if f.get("secret") or f.get("type") == "password"
+}
+
+
+def sanitize_engine_params(engine_params: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Strip passwords/secrets before persisting parameters to SQLite or audit logs."""
+    cleaned: dict[str, dict[str, Any]] = {}
+    for eid, params in (engine_params or {}).items():
+        if not isinstance(params, dict):
+            continue
+        cleaned[eid] = {
+            k: ("[REDACTED]" if k.lower() in SECRET_FIELD_KEYS or "password" in k.lower() else v)
+            for k, v in params.items()
+        }
+    return cleaned
+
+
+def build_synchronized_workflow_plan(
+    engine_ids: list[str],
+    *,
+    include_llm_synthesis: bool = True,
+) -> dict[str, Any]:
+    """Order selected engines into logical pentest phases and list active data hand-offs."""
+    unique_ids = [eid for eid in dict.fromkeys(engine_ids) if eid in TOOL_BY_ID]
+    if include_llm_synthesis and unique_ids and "staarken_ai" not in unique_ids:
+        unique_ids.append("staarken_ai")
+
+    # Order engines canonically within each phase (e.g., TIRscr before TIRweb in Phase 3)
+    catalog_rank = {t["engine_id"]: idx for idx, t in enumerate(TOOL_CATALOG)}
+    phase_buckets: dict[int, list[dict[str, Any]]] = {}
+    for eid in sorted(unique_ids, key=lambda x: catalog_rank.get(x, 999)):
+        meta = TOOL_BY_ID[eid]
+        pnum = int(meta["phase"])
+        phase_buckets.setdefault(pnum, []).append(
+            {
+                "engine_id": eid,
+                "name": meta["name"],
+                "badge": meta["badge"],
+                "category": meta["category"],
+            }
+        )
+
+    phases = [
+        {
+            "phase": pnum,
+            "label": PHASES[pnum]["label"],
+            "short": PHASES[pnum]["short"],
+            "engines": phase_buckets[pnum],
+        }
+        for pnum in sorted(phase_buckets.keys())
+    ]
+
+    selected_set = set(unique_ids)
+    active_handoffs = [
+        h for h in HANDOFF_RULES if h["from"] in selected_set and h["to"] in selected_set
+    ]
+
+    ordered_engines = [e["engine_id"] for ph in phases for e in ph["engines"]]
+    return {
+        "ordered_engines": ordered_engines,
+        "phases": phases,
+        "handoffs": active_handoffs,
+        "llm_synthesis_enabled": "staarken_ai" in selected_set,
+    }

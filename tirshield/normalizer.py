@@ -1,0 +1,699 @@
+"""Unified finding normalizer across all 11 TIR engines and SARIF 2.1.0."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from tirshield.models import FindingStatus, Severity, UnifiedFinding
+from tirshield.security import redact_secrets, sha256_text
+
+_CWE_RE = re.compile(r"\bCWE-\d+\b", re.IGNORECASE)
+
+
+def normalize_severity(raw: Any) -> Severity:
+    if raw is None:
+        return Severity.INFO
+    val = str(raw).strip().lower()
+    if val in {"critical", "crit", "p0", "sev0"}:
+        return Severity.CRITICAL
+    if val in {"high", "error", "p1", "sev1"}:
+        return Severity.HIGH
+    if val in {"medium", "med", "moderate", "warning", "warn", "p2", "sev2"}:
+        return Severity.MEDIUM
+    if val in {"low", "minor", "p3", "sev3"}:
+        return Severity.LOW
+    return Severity.INFO
+
+
+def normalize_status(raw: Any, severity: Severity) -> FindingStatus:
+    if raw is None:
+        return FindingStatus.INFORMATIONAL if severity == Severity.INFO else FindingStatus.OPEN
+    val = str(raw).strip().lower()
+    if val in {"confirmed", "fail", "failed", "vulnerable", "active"}:
+        return FindingStatus.CONFIRMED
+    if val in {"false_positive", "false positive", "fp", "suppressed"}:
+        return FindingStatus.FALSE_POSITIVE
+    if val in {"fixed", "remediated", "resolved", "closed", "pass", "no_issues_found"}:
+        return FindingStatus.FIXED
+    if val in {"needs_review", "needs review", "hybrid_review", "needs validation", "needs_validation", "inconclusive", "unverified"}:
+        return FindingStatus.NEEDS_REVIEW
+    if val in {"info", "informational", "observation"}:
+        return FindingStatus.INFORMATIONAL
+    return FindingStatus.INFORMATIONAL if severity == Severity.INFO else FindingStatus.OPEN
+
+
+def _extract_cwes(item: dict[str, Any]) -> list[str]:
+    found: set[str] = set()
+    for key in ("cwe", "cwe_id", "cwe_ids", "cwes"):
+        val = item.get(key)
+        if isinstance(val, str):
+            for m in _CWE_RE.findall(val):
+                found.add(m.upper())
+            if val.strip().isdigit():
+                found.add(f"CWE-{val.strip()}")
+        elif isinstance(val, list):
+            for elem in val:
+                for m in _CWE_RE.findall(str(elem)):
+                    found.add(m.upper())
+    # Also scan title/description only lightly
+    for field in ("title", "masvs_category", "category"):
+        for m in _CWE_RE.findall(str(item.get(field) or "")):
+            found.add(m.upper())
+    return sorted(found)
+
+
+def _compute_uid(engine_id: str, engine_finding_id: str, title: str, asset: str, location: str) -> str:
+    canonical = "|".join(
+        [
+            engine_id.strip().lower(),
+            engine_finding_id.strip().lower(),
+            re.sub(r"\s+", " ", title.strip().lower()),
+            asset.strip().lower(),
+            location.strip().lower(),
+        ]
+    )
+    return sha256_text(canonical)[:24]
+
+
+def _make_finding(
+    *,
+    engagement_id: str,
+    run_id: str,
+    job_id: str,
+    engine_id: str,
+    engine_finding_id: str = "",
+    title: str,
+    severity: Any,
+    cvss_score: Any = None,
+    status: Any = None,
+    category: str = "",
+    asset: str = "",
+    location: str = "",
+    description: str = "",
+    evidence: Any = "",
+    remediation: str = "",
+    cwe_ids: list[str] | None = None,
+    compliance_refs: list[str] | None = None,
+    raw_source_file: str = "",
+) -> UnifiedFinding:
+    sev = normalize_severity(severity)
+    st = normalize_status(status, sev)
+    ev_str = evidence if isinstance(evidence, str) else json.dumps(evidence, ensure_ascii=False, default=str)
+    safe_evidence = redact_secrets(ev_str)[:4000]
+    safe_desc = redact_secrets(description)[:3000]
+    safe_rem = redact_secrets(remediation)[:2000]
+    cvss_val: float | None = None
+    if cvss_score is not None:
+        try:
+            cvss_val = round(float(cvss_score), 1)
+        except (TypeError, ValueError):
+            cvss_val = None
+    uid = _compute_uid(engine_id, engine_finding_id, title, asset, location)
+    ev_hash = sha256_text(f"{engine_id}|{engine_finding_id}|{title}|{location}|{safe_evidence}")
+    return UnifiedFinding(
+        uid=uid,
+        engagement_id=engagement_id,
+        run_id=run_id,
+        job_id=job_id,
+        engine_id=engine_id,
+        engine_finding_id=str(engine_finding_id),
+        title=redact_secrets(title)[:300] or f"{engine_id} finding",
+        severity=sev,
+        cvss_score=cvss_val,
+        status=st,
+        category=str(category)[:120],
+        asset=str(asset)[:200],
+        location=redact_secrets(str(location))[:300],
+        description=safe_desc,
+        evidence=safe_evidence,
+        remediation=safe_rem,
+        cwe_ids=sorted(set(cwe_ids or [])),
+        compliance_refs=sorted({str(r) for r in (compliance_refs or []) if str(r).strip()})[:12],
+        correlated_engines=[engine_id],
+        evidence_hash=ev_hash,
+        raw_source_file=str(raw_source_file),
+    )
+
+
+def normalize_report_file(
+    engine_id: str,
+    report_path: Path,
+    *,
+    engagement_id: str,
+    run_id: str,
+    job_id: str,
+) -> list[UnifiedFinding]:
+    """Load a JSON/SARIF report file and convert it into UnifiedFinding objects."""
+    if not report_path.exists():
+        return []
+    try:
+        payload = json.loads(report_path.read_text(encoding="utf-8", errors="replace"))
+    except json.JSONDecodeError:
+        return []
+    return normalize_payload(
+        engine_id,
+        payload,
+        engagement_id=engagement_id,
+        run_id=run_id,
+        job_id=job_id,
+        raw_source_file=str(report_path),
+    )
+
+
+def normalize_payload(
+    engine_id: str,
+    payload: Any,
+    *,
+    engagement_id: str,
+    run_id: str,
+    job_id: str,
+    raw_source_file: str = "",
+) -> list[UnifiedFinding]:
+    """Dispatch normalization by engine ID or SARIF 2.1.0 detection."""
+    if isinstance(payload, dict) and isinstance(payload.get("runs"), list) and "version" in payload:
+        return _normalize_sarif(engine_id, payload, engagement_id, run_id, job_id, raw_source_file)
+
+    handlers = {
+        "tir": _normalize_tir,
+        "tir_ios": _normalize_tir_ios,
+        "tirweb": _normalize_tirweb,
+        "tirscr": _normalize_tirscr,
+        "tirtcp": _normalize_tirtcp,
+        "tirdb": _normalize_generic,
+        "tirllm": _normalize_generic,
+        "tirwifi": _normalize_generic,
+        "tircloud": _normalize_tircloud,
+        "siig": _normalize_siig,
+        "staarken_ai": _normalize_generic,
+    }
+    fn = handlers.get(engine_id, _normalize_generic)
+    return fn(engine_id, payload, engagement_id, run_id, job_id, raw_source_file)
+
+
+def _normalize_tir(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    raw_findings = payload.get("findings") or payload.get("results") or []
+    asset = str(payload.get("package_name") or payload.get("app_name") or payload.get("target") or "")
+    out: list[UnifiedFinding] = []
+    for item in raw_findings:
+        if not isinstance(item, dict):
+            continue
+        raw_status = str(item.get("status") or "").lower()
+        if raw_status in {"pass", "n/a", "not applicable"}:
+            continue
+        refs: list[str] = []
+        for k in ("masvs_ref", "mastg_ref"):
+            if item.get(k):
+                refs.append(str(item[k]))
+        for list_k in ("maswe_refs", "mastg_refs", "regulatory_refs"):
+            vals = item.get(list_k)
+            if isinstance(vals, list):
+                refs.extend(str(v) for v in vals)
+        loc_parts = [str(item[k]) for k in ("source_file", "class_name", "method_name") if item.get(k)]
+        if item.get("line_number"):
+            loc_parts.append(f"L{item['line_number']}")
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("check_id") or item.get("canonical_rule_id") or ""),
+                title=str(item.get("title") or "Android Finding"),
+                severity=item.get("severity"),
+                cvss_score=item.get("cvss4_score") or item.get("cvss_score"),
+                status=item.get("validation_status") or item.get("status"),
+                category=str(item.get("category") or "Android MASVS"),
+                asset=str(item.get("affected_component") or asset),
+                location=" :: ".join(loc_parts),
+                description=str(item.get("description") or ""),
+                evidence=item.get("evidence") or "",
+                remediation=str(item.get("remediation") or ""),
+                cwe_ids=_extract_cwes(item),
+                compliance_refs=refs,
+                raw_source_file=src,
+            )
+        )
+    return out
+
+
+def _normalize_tir_ios(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    meta = payload.get("metadata") if isinstance(payload.get("metadata"), dict) else {}
+    asset = str(meta.get("bundle_id") or meta.get("app_name") or "")
+    out: list[UnifiedFinding] = []
+    for item in payload.get("findings") or []:
+        if not isinstance(item, dict):
+            continue
+        refs = [str(item[k]) for k in ("masvs_category", "mastg_test_id") if item.get(k)]
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("finding_id") or ""),
+                title=str(item.get("title") or "iOS Finding"),
+                severity=item.get("severity"),
+                cvss_score=item.get("cvss_score"),
+                status=item.get("status") or ("Info" if str(item.get("severity", "")).lower() == "info" else "Open"),
+                category=f"iOS {item.get('phase', 'SAST')}",
+                asset=asset,
+                location=str(item.get("location") or ""),
+                description=str(item.get("description") or item.get("evidence") or ""),
+                evidence=item.get("evidence") or "",
+                remediation=str(item.get("remediation") or ""),
+                cwe_ids=_extract_cwes(item),
+                compliance_refs=refs,
+                raw_source_file=src,
+            )
+        )
+    return out
+
+
+def _normalize_tirweb(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    target = str(payload.get("target") or "")
+    out: list[UnifiedFinding] = []
+    for check in payload.get("results") or []:
+        if not isinstance(check, dict):
+            continue
+        check_status = str(check.get("status") or "").upper()
+        if check_status == "NO_ISSUES_FOUND":
+            continue
+        refs: list[str] = []
+        for lk in ("india_compliance", "global_compliance"):
+            if isinstance(check.get(lk), list):
+                refs.extend(str(x) for x in check[lk])
+        nested = check.get("findings") or []
+        if isinstance(nested, list) and nested:
+            for idx, nf in enumerate(nested):
+                if isinstance(nf, dict):
+                    out.append(
+                        _make_finding(
+                            engagement_id=engagement_id,
+                            run_id=run_id,
+                            job_id=job_id,
+                            engine_id=engine_id,
+                            engine_finding_id=str(nf.get("id") or f"{check.get('check_id', 'WEB')}-{idx+1}"),
+                            title=str(nf.get("title") or check.get("title") or "Web/API Finding"),
+                            severity=nf.get("severity") or check.get("severity"),
+                            cvss_score=nf.get("cvss_score"),
+                            status=check_status,
+                            category=str(check.get("module_id") or "Web/API"),
+                            asset=target,
+                            location=str(nf.get("endpoint") or nf.get("url") or nf.get("location") or target),
+                            description=str(nf.get("description") or check.get("output_summary") or ""),
+                            evidence=nf.get("evidence") or nf,
+                            remediation=str(nf.get("remediation") or ""),
+                            cwe_ids=_extract_cwes(nf) or _extract_cwes(check),
+                            compliance_refs=refs,
+                            raw_source_file=src,
+                        )
+                    )
+                else:
+                    out.append(
+                        _make_finding(
+                            engagement_id=engagement_id,
+                            run_id=run_id,
+                            job_id=job_id,
+                            engine_id=engine_id,
+                            engine_finding_id=f"{check.get('check_id', 'WEB')}-{idx+1}",
+                            title=str(check.get("title") or "Web/API Finding"),
+                            severity=check.get("severity"),
+                            status=check_status,
+                            category=str(check.get("module_id") or "Web/API"),
+                            asset=target,
+                            location=target,
+                            description=str(check.get("output_summary") or ""),
+                            evidence=str(nf),
+                            cwe_ids=_extract_cwes(check),
+                            compliance_refs=refs,
+                            raw_source_file=src,
+                        )
+                    )
+        elif check_status in {"FAIL", "HYBRID_REVIEW", "INCONCLUSIVE"}:
+            out.append(
+                _make_finding(
+                    engagement_id=engagement_id,
+                    run_id=run_id,
+                    job_id=job_id,
+                    engine_id=engine_id,
+                    engine_finding_id=str(check.get("check_id") or ""),
+                    title=str(check.get("title") or "Web/API Finding"),
+                    severity=check.get("severity"),
+                    status=check_status,
+                    category=str(check.get("module_id") or "Web/API"),
+                    asset=target,
+                    location=target,
+                    description=str(check.get("output_summary") or ""),
+                    evidence=str(check.get("coverage_label") or ""),
+                    cwe_ids=_extract_cwes(check),
+                    compliance_refs=refs,
+                    raw_source_file=src,
+                )
+            )
+    return out
+
+
+def _normalize_tirscr(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    proj = payload.get("project") if isinstance(payload.get("project"), dict) else {}
+    asset = str(proj.get("name") or proj.get("root_path") or "")
+    out: list[UnifiedFinding] = []
+    for item in payload.get("findings") or []:
+        if not isinstance(item, dict):
+            continue
+        loc = str(item.get("affected_file") or item.get("file") or "")
+        line = item.get("line_number") or item.get("line")
+        if line:
+            loc = f"{loc}:{line}"
+        refs: list[str] = []
+        for rk in ("owasp", "owasp_category", "compliance", "pci_dss", "iso_27001"):
+            val = item.get(rk)
+            if isinstance(val, list):
+                refs.extend(str(v) for v in val)
+            elif val:
+                refs.append(str(val))
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("rule_id") or item.get("id") or ""),
+                title=str(item.get("vulnerability_name") or item.get("title") or "Source Code Finding"),
+                severity=item.get("severity"),
+                cvss_score=item.get("cvss_score"),
+                status=item.get("status"),
+                category=str(item.get("engine") or item.get("category") or "SAST/SCA/Secrets"),
+                asset=asset,
+                location=loc,
+                description=str(item.get("description") or item.get("impact") or ""),
+                evidence=item.get("code_snippet") or item.get("evidence") or "",
+                remediation=str(item.get("remediation") or item.get("recommendation") or ""),
+                cwe_ids=_extract_cwes(item),
+                compliance_refs=refs,
+                raw_source_file=src,
+            )
+        )
+    return out
+
+
+def _normalize_tirtcp(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    asset = str(payload.get("target") or payload.get("engagement_id") or "")
+    out: list[UnifiedFinding] = []
+    for item in payload.get("findings") or []:
+        if not isinstance(item, dict):
+            continue
+        refs: list[str] = []
+        for k in ("compliance", "controls", "attck_techniques", "mappings"):
+            val = item.get(k)
+            if isinstance(val, list):
+                refs.extend(str(v) for v in val)
+            elif isinstance(val, dict):
+                refs.extend(f"{dk}:{dv}" for dk, dv in list(val.items())[:4])
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("id") or item.get("rule_id") or item.get("finding_id") or ""),
+                title=str(item.get("title") or item.get("name") or "Thick Client / Infra Finding"),
+                severity=item.get("severity"),
+                cvss_score=item.get("cvss_score") or item.get("risk_score"),
+                status=item.get("status"),
+                category=str(item.get("module") or item.get("category") or "Thick Client"),
+                asset=str(item.get("asset") or asset),
+                location=str(item.get("location") or item.get("file") or item.get("host") or ""),
+                description=str(item.get("description") or ""),
+                evidence=item.get("evidence") or "",
+                remediation=str(item.get("remediation") or item.get("recommendation") or ""),
+                cwe_ids=_extract_cwes(item),
+                compliance_refs=refs,
+                raw_source_file=src,
+            )
+        )
+    return out
+
+
+def _normalize_tircloud(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    items = payload if isinstance(payload, list) else (payload.get("findings") or []) if isinstance(payload, dict) else []
+    out: list[UnifiedFinding] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("status") or "").upper() in {"PASS", "COMPLIANT"}:
+            continue
+        provider = str(item.get("provider") or "cloud").upper()
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("rule_id") or item.get("finding_id") or ""),
+                title=str(item.get("title") or "Cloud Posture Finding"),
+                severity=item.get("severity"),
+                status=item.get("status"),
+                category=f"Cloud ({provider})",
+                asset=str(item.get("scope_id") or provider),
+                location=str(item.get("resource_id") or ""),
+                description=str(item.get("description") or f"{provider} configuration check"),
+                evidence=item.get("evidence") or "",
+                remediation=str(item.get("remediation") or ""),
+                cwe_ids=_extract_cwes(item),
+                compliance_refs=[str(r) for r in item.get("compliance_refs", [])] if isinstance(item.get("compliance_refs"), list) else [],
+                raw_source_file=src,
+            )
+        )
+    return out
+
+
+def _extract_siig_target_str(val: Any) -> str:
+    if isinstance(val, dict):
+        for k in ("normalized", "e164", "raw", "name", "domain", "email", "phone"):
+            if val.get(k):
+                return str(val[k])
+        return ""
+    return str(val) if val else ""
+
+
+def _normalize_siig(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    out: list[UnifiedFinding] = []
+    target_info = payload.get("target") or payload.get("input") or {}
+    if isinstance(target_info, dict):
+        asset = (
+            _extract_siig_target_str(target_info.get("domain"))
+            or _extract_siig_target_str(target_info.get("company"))
+            or _extract_siig_target_str(target_info.get("company_name"))
+            or _extract_siig_target_str(target_info.get("email"))
+            or _extract_siig_target_str(target_info.get("phone"))
+            or "OSINT Target"
+        )
+    else:
+        asset = _extract_siig_target_str(target_info) or "OSINT Target"
+
+    for item in payload.get("findings") or payload.get("observations") or []:
+        if not isinstance(item, dict):
+            continue
+        source_tool = str(item.get("source_tool") or item.get("source") or item.get("adapter") or "siig")
+        platform_name = str(item.get("platform") or "").strip()
+        entity_type = str(item.get("entity_type") or "observation").strip()
+        title = item.get("title") or item.get("summary")
+        if not title:
+            label = f"{source_tool} · {platform_name}" if platform_name else source_tool
+            title = f"OSINT {entity_type.capitalize()} ({label}): {asset}"
+        loc_raw = item.get("url") or item.get("value") or asset
+        location = _extract_siig_target_str(loc_raw) or asset
+        meta = item.get("metadata")
+        desc = str(item.get("description") or item.get("detail") or "")
+        if not desc and isinstance(meta, dict) and meta.get("note"):
+            desc = str(meta["note"])
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("id") or f"SIIG-{source_tool.upper()}"),
+                title=str(title),
+                severity=item.get("severity") or "Info",
+                status="Informational",
+                category="OSINT / Recon",
+                asset=asset,
+                location=location,
+                description=desc,
+                evidence=meta or item.get("data") or item.get("evidence") or item,
+                remediation=str(item.get("remediation") or "Review public exposure and minimize unnecessary external footprint."),
+                cwe_ids=_extract_cwes(item),
+                raw_source_file=src,
+            )
+        )
+    # Also surface high-signal graph/domain lookalikes if present
+    if not out and isinstance(payload.get("summary"), dict):
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id="SIIG-SUMMARY",
+                title=f"OSINT Footprint Summary for {asset}",
+                severity="Info",
+                status="Informational",
+                category="OSINT / Recon",
+                asset=asset,
+                location=asset,
+                description="Aggregated public-source OSINT summary from SIIG.",
+                evidence=payload["summary"],
+                remediation="Verify discovered external assets against authorized asset inventory.",
+                raw_source_file=src,
+            )
+        )
+    return out
+
+
+def _normalize_sarif(
+    engine_id: str, payload: dict[str, Any], engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    out: list[UnifiedFinding] = []
+    for run in payload.get("runs") or []:
+        if not isinstance(run, dict):
+            continue
+        rules: dict[str, dict[str, Any]] = {}
+        for r in ((run.get("tool") or {}).get("driver") or {}).get("rules") or []:
+            if isinstance(r, dict) and r.get("id"):
+                rules[str(r["id"])] = r
+        for res in run.get("results") or []:
+            if not isinstance(res, dict):
+                continue
+            rule_id = str(res.get("ruleId") or "")
+            rule = rules.get(rule_id, {})
+            level = res.get("level") or (rule.get("defaultConfiguration") or {}).get("level") or "warning"
+            locs = res.get("locations") or []
+            loc_str = ""
+            if locs and isinstance(locs[0], dict):
+                phys = locs[0].get("physicalLocation") or {}
+                uri = (phys.get("artifactLocation") or {}).get("uri") or ""
+                line = (phys.get("region") or {}).get("startLine")
+                loc_str = f"{uri}:{line}" if line else str(uri)
+            msg = ((res.get("message") or {}).get("text")) or ""
+            short = ((rule.get("shortDescription") or {}).get("text")) or rule_id or msg[:80]
+            out.append(
+                _make_finding(
+                    engagement_id=engagement_id,
+                    run_id=run_id,
+                    job_id=job_id,
+                    engine_id=engine_id,
+                    engine_finding_id=rule_id,
+                    title=str(short),
+                    severity=level,
+                    status="Open",
+                    category="SARIF Finding",
+                    asset=loc_str.split(":")[0] if loc_str else "",
+                    location=loc_str,
+                    description=str(msg),
+                    evidence=msg,
+                    remediation=str(((rule.get("help") or {}).get("text")) or ""),
+                    cwe_ids=_extract_cwes({"title": f"{short} {msg}"}),
+                    raw_source_file=src,
+                )
+            )
+    return out
+
+
+def _normalize_generic(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    items: list[Any] = []
+    asset = ""
+    if isinstance(payload, list):
+        items = payload
+    elif isinstance(payload, dict):
+        asset = str(payload.get("target") or payload.get("engagement_id") or "")
+        for key in ("findings", "results", "issues", "vulnerabilities", "alerts"):
+            if isinstance(payload.get(key), list):
+                items = payload[key]
+                break
+    out: list[UnifiedFinding] = []
+    for idx, item in enumerate(items, start=1):
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("status") or "").lower() in {"pass", "passed", "no_issues_found", "compliant"}:
+            continue
+        refs: list[str] = []
+        for k in ("compliance_refs", "frameworks", "owasp_refs", "masvs_refs", "references"):
+            val = item.get(k)
+            if isinstance(val, list):
+                refs.extend(str(v) for v in val)
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("finding_id") or item.get("id") or item.get("rule_id") or f"{engine_id.upper()}-{idx}"),
+                title=str(item.get("title") or item.get("name") or item.get("check_name") or f"{engine_id} Finding #{idx}"),
+                severity=item.get("severity") or item.get("risk") or item.get("level"),
+                cvss_score=item.get("cvss_score") or item.get("cvss") or item.get("risk_score"),
+                status=item.get("status") or item.get("validation_status"),
+                category=str(item.get("category") or item.get("module") or item.get("module_id") or engine_id),
+                asset=str(item.get("asset") or item.get("target") or asset),
+                location=str(item.get("location") or item.get("endpoint") or item.get("file") or item.get("resource_id") or ""),
+                description=str(item.get("description") or item.get("summary") or ""),
+                evidence=item.get("evidence") or "",
+                remediation=str(item.get("remediation") or item.get("recommendation") or ""),
+                cwe_ids=_extract_cwes(item),
+                compliance_refs=refs,
+                raw_source_file=src,
+            )
+        )
+    return out
+
+
+def correlate_cross_engine_findings(findings: list[UnifiedFinding]) -> list[UnifiedFinding]:
+    """Tag findings across different engines that share CWEs or affected asset/location."""
+    cwe_to_engines: dict[str, set[str]] = {}
+    asset_to_engines: dict[str, set[str]] = {}
+    for f in findings:
+        for cwe in f.cwe_ids:
+            cwe_to_engines.setdefault(cwe, set()).add(f.engine_id)
+        if f.asset and len(f.asset) >= 4:
+            asset_to_engines.setdefault(f.asset.lower(), set()).add(f.engine_id)
+    for f in findings:
+        related = {f.engine_id}
+        for cwe in f.cwe_ids:
+            related |= cwe_to_engines.get(cwe, set())
+        if f.asset and len(f.asset) >= 4:
+            asset_engines = asset_to_engines.get(f.asset.lower(), set())
+            if len(asset_engines) > 1:
+                related |= asset_engines
+        f.correlated_engines = sorted(related)
+    return findings
