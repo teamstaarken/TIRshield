@@ -308,10 +308,53 @@ def _eval_tls(asset: AssetRecord, svc: ServiceRecord) -> list[FindingRecord]:
                 severity=Severity.MEDIUM,
                 description="Certificate key length is below current minimum guidance (2048-bit RSA / 256-bit EC).",
                 business_impact="Increases risk of key factorization or signature forgery.",
-                remediation="Regenerate certificate with RSA >= 2048 bits or ECDSA P-256+.",
-                evidence_summary="Short public key length",
-                evidence_content=f"key_bits={svc.cert_key_bits} subject={svc.cert_subject}",
-                compliance=ComplianceMapping(nist_800_53=["SC-13"], cwe=["CWE-326"]),
+                remediation="Re-issue certificate with at least 2048-bit RSA or P-256 EC key.",
+                evidence_summary="Certificate key length below 2048 bits",
+                evidence_content=f"cert_key_bits={svc.cert_key_bits}",
+                compliance=ComplianceMapping(nist_800_53=["SC-12", "SC-13"], cwe=["CWE-326"]),
+            )
+        )
+    dh_bits = svc.tls_dh_bits
+    dh_note = str(svc.metadata.get("ssl_dh_params", ""))
+    if (dh_bits is not None and dh_bits < 2048) or ("weak dh group" in dh_note.lower()):
+        bits_label = f"{dh_bits}-bit" if dh_bits is not None else "weak"
+        findings.append(
+            _build_finding(
+                asset,
+                svc,
+                rule_id="PROTO-TLS-006",
+                title=f"Weak Diffie-Hellman Key Exchange ({bits_label} group)",
+                severity=Severity.MEDIUM,
+                description=(
+                    f"TLS service advertises a weak Diffie-Hellman group ({bits_label}). "
+                    "Moduli below 2048 bits weaken forward secrecy and expose sessions to Logjam-class attacks."
+                ),
+                business_impact="Reduces TLS confidentiality against well-resourced network adversaries.",
+                remediation="Disable weak 1024-bit / Group 1 DH parameters; prefer ECDHE cipher suites or >=2048-bit DH groups.",
+                evidence_summary="Weak DH parameters reported (ssl-dh-params / TLS DHE)",
+                evidence_content=f"port={svc.port} tls_dh_bits={dh_bits} cipher={svc.tls_cipher} detail={dh_note[:300]}",
+                compliance=ComplianceMapping(
+                    nist_800_53=["SC-8", "SC-13"],
+                    iso_27001=["A.8.24"],
+                    pci_dss=["4.2.1"],
+                    cwe=["CWE-326"],
+                ),
+            )
+        )
+    if svc.cert_self_signed and ("common" in svc.cert_subject.lower() or "test" in svc.cert_subject.lower()):
+        findings.append(
+            _build_finding(
+                asset,
+                svc,
+                rule_id="PROTO-TLS-007",
+                title="Placeholder / Long-Lived Self-Signed TLS Certificate",
+                severity=Severity.HIGH,
+                description="TLS certificate appears to use a placeholder/test subject (e.g. 'common'/'test') with self-signed trust.",
+                business_impact="Prevents reliable server authentication and facilitates MITM interception.",
+                remediation="Replace with a CA-issued certificate matching the host FQDN with <= 398-day validity.",
+                evidence_summary="Placeholder self-signed certificate",
+                evidence_content=f"subject={svc.cert_subject} not_after={svc.cert_not_after}",
+                compliance=ComplianceMapping(iso_27001=["A.8.24"], nist_800_53=["SC-17"], cwe=["CWE-295"]),
             )
         )
     return findings
@@ -658,7 +701,7 @@ def _eval_oob_remote_storage(asset: AssetRecord, svc: ServiceRecord) -> list[Fin
             )
         ]
     if svc.port in {5900, 3389}:
-        return [
+        out_remote = [
             _build_finding(
                 asset,
                 svc,
@@ -673,6 +716,9 @@ def _eval_oob_remote_storage(asset: AssetRecord, svc: ServiceRecord) -> list[Fin
                 compliance=ComplianceMapping(cis=["CIS-4.7"], nist_800_53=["AC-17", "IA-2"], mitre_attack=["T1021.001", "T1021.005"]),
             )
         ]
+        if svc.metadata.get("rdp_legacy_encryption"):
+            out_remote.append(_build_finding(asset, svc, rule_id="PROTO-RDP-002", title="RDP Exposes Legacy Encryption Modes (RC4 / No NLA)", severity=Severity.LOW, description="RDP supports legacy Native RDP/RC4 security layers without enforcing NLA exclusively.", business_impact="Weakens pre-authentication resistance and permits downgrade attacks.", remediation="Enforce NLA/CredSSP exclusively and High encryption level via GPO.", evidence_summary="NSE rdp-enum-encryption", evidence_content=str(svc.metadata.get("rdp_enum_encryption", ""))[:200], compliance=ComplianceMapping(cwe=["CWE-327"])))
+        return out_remote
     if svc.port in {2049, 3260}:
         return [
             _build_finding(
@@ -690,7 +736,50 @@ def _eval_oob_remote_storage(asset: AssetRecord, svc: ServiceRecord) -> list[Fin
                 compliance=ComplianceMapping(nist_800_53=["SC-7", "AC-3"]),
             )
         ]
-    return []
+    # Extended infrastructure & DoS NSE posture checks (Supreme VAPT gaps)
+    extra: list[FindingRecord] = []
+    if svc.metadata.get("http_slowloris_vulnerable"):
+        extra.append(_build_finding(asset, svc, rule_id="PROTO-DOS-001", title="Slowloris DoS Vulnerability (CVE-2007-6750)", severity=Severity.HIGH, description="Nmap http-slowloris-check reported target HTTP management interface vulnerable to Slowloris connection exhaustion.", business_impact="Low-bandwidth denial of service against management consoles.", remediation="Restrict management interfaces to trusted admin IPs and configure connection timeouts/WAF limits.", evidence_summary="NSE http-slowloris-check", evidence_content=f"port={svc.port}", compliance=ComplianceMapping(cwe=["CWE-400"])))
+    if svc.metadata.get("cve_2011_3192_vulnerable"):
+        extra.append(_build_finding(asset, svc, rule_id="PROTO-DOS-002", title="Apache Byte Range Filter DoS (CVE-2011-3192)", severity=Severity.HIGH, description="Nmap http-vuln-cve2011-3192 reported target HTTP service vulnerable to range-header resource exhaustion.", business_impact="Service unavailability on critical NAS/web management interfaces.", remediation="Patch firmware/Apache and restrict management access to admin VLANs.", evidence_summary="NSE http-vuln-cve2011-3192", evidence_content=f"port={svc.port}", compliance=ComplianceMapping(cwe=["CWE-400"])))
+    if svc.metadata.get("rdp_legacy_encryption"):
+        extra.append(_build_finding(asset, svc, rule_id="PROTO-RDP-002", title="RDP Exposes Legacy Encryption Modes (RC4 / No NLA)", severity=Severity.LOW, description="RDP supports legacy Native RDP/RC4 security layers without enforcing NLA exclusively.", business_impact="Weakens pre-authentication resistance and permits downgrade attacks.", remediation="Enforce NLA/CredSSP exclusively and High encryption level via GPO.", evidence_summary="NSE rdp-enum-encryption", evidence_content=str(svc.metadata.get("rdp_enum_encryption", ""))[:200], compliance=ComplianceMapping(cwe=["CWE-327"])))
+    if svc.metadata.get("http_trace_enabled"):
+        extra.append(_build_finding(asset, svc, rule_id="PROTO-HTTP-TRACE-001", title="HTTP TRACE Method Enabled", severity=Severity.LOW, description="Web server echoes requests via HTTP TRACE (Cross-Site Tracing exposure).", business_impact="May assist XST or header disclosure attacks.", remediation="Disable HTTP TRACE via IIS Request Filtering / Apache TraceEnable off.", evidence_summary="NSE http-methods TRACE", evidence_content=f"port={svc.port}", compliance=ComplianceMapping(cwe=["CWE-693"])))
+    exposed_port_map = {
+        3306: ("PROTO-DB-3306", "MySQL Database Port Exposed (3306/TCP)", Severity.HIGH, "Restrict TCP/3306 to authorized app hosts only and disable remote root."),
+        5985: ("PROTO-MGMT-5985", "WinRM Over Unencrypted HTTP Exposed (5985/TCP)", Severity.MEDIUM, "Restrict WinRM to jump hosts and migrate to WinRM HTTPS (5986)."),
+        47001: ("PROTO-MGMT-47001", "WinRM Listener Exposed (47001/TCP)", Severity.MEDIUM, "Restrict WinRM ports to trusted management VLANs."),
+        2179: ("PROTO-MGMT-2179", "Hyper-V VMRDP Management Port Exposed (2179/TCP)", Severity.MEDIUM, "Restrict Hyper-V VMRDP access strictly to Tier-0 management subnets."),
+        135: ("PROTO-RPC-135", "MSRPC Endpoint Mapper Exposed (135/TCP)", Severity.LOW, "Restrict RPC ports to internal management/domain segments."),
+        9999: ("PROTO-LIC-9999", "Unauthenticated License/Web Service Exposed (9999/TCP)", Severity.HIGH, "Bind TallyPrime/Abyss license server to localhost or isolated VLAN."),
+        9877: ("PROTO-MGMT-9877", "Backup Management Interface Exposed (9877/TCP)", Severity.HIGH, "Restrict backup console access (e.g. Acronis) to admin VLAN."),
+        27000: ("PROTO-LIC-27000", "FlexLM License Manager Exposed (27000/TCP)", Severity.LOW, "Restrict FlexLM TCP/27000 via firewall rules and patch vendor daemon."),
+        110: ("PROTO-MAIL-110", "Unencrypted POP3 Mail Port Exposed (110/TCP)", Severity.LOW, "Disable POP3 (110) and enforce POP3S (995)."),
+        143: ("PROTO-MAIL-143", "Unencrypted IMAP Mail Port Exposed (143/TCP)", Severity.LOW, "Disable IMAP (143) and enforce IMAPS (993)."),
+        30001: ("PROTO-MGMT-30001", "Controller HTTP Management Interface Exposed (30001/TCP)", Severity.HIGH, "Enforce HTTPS/TLS and restrict controller UI to management VLAN."),
+    }
+    if svc.port in exposed_port_map:
+        rid, title, sev, rem = exposed_port_map[svc.port]
+        extra.append(_build_finding(asset, svc, rule_id=rid, title=title, severity=sev, description=f"Network service port {svc.port}/tcp is exposed beyond isolated management boundaries.", business_impact="Expands internal attack surface for brute-force, interception, or lateral movement.", remediation=rem, evidence_summary=f"Open port {svc.port}", evidence_content=f"port={svc.port} service={svc.service_name} banner={svc.banner[:120]}", compliance=ComplianceMapping(cwe=["CWE-200" if svc.port in {9999, 27000} else ("CWE-319" if svc.port in {110, 143, 5985, 30001} else "CWE-16")])))
+    return extra
+
+
+def audit_fleet_firmware_and_vlan(assets: list[AssetRecord]) -> list[dict[str, str]]:
+    """Offline check for active VLAN 1 access ports, missing syslog, and same-model firmware drift."""
+    warnings: list[dict[str, str]] = []
+    by_model: dict[str, dict[str, list[str]]] = {}
+    for a in assets:
+        if a.config_facts.get("vlan_1_active_access_ports"):
+            warnings.append({"asset": a.ip, "rule_id": "NET-VLAN-001", "severity": "Medium", "message": f"Host {a.ip} has active untagged access ports on default VLAN 1."})
+        if a.config_facts.get("syslog_configured") is False:
+            warnings.append({"asset": a.ip, "rule_id": "NET-LOG-001", "severity": "Medium", "message": f"Device {a.ip} has no external syslog server configured."})
+        if a.model and a.firmware_version:
+            by_model.setdefault(a.model, {}).setdefault(a.firmware_version, []).append(a.ip)
+    for model, ver_map in by_model.items():
+        if len(ver_map) > 1:
+            warnings.append({"asset": model, "rule_id": "NET-FW-DRIFT", "severity": "High", "message": f"Firmware drift on model '{model}': { {k: len(v) for k, v in ver_map.items()} }."})
+    return warnings
 
 
 def register_builtin_adapters() -> None:
@@ -707,7 +796,7 @@ def register_builtin_adapters() -> None:
         ProtocolAdapter("biometric", "Biometric Vendor TCP", frozenset({4370}), frozenset({"zkteco", "biometric"}), "Zero device commands sent", _eval_biometric),
         ProtocolAdapter("smb_ldap_smtp", "SMB/LDAP/SMTP", frozenset({25, 139, 389, 445}), frozenset({"smb", "netbios-ssn", "ldap", "smtp"}), "Metadata only", _eval_smb_ldap_smtp),
         ProtocolAdapter("dns_ntp", "DNS/NTP", frozenset({53, 123}), frozenset({"dns", "domain", "ntp"}), "Config/metadata only", _eval_dns_ntp),
-        ProtocolAdapter("oob_remote_storage", "IPMI/RDP/VNC/NFS/iSCSI", frozenset({623, 2049, 3260, 3389, 5900}), frozenset({"ipmi", "nfs", "iscsi", "rdp", "vnc"}), "Metadata only", _eval_oob_remote_storage),
+        ProtocolAdapter("oob_remote_storage", "IPMI/RDP/VNC/NFS/iSCSI", frozenset({623, 2049, 3260, 3389, 5900, 3306, 5985, 47001, 2179, 135, 9999, 9877, 27000, 110, 143, 30001}), frozenset({"ipmi", "nfs", "iscsi", "rdp", "vnc", "mysql", "wsman", "pop3", "imap"}), "Metadata only", _eval_oob_remote_storage),
     ]
     for adapter in adapters:
         GLOBAL_PROTOCOL_REGISTRY.register(adapter)

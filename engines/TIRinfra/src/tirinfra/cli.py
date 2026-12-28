@@ -376,6 +376,118 @@ def config_audit(
     console.print(f"[green]Config audit complete:[/green] {len(findings)} finding(s) recorded for {asset_ip}.")
 
 
+@app.command("ad-audit")
+def ad_audit(
+    engagement: str = typer.Option(..., "--engagement", "-e", help="Engagement ID."),
+    gpo: Path | None = typer.Option(None, "--gpo", help="Offline GPO export (.inf, .xml, or .json)."),
+    netexec: Path | None = typer.Option(None, "--netexec", help="Offline NetExec/CrackMapExec log (.txt/.log)."),
+    responder: Path | None = typer.Option(None, "--responder", help="Offline Responder log (.txt/.log)."),
+    bloodhound: Path | None = typer.Option(None, "--bloodhound", help="Offline BloodHound JSON export."),
+    ldap_host: str | None = typer.Option(None, "--ldap-host", help="Optional LDAP host for opt-in read-only anonymous bind check."),
+    ldap_port: int = typer.Option(389, "--ldap-port"),
+    ldap_opt_in: bool = typer.Option(False, "--ldap-opt-in", help="Explicitly opt in to read-only LDAP anonymous bind check."),
+    output: Path | None = typer.Option(None, "--output", "-o", help="Optional JSON output report path."),
+    home: Path | None = typer.Option(None, "--home"),
+) -> None:
+    """Offline Active Directory & GPO posture audit (TIRad) with opt-in read-only LDAP check."""
+    import json
+
+    from tirinfra.ad import (
+        audit_ad_posture,
+        check_ldap_anonymous_bind,
+        parse_bloodhound_json,
+        parse_gpo_file,
+        parse_netexec_log,
+        parse_responder_log,
+    )
+
+    try:
+        validate_identifier(engagement, "engagement_id")
+    except ValueError as exc:
+        console.print(f"[red]Error:[/red] {exc}")
+        raise typer.Exit(EXIT_SCOPE_ERROR) from exc
+
+    if not any((gpo, netexec, responder, bloodhound, ldap_host)):
+        console.print("[red]Error:[/red] Provide at least one of --gpo, --netexec, --responder, --bloodhound, or --ldap-host.")
+        raise typer.Exit(EXIT_ERROR)
+
+    paths, db = _ctx(home)
+    if not db.get_engagement(engagement):
+        db.upsert_engagement(
+            EngagementRecord(
+                engagement_id=engagement,
+                client_name="Authorized Client",
+                assessment_name=f"AD/GPO Audit {engagement}",
+                profile=ExecutionProfile.PASSIVE,
+            )
+        )
+        paths.engagement_dir(engagement)
+
+    sources: dict[str, str] = {}
+    gpo_policy = None
+    netexec_data = None
+    responder_data = None
+    bloodhound_data = None
+    ldap_data = None
+
+    try:
+        if gpo:
+            if not gpo.is_file():
+                raise FileNotFoundError(f"GPO file not found: {gpo}")
+            gpo_policy = parse_gpo_file(gpo)
+            sources["gpo"] = gpo.name
+        if netexec:
+            if not netexec.is_file():
+                raise FileNotFoundError(f"NetExec log not found: {netexec}")
+            netexec_data = parse_netexec_log(netexec)
+            sources["netexec"] = netexec.name
+        if responder:
+            if not responder.is_file():
+                raise FileNotFoundError(f"Responder log not found: {responder}")
+            responder_data = parse_responder_log(responder)
+            sources["responder"] = responder.name
+        if bloodhound:
+            if not bloodhound.is_file():
+                raise FileNotFoundError(f"BloodHound JSON not found: {bloodhound}")
+            bloodhound_data = parse_bloodhound_json(bloodhound)
+            sources["bloodhound"] = bloodhound.name
+        if ldap_host:
+            ldap_data = check_ldap_anonymous_bind(ldap_host, ldap_port, opt_in=ldap_opt_in)
+            sources["ldap"] = f"{ldap_host}:{ldap_port} ({ldap_data.get('status')})"
+    except Exception as exc:
+        console.print(f"[red]AD audit input error:[/red] {exc}")
+        raise typer.Exit(EXIT_ERROR) from exc
+
+    findings = audit_ad_posture(
+        engagement,
+        gpo_policy=gpo_policy,
+        netexec_data=netexec_data,
+        responder_data=responder_data,
+        bloodhound_data=bloodhound_data,
+        ldap_data=ldap_data,
+    )
+    for finding in findings:
+        db.upsert_finding(finding)
+    AuditLogger(db).record(
+        "ad.audit",
+        engagement_id=engagement,
+        details={"count": len(findings), "sources": sources, "ldap_opt_in": ldap_opt_in},
+    )
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "tool": "tirinfra",
+            "mode": "ad_audit",
+            "engagement_id": engagement,
+            "count": len(findings),
+            "sources": sources,
+            "ldap_check": ldap_data,
+            "findings": [f.model_dump(mode="json") for f in findings],
+        }
+        output.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    console.print(f"[green]AD/GPO audit complete:[/green] {len(findings)} finding(s) recorded for {engagement}.")
+
+
 @app.command()
 def assess(
     engagement: str = typer.Option(..., "--engagement", "-e"),

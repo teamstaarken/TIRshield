@@ -228,6 +228,30 @@ class ComponentAuditEngine:
 
         return results
 
+    def audit_unauth_activity_launch(self, activity_name: str, *, allow_pm_clear: bool = False) -> List[Finding]:
+        """Opt-in unauthenticated activity-launch check (FX-13): clears app data only when allow_pm_clear=True."""
+        if not allow_pm_clear:
+            return []
+        self._adb_exec(["shell", "pm", "clear", self.package_name])
+        full_target = f"{self.package_name}/{activity_name}"
+        out = self._adb_exec(["shell", "am", "start", "-W", "-n", full_target])
+        if "SecurityException" in out or "Permission Denial" in out or "Error" in out:
+            return []
+        if "Status: ok" in out or "Complete" in out:
+            return [Finding(
+                check_id="AND-PLAT-01",
+                title=f"Internal Activity Launched Without Session After pm clear: {activity_name.split('.')[-1]}",
+                category="MASVS-AUTH",
+                tab_index=6,
+                severity=Severity.HIGH,
+                status=CheckStatus.NEEDS_REVIEW,
+                cwe_id="CWE-306",
+                description="Activity launched directly after clearing app data without rejecting unauthenticated access; confirm whether login redirection occurred.",
+                evidence=out[:300],
+                remediation="Enforce session/authentication checks inside protected activities before rendering content.",
+            )]
+        return []
+
     def _test_receiver_resilience(self, receiver_name: str) -> List[Finding]:
         results: List[Finding] = []
         full_target = f"{self.package_name}/{receiver_name}"

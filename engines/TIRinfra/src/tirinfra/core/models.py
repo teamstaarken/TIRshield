@@ -50,6 +50,7 @@ class ServiceRecord(BaseDomainModel):
     tls_enabled: bool = False
     tls_version: str = ""
     tls_cipher: str = ""
+    tls_dh_bits: int | None = None
     cert_subject: str = ""
     cert_issuer: str = ""
     cert_not_after: str = ""

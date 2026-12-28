@@ -67,6 +67,22 @@ class DeepLinkSecurityAnalyzer:
                         remediation="Strictly validate that retrieved URLs belong to authorized internal domains (HTTPS scheme and exact host match)."
                     ))
 
+            # Check for deep-link callbackURL/token/vin persisted directly into SharedPreferences (FX-01)
+            if "getQueryParameter" in dex_data and re.search(r"(?i)(callbackurl|callback_url|redirect_uri|token)", dex_data):
+                if "SharedPreferences" in dex_data or "putString" in dex_data:
+                    findings.append(Finding(
+                        check_id="STA-025",
+                        title="Deep-Link Parameters (Token/CallbackURL) Written to Storage Without Verification",
+                        category="MASVS-PLATFORM",
+                        tab_index=6,
+                        severity=Severity.HIGH,
+                        status=CheckStatus.NEEDS_REVIEW,
+                        cwe_id="CWE-939",
+                        description="Incoming deep-link query parameters referencing token or callbackURL appear alongside SharedPreferences writes; verify strict allowlisting and authentication checks.",
+                        evidence=f"Identified in {dex_name}: getQueryParameter + token/callbackURL + SharedPreferences write pattern.",
+                        remediation="Never accept session tokens or arbitrary callbackURLs from unverified deep links; enforce Android App Links and exact domain allowlists.",
+                    ))
+
             # Check for Intent.parseUri(..., URI_INTENT_SCHEME) without safety flags
             if "parseUri" in dex_data:
                 if "CATEGORY_BROWSABLE" not in dex_data:

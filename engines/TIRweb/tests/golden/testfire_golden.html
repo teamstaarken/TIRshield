@@ -372,6 +372,15 @@
     
 
     
+    <div class="qa-warning-box">
+      <strong>Automated Report QA Warnings (1)</strong>
+      <ul>
+        
+        <li><strong>REPORT-WIDE</strong> (repeated_identical_url): All 28 findings share identical affected URL &#39;http://demo.testfire.net&#39;; verify per-finding endpoint/port accuracy.</li>
+        
+      </ul>
+    </div>
+    
 
     <div class="kpi-grid">
       <div class="kpi-card"><div class="num">39</div><div class="lbl">Controls Evaluated</div></div>
@@ -1766,7 +1775,7 @@
                 <span class="badge sev-High">High</span>
               </span>
             </div>
-            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:http_login</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
+            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:http_login:root</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
             <div><strong>Evidence:</strong> Password input field rendered on cleartext HTTP page: http://demo.testfire.net</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Serve all authentication forms exclusively over HTTPS.</div>
           </div>
@@ -1780,7 +1789,7 @@
                 <span class="badge sev-Low">Low</span>
               </span>
             </div>
-            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:autocomplete</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
+            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:autocomplete:root</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
             <div><strong>Evidence:</strong> Input element on http://demo.testfire.net: &lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set autocomplete=&#39;current-password&#39; or &#39;off&#39; on sensitive password inputs.</div>
           </div>
@@ -1794,7 +1803,7 @@
                 <span class="badge sev-High">High</span>
               </span>
             </div>
-            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:http_login</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
+            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:http_login:login.jsp</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
             <div><strong>Evidence:</strong> Password input field rendered on cleartext HTTP page: http://demo.testfire.net/login.jsp</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Serve all authentication forms exclusively over HTTPS.</div>
           </div>
@@ -1808,7 +1817,7 @@
                 <span class="badge sev-Low">Low</span>
               </span>
             </div>
-            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:autocomplete</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
+            <div class="atomic-meta">Rule: <code>WEB-IAM-004:httpx_auth_surface:autocomplete:login.jsp</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
             <div><strong>Evidence:</strong> Input element on http://demo.testfire.net/login.jsp: &lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set autocomplete=&#39;current-password&#39; or &#39;off&#39; on sensitive password inputs.</div>
           </div>

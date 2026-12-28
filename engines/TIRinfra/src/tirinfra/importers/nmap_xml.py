@@ -3,10 +3,28 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 from tirinfra.core.models import AssetRecord, ServiceRecord
 from tirinfra.core.security import parse_xml_safely
 from tirinfra.importers.inventory import make_asset_id
+
+_DH_BITS_RE = re.compile(r"(?:key|modulus)\s+length:\s*(\d{3,4})|(\d{3,4})\s*-?\s*bit\s+(?:dh|diffie)", re.IGNORECASE)
+_CIPHER_RE = re.compile(r"(TLS_(?:DHE|ECDHE|RSA)_[A-Z0-9_]+)")
+
+
+def parse_nmap_dh_params_text(text: str) -> tuple[int | None, str]:
+    """Extract Diffie-Hellman modulus bit length and cipher suite hint from nmap ssl-dh-params output."""
+    bits: int | None = None
+    m = _DH_BITS_RE.search(text)
+    if m:
+        raw = m.group(1) or m.group(2)
+        if raw:
+            bits = int(raw)
+    elif "weak dh group 1" in text.lower() or "oakley group 2" in text.lower():
+        bits = 1024
+    cm = _CIPHER_RE.search(text)
+    return bits, (cm.group(1) if cm else "")
 
 
 def import_nmap_xml(path: Path, engagement_id: str) -> list[AssetRecord]:
@@ -61,6 +79,31 @@ def import_nmap_xml(path: Path, engagement_id: str) -> list[AssetRecord]:
             extrainfo = svc.attrib.get("extrainfo", "") if svc is not None else ""
             tunnel = svc.attrib.get("tunnel", "") if svc is not None else ""
             banner = " ".join(x for x in (product, version, extrainfo) if x).strip()
+            tls_dh_bits: int | None = None
+            tls_cipher = ""
+            meta: dict[str, str | bool] = {}
+            for script_elem in port_elem.findall("script"):
+                sid = script_elem.attrib.get("id", "")
+                sout = script_elem.attrib.get("output", "")
+                if sid == "ssl-dh-params" and sout:
+                    meta["ssl_dh_params"] = sout[:800]
+                    tls_dh_bits, parsed_cipher = parse_nmap_dh_params_text(sout)
+                    if parsed_cipher:
+                        tls_cipher = parsed_cipher
+                elif sid == "smb-security-mode" and sout:
+                    meta["smb_security_mode"] = sout[:500]
+                    if "enabled but not required" in sout.lower() or "signing disabled" in sout.lower():
+                        meta["smb_signing_required"] = False
+                elif sid == "http-slowloris-check" and sout and "vulnerable" in sout.lower():
+                    meta["http_slowloris_vulnerable"] = True
+                elif sid == "http-vuln-cve2011-3192" and sout and "vulnerable" in sout.lower():
+                    meta["cve_2011_3192_vulnerable"] = True
+                elif sid == "rdp-enum-encryption" and sout:
+                    meta["rdp_enum_encryption"] = sout[:600]
+                    if "rc4" in sout.lower() or "native rdp" in sout.lower():
+                        meta["rdp_legacy_encryption"] = True
+                elif sid == "http-methods" and sout and "trace" in sout.lower():
+                    meta["http_trace_enabled"] = True
             services.append(
                 ServiceRecord(
                     port=port_num,
@@ -69,7 +112,10 @@ def import_nmap_xml(path: Path, engagement_id: str) -> list[AssetRecord]:
                     product=product,
                     version=version,
                     banner=banner,
-                    tls_enabled=(tunnel == "ssl" or port_num in {443, 636, 8443, 993, 995, 465}),
+                    tls_enabled=(tunnel == "ssl" or port_num in {443, 636, 8443, 993, 995, 465} or bool(meta.get("ssl_dh_params"))),
+                    tls_cipher=tls_cipher,
+                    tls_dh_bits=tls_dh_bits,
+                    metadata=meta,
                 )
             )
 

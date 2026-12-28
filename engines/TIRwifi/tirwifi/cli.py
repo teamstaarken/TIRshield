@@ -1969,5 +1969,24 @@ def cmd_auto(
     console.print_json(json.dumps(res["reports"]))
 
 
+@app.command("profile-drift")
+def cmd_profile_drift(
+    profile_file: Annotated[Path, typer.Option("--file", "-f", exists=True, help="Controller wireless profile JSON (e.g. nuclias_profiles.json).")],
+    output: Annotated[Path | None, typer.Option("--output", "-o", help="Optional JSON output path.")] = None,
+) -> None:
+    """Offline wireless controller & AP profile drift audit (Open SSID, VLAN 1, WPA2/WPA3, FW drift, syslog, email)."""
+    from .controllers.profile_drift import audit_wireless_controller_profiles
+
+    snap = json.loads(profile_file.read_text(encoding="utf-8"))
+    findings = audit_wireless_controller_profiles(snap)
+    payload = {"tool": "tirwifi", "mode": "profile_drift", "findings": findings, "count": len(findings)}
+    if output:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        console.print(f"[green]Profile drift report written:[/green] {output} ({len(findings)} finding(s))")
+    else:
+        console.print_json(json.dumps(payload))
+
+
 if __name__ == "__main__":
     app()

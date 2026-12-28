@@ -126,3 +126,83 @@ def test_report_bundle_flags_qa_warnings_and_renders_banner() -> None:
     html_doc = render_html_report(bundle)
     assert "Automated Report QA Warnings (3)" in html_doc
     assert "WEB-004" in html_doc
+
+
+def test_enhanced_bundle_qa_and_owasp_2025_normalization() -> None:
+    from tirshield.normalizer import _make_finding
+
+    f_norm = _make_finding(
+        engagement_id="ENG-QA",
+        run_id="RUN-1",
+        job_id="JOB-1",
+        engine_id="tirinfra",
+        engine_finding_id="PROTO-TLS-006",
+        title="Weak Diffie-Hellman Key Exchange (1024-bit group)",
+        severity="Medium",
+        asset="192.0.2.11:8443",
+        cwe_ids=["CWE-326"],
+    )
+    assert "OWASP Top 10:2025: A04:2025 Cryptographic Failures" in f_norm.compliance_refs
+
+    eng = EngagementRecord(id="ENG-QA2", name="QA2", client="Acme")
+    findings = [
+        UnifiedFinding(
+            uid="F-DUP1",
+            engagement_id="ENG-QA2",
+            run_id="RUN-1",
+            job_id="JOB-1",
+            engine_id="tirweb",
+            engine_finding_id="API-004",
+            title="GraphQL Server-Side Panic Triggered by Malformed Input",
+            severity=Severity.HIGH,
+            asset="",
+            description="CaseLog PDF generated for another user and downloaded unauthenticated (CVSS v3.1: 6.5).",
+        ),
+        UnifiedFinding(
+            uid="F-DUP2",
+            engagement_id="ENG-QA2",
+            run_id="RUN-1",
+            job_id="JOB-1",
+            engine_id="tirweb",
+            engine_finding_id="API-004",
+            title="Missing headers",
+            severity=Severity.LOW,
+            asset="https://example.com",
+            description="[What the issue is - 2 to 4 sentences.]",
+        ),
+    ]
+    bundle = build_report_bundle(eng, [], [], findings)
+    msgs = " | ".join(w["message"] for w in bundle["summary"]["qa_warnings"])
+    assert "Duplicate finding ID" in msgs
+    assert "blank" in msgs
+    assert "panic" in msgs
+    assert "placeholder" in msgs
+    assert "6.5" in msgs and "Medium" in msgs
+
+    # Mixed OWASP 2021 vs 2025 + repeated identical URL across 5 findings
+    mixed_findings = [
+        UnifiedFinding(
+            uid=f"FM-{i}",
+            engagement_id="ENG-QA3",
+            run_id="RUN-1",
+            job_id="JOB-1",
+            engine_id="tirweb",
+            engine_finding_id=f"S-{i}",
+            title=f"Item {i}",
+            severity=Severity.LOW,
+            asset="https://netmail.example.com/suadmin/login",
+            compliance_refs=["A05:2021" if i == 0 else "A02:2025"],
+        )
+        for i in range(5)
+    ]
+    b3 = build_report_bundle(EngagementRecord(id="ENG-QA3", name="QA3", client="Acme"), [], [], mixed_findings)
+    m3 = " | ".join(w["message"] for w in b3["summary"]["qa_warnings"])
+    assert "mixes OWASP Top 10:2021 and Top 10:2025" in m3
+    assert "share identical affected URL" in m3
+    f_csrf = _make_finding(
+        engagement_id="ENG-QA3", run_id="RUN-1", job_id="JOB-1",
+        engine_id="tirweb", engine_finding_id="CSRF-1", title="GET Logout CSRF",
+        severity="Medium", asset="https://a.example.com", cwe_ids=["CWE-352", "CWE-598"],
+    )
+    assert "OWASP Top 10:2025: A01:2025 Broken Access Control" in f_csrf.compliance_refs
+    assert "OWASP Top 10:2025: A04:2025 Cryptographic Failures" in f_csrf.compliance_refs

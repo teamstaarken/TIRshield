@@ -12,6 +12,58 @@ from tirshield.security import redact_secrets, sha256_text
 
 _CWE_RE = re.compile(r"\bCWE-\d+\b", re.IGNORECASE)
 
+_OWASP_2025_BY_CWE: dict[str, str] = {
+    "CWE-269": "A01:2025 Broken Access Control",
+    "CWE-284": "A01:2025 Broken Access Control",
+    "CWE-285": "A01:2025 Broken Access Control",
+    "CWE-306": "A01:2025 Broken Access Control",
+    "CWE-552": "A01:2025 Broken Access Control",
+    "CWE-601": "A01:2025 Broken Access Control",
+    "CWE-639": "A01:2025 Broken Access Control",
+    "CWE-862": "A01:2025 Broken Access Control",
+    "CWE-863": "A01:2025 Broken Access Control",
+    "CWE-939": "A01:2025 Broken Access Control",
+    "CWE-16": "A02:2025 Security Misconfiguration",
+    "CWE-200": "A02:2025 Security Misconfiguration",
+    "CWE-213": "A02:2025 Security Misconfiguration",
+    "CWE-215": "A02:2025 Security Misconfiguration",
+    "CWE-359": "A02:2025 Security Misconfiguration",
+    "CWE-650": "A02:2025 Security Misconfiguration",
+    "CWE-693": "A02:2025 Security Misconfiguration",
+    "CWE-749": "A02:2025 Security Misconfiguration",
+    "CWE-915": "A02:2025 Security Misconfiguration",
+    "CWE-942": "A02:2025 Security Misconfiguration",
+    "CWE-1021": "A02:2025 Security Misconfiguration",
+    "CWE-1104": "A03:2025 Software Supply Chain Failures",
+    "CWE-1395": "A03:2025 Software Supply Chain Failures",
+    "CWE-312": "A04:2025 Cryptographic Failures",
+    "CWE-316": "A04:2025 Cryptographic Failures",
+    "CWE-319": "A04:2025 Cryptographic Failures",
+    "CWE-326": "A04:2025 Cryptographic Failures",
+    "CWE-327": "A04:2025 Cryptographic Failures",
+    "CWE-329": "A04:2025 Cryptographic Failures",
+    "CWE-922": "A04:2025 Cryptographic Failures",
+    "CWE-79": "A05:2025 Injection",
+    "CWE-89": "A05:2025 Injection",
+    "CWE-190": "A06:2025 Insecure Design",
+    "CWE-352": "A01:2025 Broken Access Control",
+    "CWE-548": "A02:2025 Security Misconfiguration",
+    "CWE-598": "A04:2025 Cryptographic Failures",
+    "CWE-681": "A06:2025 Insecure Design",
+    "CWE-434": "A06:2025 Insecure Design",
+    "CWE-287": "A07:2025 Authentication Failures",
+    "CWE-307": "A07:2025 Authentication Failures",
+    "CWE-345": "A07:2025 Authentication Failures",
+    "CWE-347": "A07:2025 Authentication Failures",
+    "CWE-522": "A07:2025 Authentication Failures",
+    "CWE-613": "A07:2025 Authentication Failures",
+    "CWE-798": "A07:2025 Authentication Failures",
+    "CWE-532": "A09:2025 Security Logging and Alerting Failures",
+    "CWE-209": "A10:2025 Mishandling of Exceptional Conditions",
+    "CWE-248": "A10:2025 Mishandling of Exceptional Conditions",
+    "CWE-755": "A10:2025 Mishandling of Exceptional Conditions",
+}
+
 
 def normalize_severity(raw: Any) -> Severity:
     if raw is None:
@@ -113,6 +165,12 @@ def _make_finding(
             cvss_val = None
     uid = _compute_uid(engine_id, engine_finding_id, title, asset, location)
     ev_hash = sha256_text(f"{engine_id}|{engine_finding_id}|{title}|{location}|{safe_evidence}")
+    norm_cwes = sorted(set(cwe_ids or []))
+    refs = {str(r) for r in (compliance_refs or []) if str(r).strip()}
+    for cwe in norm_cwes:
+        tag = _OWASP_2025_BY_CWE.get(cwe.upper())
+        if tag:
+            refs.add(f"OWASP Top 10:2025: {tag}")
     return UnifiedFinding(
         uid=uid,
         engagement_id=engagement_id,
@@ -130,8 +188,8 @@ def _make_finding(
         description=safe_desc,
         evidence=safe_evidence,
         remediation=safe_rem,
-        cwe_ids=sorted(set(cwe_ids or [])),
-        compliance_refs=sorted({str(r) for r in (compliance_refs or []) if str(r).strip()})[:12],
+        cwe_ids=norm_cwes,
+        compliance_refs=sorted(refs)[:16],
         correlated_engines=[engine_id],
         evidence_hash=ev_hash,
         raw_source_file=str(raw_source_file),
@@ -185,7 +243,7 @@ def normalize_payload(
         "tirinfra": _normalize_tirinfra,
         "tirdb": _normalize_generic,
         "tirllm": _normalize_generic,
-        "tirwifi": _normalize_generic,
+        "tirwifi": _normalize_tirwifi,
         "tircloud": _normalize_tircloud,
         "siig": _normalize_siig,
         "staarken_ai": _normalize_generic,
@@ -200,7 +258,7 @@ def _normalize_tir(
     if not isinstance(payload, dict):
         return []
     raw_findings = payload.get("findings") or payload.get("results") or []
-    asset = str(payload.get("package_name") or payload.get("app_name") or payload.get("target") or "")
+    asset = str(payload.get("package_name") or payload.get("app_name") or payload.get("target") or payload.get("source") or "")
     out: list[UnifiedFinding] = []
     for item in raw_findings:
         if not isinstance(item, dict):
@@ -563,11 +621,70 @@ def _normalize_tirinfra(
     return out
 
 
+def _normalize_tirwifi(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if isinstance(payload, dict) and payload.get("mode") == "profile_drift":
+        out: list[UnifiedFinding] = []
+        for idx, item in enumerate(payload.get("findings") or [], start=1):
+            if not isinstance(item, dict):
+                continue
+            out.append(
+                _make_finding(
+                    engagement_id=engagement_id,
+                    run_id=run_id,
+                    job_id=job_id,
+                    engine_id=engine_id,
+                    engine_finding_id=str(item.get("rule_id") or f"TIRWIFI-DRIFT-{idx}"),
+                    title=str(item.get("title") or "Wireless Controller Profile Drift"),
+                    severity=item.get("severity") or "Medium",
+                    status="Open",
+                    category="Wireless Controller Drift",
+                    asset="Wireless Controller",
+                    location=str(item.get("location") or ""),
+                    description=str(item.get("evidence") or item.get("title") or ""),
+                    evidence=item.get("evidence") or "",
+                    remediation=str(item.get("remediation") or ""),
+                    cwe_ids=_extract_cwes(item),
+                    raw_source_file=src,
+                )
+            )
+        return out
+    return _normalize_generic(engine_id, payload, engagement_id, run_id, job_id, src)
+
+
 def _normalize_siig(
     engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
 ) -> list[UnifiedFinding]:
     if not isinstance(payload, dict):
         return []
+    if "dnssec_enabled" in payload:
+        domain = str(payload.get("domain") or "OSINT Target")
+        enabled = bool(payload.get("dnssec_enabled"))
+        cwe_list = [str(payload["cwe"]).upper()] if payload.get("cwe") else []
+        return [
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id="SIIG-DNSSEC",
+                title=f"DNSSEC {'Enabled' if enabled else 'Not Enabled'} ({domain})",
+                severity=payload.get("severity") or ("Info" if enabled else "Low"),
+                status="Informational" if enabled else "Open",
+                category="OSINT / DNSSEC",
+                asset=domain,
+                location=domain,
+                description=str(payload.get("summary") or ""),
+                evidence={
+                    "records_found": payload.get("records_found") or [],
+                    "ad_flag": bool(payload.get("ad_flag")),
+                },
+                remediation=str(payload.get("remediation") or ""),
+                cwe_ids=cwe_list,
+                raw_source_file=src,
+            )
+        ]
     out: list[UnifiedFinding] = []
     target_info = payload.get("target") or payload.get("input") or {}
     if isinstance(target_info, dict):

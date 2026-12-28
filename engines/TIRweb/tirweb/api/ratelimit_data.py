@@ -139,6 +139,50 @@ async def probe_api_rate_limiting(
                     )
                 )
 
+        # Bounded safe-active POST login anti-automation check (max 6 dummy attempts — never 100-req flooding) (AORA WEB-01)
+        login_eps = [ep for ep in endpoints if any(k in ep.lower() for k in ("/login", "/signin", "/auth/token"))][:2]
+        for lep in login_eps:
+            lurl = resolve_endpoint(target, lep)
+            l_statuses: list[int] = []
+            saw_defense = False
+            for idx in range(6):
+                try:
+                    lresp = await client.post(
+                        lurl,
+                        json={"username": f"tirweb_nonexistent_{idx}@example.invalid", "password": "InvalidAuditPassword!0"},
+                    )
+                except httpx.HTTPError:
+                    break
+                l_statuses.append(lresp.status_code)
+                lh = {k.lower() for k in lresp.headers}
+                body_l = lresp.text.lower()
+                if lresp.status_code == 429 or any(h in lh for h in RATE_LIMIT_HEADERS) or any(
+                    tok in body_l for tok in ("captcha", "recaptcha", "hcaptcha", "turnstile", "locked", "too many attempts")
+                ):
+                    saw_defense = True
+                    break
+            if l_statuses:
+                tested += 1
+                if not saw_defense and len(l_statuses) >= 5 and all(s in {200, 400, 401, 403, 422} for s in l_statuses):
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_rate_limit:login_no_throttling:{lep}",
+                            title=f"No Login Rate-Limiting or Anti-Automation Signals on '{lep}'",
+                            severity="High",
+                            evidence=(
+                                f"Submitted {len(l_statuses)} bounded invalid POST login attempts to {lurl}; "
+                                "no HTTP 429, RateLimit-*/Retry-After headers, lockout, or CAPTCHA signals were observed."
+                            ),
+                            remediation="Implement server-side rate limiting by IP and account identifier, progressive backoff/lockout, and risk-based anti-automation.",
+                            cwe="CWE-307",
+                            confidence="SIGNAL",
+                            finding_type="MISCONFIGURATION",
+                            endpoint=lep,
+                            method="POST",
+                            owasp_api="API4:2023 Unrestricted Resource Consumption",
+                        )
+                    )
+
     return ProbeOutcome(
         findings=findings,
         summary=(

@@ -85,11 +85,16 @@ class TIRAdapter(EngineAdapter):
         local_apk = _resolve_local_file(spec.parameters.get("apk_path"))
         art = _first_artifact(spec, {"android_package"}, {".apk", ".aab", ".apks", ".xapk"})
         apk_target = str(local_apk) if local_apk else (art.stored_path if art else None)
-        if not apk_target:
-            raise ValueError("TIR requires an Android artifact (.apk, .aab, .apks, or .xapk) path or upload.")
+        memdump = _resolve_local_file(spec.parameters.get("memdump_path"))
         py, _ = self._interpreter_or_raise()
         if not py:
             raise ValueError("TIR isolated Python interpreter not found.")
+        if not apk_target and memdump:
+            mem_out = output_dir / "memdump_findings.json"
+            argv = [py, str(self.engine_dir / "app.py"), "memdump-scan", "--dump", str(memdump), "--output", str(mem_out), "--redact"]
+            return argv, self.engine_dir, [mem_out], None
+        if not apk_target:
+            raise ValueError("TIR requires an Android artifact (.apk, .aab, .apks, or .xapk) or a memory dump file.")
         json_out = output_dir / "tir_report.json"
         targets_out = output_dir / "dynamic_targets.json"
         profile = str(spec.parameters.get("profile", "standard"))
@@ -115,6 +120,41 @@ class TIRAdapter(EngineAdapter):
         if not spec.offline_mode and spec.authorized:
             argv.append("--online-cve")
         return argv, self.engine_dir, [json_out], None
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        res = await super().execute(spec, output_dir, cancel_event=cancel_event)
+        memdump = _resolve_local_file(spec.parameters.get("memdump_path"))
+        local_apk = _resolve_local_file(spec.parameters.get("apk_path"))
+        art = _first_artifact(spec, {"android_package"}, {".apk", ".aab", ".apks", ".xapk"})
+        has_apk = bool(local_apk or art)
+        if has_apk and memdump and res.status in {JobStatus.COMPLETED, JobStatus.FAILED}:
+            from tirshield.adapters.base import run_subprocess_safe
+            from tirshield.security import redact_command_args
+
+            py, _ = self._interpreter_or_raise()
+            if py:
+                mem_out = output_dir / "memdump_findings.json"
+                mem_cmd = [py, str(self.engine_dir / "app.py"), "memdump-scan", "--dump", str(memdump), "--output", str(mem_out), "--redact"]
+                rc, out_s, err_s, dur_ms, _ = await run_subprocess_safe(
+                    mem_cmd, cwd=self.engine_dir, timeout_seconds=self.settings.job_timeout_seconds, env_extra=self.extra_env(), cancel_event=cancel_event
+                )
+                res.duration_ms += dur_ms
+                res.command_preview = f"{res.command_preview} && {redact_command_args(mem_cmd)}".strip(" &")
+                if rc == 0 and mem_out.exists():
+                    res.report_paths.append(str(mem_out))
+                    res.findings.extend(
+                        normalize_report_file(
+                            self.engine_id, mem_out, engagement_id=spec.engagement_id, run_id=spec.run_id, job_id=spec.job_id
+                        )
+                    )
+                elif err_s or out_s:
+                    res.stderr_tail = tail_text(f"{res.stderr_tail}\n{err_s or out_s}".strip())
+        return res
 
 
 # 2. TIRweb (Web & API / GraphQL)
@@ -419,6 +459,15 @@ class TIRwifiAdapter(EngineAdapter):
         py, exe = self._interpreter_or_raise()
         base = [str(py), "-m", "tirwifi.cli"] if py else [str(exe)]
         action = str(spec.parameters.get("action", "auto" if spec.authorized else "preflight"))
+        if action == "profile_drift":
+            prof_local = _resolve_local_file(spec.parameters.get("profile_file"))
+            prof_art = _first_artifact(spec, {"generic_artifact", "structured_config"}, {".json"})
+            prof_path = str(prof_local) if prof_local else (prof_art.stored_path if prof_art else None)
+            if not prof_path:
+                raise ValueError("TIRwifi profile drift audit requires a wireless controller JSON export (e.g. nuclias_profiles.json).")
+            out_json = output_dir / "tirwifi_profile_drift.json"
+            argv = [*base, "profile-drift", "--file", prof_path, "--output", str(out_json)]
+            return argv, self.engine_dir, [out_json], None
         if action == "preflight":
             argv = [*base, "preflight"]
         else:
@@ -996,6 +1045,18 @@ class SIIGAdapter(EngineAdapter):
     console_exe_names = ("siig",)
     setup_hint = "Rebuild .venv inside SIIG/ and run pip install -e '.[dev]'"
 
+    def _resolve_domain(self, spec: JobExecutionSpec) -> str:
+        doms = spec.parameters.get("domains")
+        if isinstance(doms, list) and doms:
+            return str(doms[0]).strip()
+        if spec.parameters.get("domain"):
+            return str(spec.parameters["domain"]).strip()
+        for t in spec.targets:
+            tok = str(t).strip()
+            if tok and "@" not in tok and "." in tok:
+                return tok.replace("https://", "").replace("http://", "").split("/")[0]
+        return ""
+
     def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
         py, exe = self._interpreter_or_raise()
         base = [str(py), "-m", "siig.cli"] if py else [str(exe)]
@@ -1033,11 +1094,62 @@ class SIIGAdapter(EngineAdapter):
             else:
                 argv.extend(["--domain", t])
             has_target = True
+        dig_file = _resolve_local_file(spec.parameters.get("dnssec_dig_file"))
+        live_dnssec = bool(spec.parameters.get("dnssec_live") and not spec.offline_mode and spec.authorized)
+        if not has_target and (dig_file or live_dnssec):
+            dom = self._resolve_domain(spec) or (dig_file.stem if dig_file else "unknown")
+            out_json = output_dir / "siig_dnssec.json"
+            d_argv = [*base, "dnssec", "--domain", dom, "--output", str(out_json)]
+            if dig_file:
+                d_argv.extend(["--dig-file", str(dig_file)])
+            elif live_dnssec:
+                d_argv.append("--live")
+            return d_argv, self.engine_dir, [out_json], None
         if not has_target:
-            raise ValueError("SIIG requires a domain, email, phone number, company name, CIN, or GSTIN.")
+            raise ValueError("SIIG requires a domain, email, phone number, company name, CIN, GSTIN, or dig +dnssec file.")
         if spec.offline_mode:
             argv.append("--offline")
         return argv, self.engine_dir, [], None
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        res = await super().execute(spec, output_dir, cancel_event=cancel_event)
+        dig_file = _resolve_local_file(spec.parameters.get("dnssec_dig_file"))
+        live_dnssec = bool(spec.parameters.get("dnssec_live") and not spec.offline_mode and spec.authorized)
+        already_dnssec = "dnssec" in (res.command_preview or "")
+        if not already_dnssec and (dig_file or live_dnssec) and res.status == JobStatus.COMPLETED:
+            from tirshield.adapters.base import run_subprocess_safe
+            from tirshield.security import redact_command_args
+
+            py, exe = self._interpreter_or_raise()
+            base = [str(py), "-m", "siig.cli"] if py else [str(exe)]
+            dom = self._resolve_domain(spec) or (dig_file.stem if dig_file else "")
+            if dom:
+                out_json = output_dir / "siig_dnssec.json"
+                d_cmd = [*base, "dnssec", "--domain", dom, "--output", str(out_json)]
+                if dig_file:
+                    d_cmd.extend(["--dig-file", str(dig_file)])
+                elif live_dnssec:
+                    d_cmd.append("--live")
+                rc, out_s, err_s, dur_ms, _ = await run_subprocess_safe(
+                    d_cmd, cwd=self.engine_dir, timeout_seconds=self.settings.job_timeout_seconds, env_extra=self.extra_env(), cancel_event=cancel_event
+                )
+                res.duration_ms += dur_ms
+                res.command_preview = f"{res.command_preview} && {redact_command_args(d_cmd)}".strip(" &")
+                if rc == 0 and out_json.exists():
+                    res.report_paths.append(str(out_json))
+                    res.findings.extend(
+                        normalize_report_file(
+                            self.engine_id, out_json, engagement_id=spec.engagement_id, run_id=spec.run_id, job_id=spec.job_id
+                        )
+                    )
+                elif err_s or out_s:
+                    res.stderr_tail = tail_text(f"{res.stderr_tail}\n{err_s or out_s}".strip())
+        return res
 
 
 # 12. TIRinfra (Infrastructure Security Assessment & Posture Platform)
@@ -1058,6 +1170,35 @@ class TIRinfraAdapter(EngineAdapter):
         existing = os.environ.get("PYTHONPATH", "")
         return {"PYTHONPATH": f"{src_dir}{os.pathsep}{existing}" if existing else src_dir}
 
+    def _build_ad_audit_cmd(
+        self,
+        base: list[str],
+        spec: JobExecutionSpec,
+        home_dir: Path,
+        ad_out: Path,
+    ) -> list[str] | None:
+        gpo_file = _resolve_local_file(spec.parameters.get("gpo_path"))
+        nxc_file = _resolve_local_file(spec.parameters.get("netexec_path"))
+        resp_file = _resolve_local_file(spec.parameters.get("responder_path"))
+        bh_file = _resolve_local_file(spec.parameters.get("bloodhound_path"))
+        ldap_host = str(spec.parameters.get("ldap_host") or "").strip()
+        if not any((gpo_file, nxc_file, resp_file, bh_file, ldap_host)):
+            return None
+        cmd = [*base, "ad-audit", "--engagement", spec.engagement_id, "--output", str(ad_out), "--home", str(home_dir)]
+        if gpo_file:
+            cmd.extend(["--gpo", str(gpo_file)])
+        if nxc_file:
+            cmd.extend(["--netexec", str(nxc_file)])
+        if resp_file:
+            cmd.extend(["--responder", str(resp_file)])
+        if bh_file:
+            cmd.extend(["--bloodhound", str(bh_file)])
+        if ldap_host:
+            cmd.extend(["--ldap-host", ldap_host])
+            if spec.parameters.get("ldap_opt_in") and not spec.offline_mode and spec.authorized:
+                cmd.append("--ldap-opt-in")
+        return cmd
+
     def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
         py, exe = self._interpreter_or_raise()
         base = [str(py), "-m", "tirinfra.cli"] if py else [str(exe)]
@@ -1069,6 +1210,13 @@ class TIRinfraAdapter(EngineAdapter):
         if action == "demo":
             argv = [*base, "demo", "seed", "--reports", "--home", str(home_dir)]
             return argv, self.engine_dir, [home_dir / "engagements" / "ENG-DEMO-001" / "reports" / "ENG-DEMO-001_report.json"], None
+
+        if action == "ad_audit":
+            ad_out = reports_dir / "ad_report.json"
+            ad_cmd = self._build_ad_audit_cmd(base, spec, home_dir, ad_out)
+            if not ad_cmd:
+                raise ValueError("TIRinfra AD/GPO audit requires at least one of gpo_path, netexec_path, responder_path, bloodhound_path, or ldap_host.")
+            return ad_cmd, self.engine_dir, [ad_out], None
 
         if action == "config_audit":
             cfg_local = _resolve_local_file(spec.parameters.get("config_path"))
@@ -1156,7 +1304,17 @@ class TIRinfraAdapter(EngineAdapter):
         if inv_path:
             steps.append([*base, "assets", "import", "--engagement", eng_id, "--file", inv_path, "--home", str(home_dir)])
 
-        if action == "config_audit":
+        ad_out = reports_dir / "ad_report.json"
+        ad_cmd = self._build_ad_audit_cmd(base, spec, home_dir, ad_out)
+
+        if action == "ad_audit":
+            if not ad_cmd:
+                return AdapterExecutionResult(
+                    status=JobStatus.SKIPPED,
+                    error_message="TIRinfra AD/GPO audit requires at least one of gpo_path, netexec_path, responder_path, bloodhound_path, or ldap_host.",
+                )
+            steps.append(ad_cmd)
+        elif action == "config_audit":
             cfg_file = _resolve_local_file(spec.parameters.get("config_path"))
             if not cfg_file:
                 return AdapterExecutionResult(
@@ -1178,6 +1336,8 @@ class TIRinfraAdapter(EngineAdapter):
             if device_type and device_type != "all":
                 assess_cmd.extend(["--device-type", device_type])
             steps.append(assess_cmd)
+            if ad_cmd:
+                steps.append(ad_cmd)
 
         steps.append([*base, "report", "generate", "--engagement", eng_id, "--format", "json,html", "--output-dir", str(reports_dir), "--home", str(home_dir)])
 
@@ -1232,7 +1392,16 @@ class TIRinfraAdapter(EngineAdapter):
                 run_id=spec.run_id,
                 job_id=spec.job_id,
             )
-        discovered = self._collect_report_files(reports_dir, [report_json])
+        elif ad_out.exists():
+            findings = normalize_report_file(
+                self.engine_id,
+                ad_out,
+                engagement_id=spec.engagement_id,
+                run_id=spec.run_id,
+                job_id=spec.job_id,
+            )
+        expected_list = [report_json] + ([ad_out] if ad_out.exists() else [])
+        discovered = self._collect_report_files(reports_dir, expected_list)
         return AdapterExecutionResult(
             status=JobStatus.COMPLETED,
             worker_node="local",

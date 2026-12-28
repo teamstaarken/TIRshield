@@ -317,3 +317,87 @@ def test_staarken_ai_prompt_includes_evidence_and_separates_skips(tmp_path: Path
     assert "60:32:B1:FE:D3:D9" in prompt
     assert "CWE-290" in prompt
     assert "Engines skipped (no matching artifact/target supplied): tir" in prompt
+
+
+def test_new_offline_card_workflows_and_normalizers(tmp_path: Path) -> None:
+    cfg = Settings(
+        workspace_root=tmp_path / "ws",
+        data_dir=tmp_path / "data",
+        ollama_url="http://127.0.0.1:1",
+        staarken_ai_url="http://127.0.0.1:1",
+    )
+    for folder, _ in DEFAULT_ENGINE_FOLDERS.values():
+        (cfg.workspace_root / folder).mkdir(parents=True, exist_ok=True)
+
+    memdump = tmp_path / "memdump.data"
+    memdump.write_text('{"password":"SecretValue!"}', encoding="utf-8")
+    wifi_prof = tmp_path / "nuclias_profiles.json"
+    wifi_prof.write_text('{"profiles":[],"aps":[]}', encoding="utf-8")
+    dig_txt = tmp_path / "dig_dnssec.txt"
+    dig_txt.write_text("flags: qr rd ra; QUERY: 1, ANSWER: 1", encoding="utf-8")
+    gpo_inf = tmp_path / "secpol.inf"
+    gpo_inf.write_text("[System Access]\nMinimumPasswordLength = 7\n", encoding="utf-8")
+
+    env_overrides = {f"TIRSHIELD_{eid.upper()}_PYTHON": sys.executable for eid in DEFAULT_ENGINE_FOLDERS}
+    with patch.dict("os.environ", env_overrides):
+        reg = create_default_registry(cfg)
+        out = tmp_path / "out"
+
+        argv_mem, _, _, _ = reg.get("tir").build_command(_make_spec(tmp_path, parameters={"memdump_path": str(memdump)}), out)
+        assert "memdump-scan" in argv_mem and "--dump" in argv_mem and "--redact" in argv_mem
+
+        argv_wifi, _, _, _ = reg.get("tirwifi").build_command(
+            _make_spec(tmp_path, parameters={"action": "profile_drift", "profile_file": str(wifi_prof)}), out
+        )
+        assert "profile-drift" in argv_wifi and "--file" in argv_wifi
+
+        argv_dns, _, _, _ = reg.get("siig").build_command(
+            _make_spec(tmp_path, parameters={"dnssec_dig_file": str(dig_txt)}), out
+        )
+        assert "dnssec" in argv_dns and "--dig-file" in argv_dns
+
+        # Offline mode MUST block live LDAP opt-in flag
+        argv_ad_off, _, _, _ = reg.get("tirinfra").build_command(
+            _make_spec(
+                tmp_path,
+                offline_mode=True,
+                authorized=True,
+                parameters={"action": "ad_audit", "gpo_path": str(gpo_inf), "ldap_host": "10.0.0.5", "ldap_opt_in": True},
+            ),
+            out,
+        )
+        assert "ad-audit" in argv_ad_off and "--gpo" in argv_ad_off and "--ldap-opt-in" not in argv_ad_off
+
+        # Authorized online mode permits explicit --ldap-opt-in
+        argv_ad_on, _, _, _ = reg.get("tirinfra").build_command(
+            _make_spec(
+                tmp_path,
+                offline_mode=False,
+                authorized=True,
+                parameters={"action": "ad_audit", "ldap_host": "10.0.0.5", "ldap_opt_in": True},
+            ),
+            out,
+        )
+        assert "--ldap-opt-in" in argv_ad_on
+
+    # Normalizer checks for the 4 new payload shapes
+    wifi_f = normalize_payload(
+        "tirwifi",
+        {"tool": "tirwifi", "mode": "profile_drift", "findings": [{"rule_id": "WIFI-OPEN-SSID", "title": "Open SSID", "severity": "High", "evidence": "Open", "remediation": "Use WPA3"}]},
+        engagement_id="E1", run_id="R1", job_id="J1",
+    )
+    assert len(wifi_f) == 1 and wifi_f[0].engine_finding_id == "WIFI-OPEN-SSID" and wifi_f[0].severity == Severity.HIGH
+
+    dns_f = normalize_payload(
+        "siig",
+        {"domain": "example.com", "dnssec_enabled": False, "records_found": [], "ad_flag": False, "severity": "Low", "cwe": "CWE-345", "summary": "DNSSEC missing", "remediation": "Enable DNSSEC"},
+        engagement_id="E1", run_id="R1", job_id="J2",
+    )
+    assert len(dns_f) == 1 and dns_f[0].engine_finding_id == "SIIG-DNSSEC" and "CWE-345" in dns_f[0].cwe_ids
+
+    mem_f = normalize_payload(
+        "tir",
+        {"tool": "tir", "mode": "memdump_scan", "source": "memdump.data", "findings": [{"check_id": "AND-STOR-10", "title": "Plaintext Password", "severity": "High", "status": "Fail", "cwe_id": "CWE-316", "evidence": 'password="[REDACTED]"'}]},
+        engagement_id="E1", run_id="R1", job_id="J3",
+    )
+    assert len(mem_f) == 1 and mem_f[0].asset == "memdump.data" and "CWE-316" in mem_f[0].cwe_ids

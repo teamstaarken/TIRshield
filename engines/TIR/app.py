@@ -183,6 +183,12 @@ def main():
     exp_parser.add_argument("--output", required=True)
     exp_parser.add_argument("--jira-project", default="SEC")
 
+    # 11. Opt-in Offline Memory Dump Scanner (VPA-A-001/002/005)
+    mem_parser = subparsers.add_parser("memdump-scan", help="Opt-in redacted scan of an Android runtime memory dump file")
+    mem_parser.add_argument("--dump", required=True, help="Path to memdump.data file")
+    mem_parser.add_argument("--output", default="memdump_findings.json", help="Output JSON path")
+    mem_parser.add_argument("--redact", action="store_true", help="Keep redaction enabled (always enforced for secrets)")
+
     args = parser.parse_args()
     if args.command == "dynamic" and args.regulatory_emulator_call and not args.regulatory_checks:
         parser.error("--regulatory-emulator-call requires --regulatory-checks")
@@ -210,6 +216,8 @@ def main():
         _handle_api_gen(args)
     elif args.command == "export-integration":
         _handle_export_integration(args)
+    elif args.command == "memdump-scan":
+        _handle_memdump_scan(args)
     else:
         parser.print_help()
         sys.exit(1)
@@ -737,6 +745,27 @@ def _handle_export_integration(args):
     else:
         out = export_mobsf_summary(session, args.output)
     print(f"[+] Exported {args.target} integration payload: {out}")
+
+
+def _handle_memdump_scan(args):
+    from engines.dynamic.memory_dump_scanner import scan_memory_dump_file
+
+    dump_path = Path(args.dump).resolve()
+    if not dump_path.is_file():
+        print(f"[!] Error: Memory dump file not found at: {dump_path}")
+        sys.exit(1)
+    findings = scan_memory_dump_file(dump_path, opt_in=True)
+    payload = {
+        "tool": "tir",
+        "mode": "memdump_scan",
+        "source": dump_path.name,
+        "count": len(findings),
+        "findings": [f.model_dump(mode="json") for f in findings],
+    }
+    out_path = Path(args.output).resolve()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"[+] Redacted memory dump scan complete ({len(findings)} finding(s)): {out_path}")
 
 
 if __name__ == "__main__":

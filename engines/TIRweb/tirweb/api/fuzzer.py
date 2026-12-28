@@ -21,11 +21,12 @@ from ..probes import ScanContext, build_async_client, resolve_endpoint
 
 _DESTRUCTIVE_HINTS = ("delete", "destroy", "drop", "erase", "remove", "payment", "checkout", "transfer", "refund")
 _SQL_ERROR_RE = re.compile(
-    r"(ORA-\d{4,5}|SQLSyntaxErrorException|PG::SyntaxError|mysql_fetch_|sqlite3\.OperationalError|SQLite3::SQLException|You have an error in your SQL syntax)",
+    r"(ORA-\d{4,5}|SQLSyntaxErrorException|PG::SyntaxError|mysql_fetch_|sqlite3\.OperationalError|SQLite3::SQLException|You have an error in your SQL syntax|column_encryption_key_name|column_encryption_key_database_name|Operand type clash)",
     re.IGNORECASE,
 )
 _STACK_ERR_RE = re.compile(
-    r"(Traceback \(most recent call last\):|java\.lang\.[A-Za-z]+Exception|System\.NullReferenceException)",
+    r"(Traceback \(most recent call last\):|java\.lang\.[A-Za-z]+Exception|System\.NullReferenceException|a panic was trapped|stack trace was logged)",
+    re.IGNORECASE,
 )
 
 FUZZ_CASES: list[tuple[str, str, str]] = [
@@ -66,6 +67,7 @@ def _build_fuzz_targets(ep: ApiEndpoint) -> list[tuple[str, str, str, dict[str, 
         cases.append(("malformed_json", "Malformed JSON body", "raw_json", {"raw": "{malformed_tirweb_json"}))
         cases.append(("content_type_plain", "Content-Type text/plain confusion", "raw_text_plain", {"raw": json_like_preview(first_field)}))
         cases.append(("nosql_body", "NoSQL operator in JSON field", "json", {first_field: {"$ne": None}}))
+        cases.append(("sqli_body_quote", "SQL metacharacters in JSON text field", "json", {first_field: "tirweb' OR '1'='1;--"}))
         cases.append(("boundary_null", "Null value in body field", "json", {first_field: None}))
     return cases
 

@@ -154,11 +154,17 @@ class CodeResilienceEngine:
         debug_indicators = [b"isDebuggerConnected", b"TracerPid", b"ptrace"]
         emulator_indicators = [b"goldfish", b"ranchu", b"vbox86", b"qemu"]
         hook_indicators = [b"frida-gadget", b"frida-server", b"xposed", b"27042"]
+        integrity_indicators = [b"checkSignature", b"PlayIntegrity", b"IntegrityManager", b"SafetyNet", b"GET_SIGNING_CERTIFICATES"]
 
         found_root = []
         found_debug = []
         found_emulator = []
         found_hook = []
+        found_integrity = []
+        found_verbose_log = False
+        found_okhttp_body = False
+        found_oauth_secret_dex = False
+        found_qr_vin_sink = False
 
         with zipfile.ZipFile(self.apk_path, "r") as z:
             dex_files = [f for f in z.namelist() if f.startswith("classes") and f.endswith(".dex")]
@@ -176,6 +182,17 @@ class CodeResilienceEngine:
                 for ind in hook_indicators:
                     if ind in data and ind.decode() not in found_hook:
                         found_hook.append(ind.decode())
+                for ind in integrity_indicators:
+                    if ind in data and ind.decode() not in found_integrity:
+                        found_integrity.append(ind.decode())
+                if b"Landroid/util/Log;" in data and b"->v(" in data or b"Log.v" in data:
+                    found_verbose_log = True
+                if b"HttpLoggingInterceptor" in data and b"BODY" in data and b"BuildConfig" not in data:
+                    found_okhttp_body = True
+                if b"client_credentials" in data and (b"client_secret" in data or b"customer_damage_client_secret" in data):
+                    found_oauth_secret_dex = True
+                if (b"BarcodeEncoder" in data or b"QRCodeWriter" in data) and (b"VIN" in data or b"getVin" in data):
+                    found_qr_vin_sink = True
 
         # Evaluate AND-RESL-01 (Root Detection)
         findings.append(Finding(
@@ -224,6 +241,71 @@ class CodeResilienceEngine:
             description="Signatures targeting dynamic hooking or instrumentation frameworks detected." if found_hook else "No runtime checks for dynamic instrumentation frameworks detected.",
             evidence=f"Identified indicators: {found_hook}" if found_hook else "None"
         ))
+
+        # Evaluate AND-RESL-06 (App Signature / Tamper Integrity) (WMS-A-004)
+        findings.append(Finding(
+            check_id="AND-RESL-06",
+            title="Signature Verification / Play Integrity Check Analysis",
+            category="MASVS-RESILIENCE",
+            tab_index=8,
+            severity=Severity.INFO if found_integrity else Severity.LOW,
+            status=CheckStatus.PASS if found_integrity else CheckStatus.NEEDS_REVIEW,
+            description="App signature/integrity verification APIs detected." if found_integrity else "No checkSignature / Play Integrity verification calls detected in DEX bytecode.",
+            evidence=f"Identified indicators: {found_integrity}" if found_integrity else "None"
+        ))
+
+        if found_verbose_log:
+            findings.append(Finding(
+                check_id="AND-LOGM-01",
+                title="Verbose Logging Calls (Log.v) Present in Release Bytecode",
+                category="MASVS-STORAGE",
+                tab_index=2,
+                severity=Severity.MEDIUM,
+                status=CheckStatus.NEEDS_REVIEW,
+                cwe_id="CWE-532",
+                description="DEX references Android Log.v verbose logging; confirm verbose/debug logs are stripped in release builds via ProGuard/R8.",
+                evidence="Found android.util.Log.v reference in DEX.",
+                remediation="Strip Log.v/Log.d calls in release builds via R8 assumenosideeffects or BuildConfig.DEBUG guards.",
+            ))
+        if found_okhttp_body:
+            findings.append(Finding(
+                check_id="AND-LOGM-02",
+                title="OkHttp HttpLoggingInterceptor BODY Level Without BuildConfig Guard",
+                category="MASVS-STORAGE",
+                tab_index=2,
+                severity=Severity.MEDIUM,
+                status=CheckStatus.NEEDS_REVIEW,
+                cwe_id="CWE-532",
+                description="DEX references OkHttp HttpLoggingInterceptor with BODY level and no BuildConfig guard in the same DEX; credentials/tokens may be written to Logcat.",
+                evidence="Found HttpLoggingInterceptor + BODY without BuildConfig reference.",
+                remediation="Enable BODY logging strictly when BuildConfig.DEBUG is true and redact Authorization/password fields.",
+            ))
+        if found_oauth_secret_dex:
+            findings.append(Finding(
+                check_id="AND-RECON-04",
+                title="OAuth2 client_credentials / client_secret Reference in DEX Bytecode",
+                category="MASVS-AUTH",
+                tab_index=1,
+                severity=Severity.HIGH,
+                status=CheckStatus.NEEDS_REVIEW,
+                cwe_id="CWE-798",
+                description="DEX references OAuth2 client_credentials grant alongside client_secret; verify confidential credentials are not embedded in the APK.",
+                evidence="Matched client_credentials + client_secret/customer_damage_client_secret in DEX (values not echoed).",
+                remediation="Migrate mobile clients to Authorization Code Flow with PKCE and move confidential client secrets to a secure backend.",
+            ))
+        if found_qr_vin_sink:
+            findings.append(Finding(
+                check_id="AND-CODE-05",
+                title="QR/Barcode Encoder Receives VIN Input (Verify Strict Format Validation)",
+                category="MASVS-CODE",
+                tab_index=7,
+                severity=Severity.MEDIUM,
+                status=CheckStatus.NEEDS_REVIEW,
+                cwe_id="CWE-20",
+                description="DEX combines QR/Barcode encoding APIs with VIN field references; verify strict 17-character allowlist validation prior to QR generation.",
+                evidence="Matched BarcodeEncoder/QRCodeWriter + VIN reference in DEX.",
+                remediation="Validate VIN against the strict 17-char alphanumeric ISO 3779 regex before encoding into QR payloads.",
+            ))
 
         return findings
 
@@ -276,6 +358,7 @@ class EnhancedNativeEngine:
 
             for lib_name, arch_paths in lib_map.items():
                 missing_canary_archs: List[str] = []
+                unstripped_archs: List[str] = []
                 unsafe_found: Set[str] = set()
                 fortified_found: Set[str] = set()
 
@@ -289,6 +372,8 @@ class EnhancedNativeEngine:
 
                     if not has_canary:
                         missing_canary_archs.append(arch)
+                    if b".symtab" in elf_bytes or b".debug_info" in elf_bytes or b".debug_str" in elf_bytes:
+                        unstripped_archs.append(arch)
 
                     for s in unsafe_symbols:
                         if s in elf_bytes:
@@ -308,6 +393,20 @@ class EnhancedNativeEngine:
                         description=f"Shared library '{lib_name}' lacks stack canaries across {len(missing_canary_archs)} architecture(s).",
                         evidence=f"Vulnerable architectures ({len(missing_canary_archs)}): {', '.join(missing_canary_archs)}\nLocations:\n" + "\n".join(f"- {p}" for p in arch_paths),
                         remediation="Compile with -fstack-protector-strong or -fstack-protector-all."
+                    ))
+
+                if unstripped_archs:
+                    findings.append(Finding(
+                        check_id="AND-CODE-07",
+                        title=f"Unstripped Debug/Symbol Table in Native Library: {lib_name}",
+                        category="MASVS-RESILIENCE",
+                        tab_index=7,
+                        severity=Severity.LOW,
+                        status=CheckStatus.FAIL,
+                        cwe_id="CWE-200",
+                        description=f"Shared library '{lib_name}' retains .symtab/.debug_* symbol sections across {len(unstripped_archs)} architecture(s), easing reverse engineering.",
+                        evidence=f"Unstripped architectures: {', '.join(sorted(set(unstripped_archs)))}",
+                        remediation="Strip native binaries in release builds (e.g., llvm-strip --strip-all).",
                     ))
 
                 if unsafe_found and not fortified_found:

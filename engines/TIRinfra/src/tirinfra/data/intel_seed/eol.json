@@ -46,5 +46,21 @@
     "status": "end_of_support_risk",
     "eol_date": "2021-12-31",
     "advisory": "Legacy Hikvision 4.x firmware train may no longer receive security patches."
+  },
+  {
+    "vendor": "oracle",
+    "product": "mysql 4.",
+    "version_prefix": "4.",
+    "status": "end_of_life",
+    "eol_date": "2008-12-31",
+    "advisory": "MySQL 4.x is severely End-of-Life with unpatched vulnerabilities; upgrade to MySQL 8.x/LTS and isolate TCP/3306."
+  },
+  {
+    "vendor": "oracle",
+    "product": "mysql 5.",
+    "version_prefix": "5.",
+    "status": "end_of_life",
+    "eol_date": "2023-10-25",
+    "advisory": "MySQL 5.x reached End-of-Life; upgrade to MySQL 8.x/LTS and restrict TCP/3306."
   }
 ]

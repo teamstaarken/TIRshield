@@ -16,8 +16,16 @@ from .api import (
     probe_api_input_fuzzing,
     probe_api_jwt_and_oauth,
     probe_api_rate_limiting,
+    probe_api_schema_and_param_omission,
     probe_api_sensitive_data,
     probe_api_spec_validation,
+    probe_file_upload_validation,
+    probe_form_auth_and_pii_hygiene,
+    probe_get_logout_csrf,
+    probe_identity_binding_headers,
+    probe_logout_revocation,
+    probe_otp_rate_limiting,
+    probe_presigned_and_report_exposure,
 )
 from .core.qa import map_cwe_to_owasp_2025
 from .engines import probe_business_logic_workflows, probe_ssrf_oob
@@ -387,6 +395,14 @@ class ToolDispatcher:
             "api_rate_limit": probe_api_rate_limiting,
             "api_sensitive_data": probe_api_sensitive_data,
             "api_fuzz_input": probe_api_input_fuzzing,
+            "api_identity_binding": probe_identity_binding_headers,
+            "api_logout_revocation": probe_logout_revocation,
+            "api_presigned_exposure": probe_presigned_and_report_exposure,
+            "api_upload_validation": probe_file_upload_validation,
+            "api_param_omission": probe_api_schema_and_param_omission,
+            "api_get_logout_csrf": probe_get_logout_csrf,
+            "api_form_hygiene": probe_form_auth_and_pii_hygiene,
+            "api_otp_rate_limit": probe_otp_rate_limiting,
             # Phase 2: gRPC, WebSocket, Business Logic Workflows & Controlled OOB SSRF
             "api_grpc_security": probe_grpc_security,
             "api_websocket_security": probe_websocket_security,

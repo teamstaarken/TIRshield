@@ -118,6 +118,12 @@ def build_parser() -> argparse.ArgumentParser:
     serve_cmd.add_argument("--port", type=int, default=8000, help="Bind port (default: 8000).")
     serve_cmd.add_argument("--reload", action="store_true", help="Enable auto-reload for development.")
 
+    dnssec_cmd = sub.add_parser("dnssec", help="Check DNSSEC via offline dig output file or opt-in live query.")
+    dnssec_cmd.add_argument("--domain", required=True, help="Target domain.")
+    dnssec_cmd.add_argument("--dig-file", help="Path to saved `dig +dnssec` text output (offline).")
+    dnssec_cmd.add_argument("--live", action="store_true", help="Opt in to live `dig +dnssec` DNS query.")
+    dnssec_cmd.add_argument("--output", help="Optional JSON output path.")
+
     return parser
 
 
@@ -424,6 +430,22 @@ def main(argv: list[str] | None = None) -> int:
         import uvicorn
 
         uvicorn.run("siig.app:app", host=args.host, port=args.port, reload=args.reload)
+        return 0
+
+    if args.command == "dnssec":
+        from siig.dnssec import check_dnssec_live, parse_dig_dnssec_output
+
+        if args.dig_file:
+            raw = Path(args.dig_file).read_text(encoding="utf-8", errors="ignore")
+            res = parse_dig_dnssec_output(args.domain, raw)
+            res["status"] = "completed"
+        else:
+            res = check_dnssec_live(args.domain, opt_in=bool(args.live))
+        if args.output:
+            out_p = Path(args.output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(res, indent=2), encoding="utf-8")
+        console.print_json(json.dumps(res))
         return 0
 
     parser.print_help()

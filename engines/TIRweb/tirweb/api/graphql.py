@@ -139,6 +139,56 @@ async def probe_api_graphql_deep(
                             )
                         )
 
+                # Explicit check for recovery secrets & client-controlled role mutation args (Docked API-001/API-002)
+                schema_types = data_obj["__schema"].get("types") or []
+                recovery_hits: list[str] = []
+                role_mutations: list[str] = []
+                for t in schema_types:
+                    if not isinstance(t, dict) or str(t.get("name", "")).startswith("__"):
+                        continue
+                    tname = str(t.get("name", ""))
+                    for fld in t.get("fields") or []:
+                        if not isinstance(fld, dict):
+                            continue
+                        fname = str(fld.get("name", ""))
+                        if any(tok in fname.lower() for tok in ("resetpasswordcode", "backupcode", "verificationcode", "passwordhash")):
+                            recovery_hits.append(f"{tname}.{fname}")
+                        if tname.lower() == "mutation" and any(k in fname.lower() for k in ("updateuser", "edituser", "setrole")):
+                            arg_names = [str(a.get("name", "")).lower() for a in (fld.get("args") or []) if isinstance(a, dict)]
+                            if any("role" in a or "input" in a for a in arg_names):
+                                role_mutations.append(fname)
+                if recovery_hits:
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_graphql_deep:recovery_secret_fields:{path}",
+                            title=f"Account-Recovery Secret Field(s) Exposed in GraphQL Schema ({path})",
+                            severity="Critical",
+                            evidence=f"Schema exposes sensitive recovery/auth field(s): {', '.join(sorted(set(recovery_hits))[:10])}.",
+                            remediation="Remove recovery codes and password hashes from GraphQL object types and enforce strict field-level authorization.",
+                            cwe="CWE-200",
+                            confidence="CONFIRMED",
+                            endpoint=path,
+                            method="POST",
+                            owasp_api="API3:2023 Broken Object Property Level Authorization",
+                        )
+                    )
+                if role_mutations:
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_graphql_deep:role_mutation_surface:{path}",
+                            title=f"Verify Role-Attribute Authorization on GraphQL Mutation(s): {', '.join(sorted(set(role_mutations)))}",
+                            severity="Medium",
+                            evidence=f"Schema advertises user-update mutation(s) ({', '.join(sorted(set(role_mutations)))}); verify low-privileged roles cannot modify 'role' or nested objects.",
+                            remediation="Treat role/privilege fields strictly as server-controlled and enforce role-based authorization before executing mutations.",
+                            cwe="CWE-269",
+                            confidence="SIGNAL",
+                            finding_type="OBSERVATION",
+                            endpoint=path,
+                            method="POST",
+                            owasp_api="API5:2023 Broken Function Level Authorization",
+                        )
+                    )
+
             # Check GraphiQL / Playground UI exposure via GET Accept: text/html
             try:
                 ui_resp = await client.get(gql_url, headers={"Accept": "text/html"})
@@ -222,6 +272,33 @@ async def probe_api_graphql_deep(
                             remediation="Disable GraphQL field suggestions in production error formatters.",
                             cwe="CWE-209",
                             finding_type="MISCONFIGURATION",
+                            endpoint=path,
+                            method="POST",
+                            owasp_api="API8:2023 Security Misconfiguration",
+                        )
+                    )
+            except httpx.HTTPError:
+                pass
+
+            # Check GraphQL malformed input panic / uncaught exception handling (Docked API-006)
+            try:
+                panic_resp = await client.post(
+                    gql_url,
+                    json={"query": 'query { queryUser(filter: { id: "___tirweb_invalid_id___" }) { __typename } }'},
+                )
+                p_low = panic_resp.text.lower()
+                if panic_resp.status_code >= 500 or any(
+                    sig in p_low for sig in ("a panic was trapped", "stack trace was logged", "panic: runtime error")
+                ):
+                    findings.append(
+                        ProbeFinding(
+                            rule_id=f"{check.id}:api_graphql_deep:server_panic:{path}",
+                            title=f"GraphQL Server-Side Panic / Uncaught Exception on Malformed Input ({path})",
+                            severity="Medium",
+                            evidence=f"POST {gql_url} with malformed filter ID returned HTTP {panic_resp.status_code} indicating an unhandled server panic/exception.",
+                            remediation="Validate GraphQL input types before resolver execution, trap exceptions safely, and return controlled GraphQL errors without internal details.",
+                            cwe="CWE-248",
+                            confidence="CONFIRMED",
                             endpoint=path,
                             method="POST",
                             owasp_api="API8:2023 Security Misconfiguration",

@@ -300,6 +300,28 @@ class IntakeEngine:
                 evidence=f"Subject: {cert_info.get('subject')}\nIssuer: {cert_info.get('issuer')}\nSHA-256: {cert_info.get('fingerprint_sha256')}",
                 remediation="Sign release APKs using a production release keystore protected via secure CI/CD secrets.",
             ))
+        else:
+            # Check for individual developer personal name in release certificate CN= (FX-23)
+            cn_match = re.search(r"(?i)\bCN=([^,]+)", str(cert_info.get("subject", "")))
+            if cn_match:
+                cn_val = cn_match.group(1).strip()
+                org_tokens = ("inc", "ltd", "llc", "corp", "pvt", "private", "limited", "tech", "dev", "team", "release", "app", "mobile", "security", "android", "google", "solutions", "systems")
+                words = cn_val.split()
+                if len(words) in {2, 3} and all(w.isalpha() and w[0].isupper() for w in words) and not any(t in cn_val.lower() for t in org_tokens):
+                    findings.append(Finding(
+                        check_id="AND-RECON-01",
+                        title="APK Signing Certificate Discloses Individual Developer Identity",
+                        category="Information Gathering and Static Setup",
+                        tab_index=1,
+                        severity=Severity.INFO,
+                        status=CheckStatus.NEEDS_REVIEW,
+                        analysis_type=AnalysisType.STATIC,
+                        source_file="META-INF/",
+                        cwe_id="CWE-16",
+                        description="Release signing certificate subject CN appears to contain an individual name rather than an organizational identity.",
+                        evidence=f"Subject CN: {cn_val}",
+                        remediation="Use a generic organizational certificate subject (e.g., CN=Example Engineering) for future release signing keys.",
+                    ))
 
         suspicious = inventory.get("suspicious_package_indicators", [])
         if suspicious:

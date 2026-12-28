@@ -25,6 +25,7 @@ class LogcatWatcher:
             "API / Secret Key": re.compile(r'(?i)(api[_-]?key|client[_-]?secret|auth[_-]?token)\s*[:=]\s*["\']?([a-zA-Z0-9_\-]{16,})'),
             "OTP / Security PIN": re.compile(r'(?i)(otp|pin|mpin|passcode)\s*[:=]\s*["\']?(\d{4,8})["\']?'),
             "Authentication Endpoint / Payload": re.compile(r"(?i)https?://[^\s\"']+/(?:authenticate|login|signin|gettoken|oauth/token)"),
+            "Analytics / User ID Log Leakage": re.compile(r'(?i)(?:FirebaseSessions|Analytics).{0,60}(?:user[_-]?id|screen_view)|user[_-]?id["\']?\s*[:=]\s*["\']?[A-Za-z0-9._\-@]{3,}'),
             "Unhandled Exception Stack Trace": re.compile(r"(FATAL EXCEPTION|java\.lang\.[a-zA-Z0-9_]+Exception)"),
         }
 

@@ -33,12 +33,17 @@ class AssetFileEngine:
             "AWS Access Key": re.compile(r"(A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}"),
             "Google Cloud API Key": re.compile(r"AIza[0-9A-Za-z\\-_]{35}"),
             "Basic Auth / Password in URL": re.compile(r"https?://[a-zA-Z0-9_]+:[a-zA-Z0-9_]+@[a-zA-Z0-9\.-]+"),
-            "Hardcoded Generic Secret": re.compile(r'(?i)(api[_-]?key|client[_-]?secret|auth[_-]?token|password)\s*[:=]\s*["\']([^"\']{6,})["\']')
+            "Hardcoded Generic Secret": re.compile(r'(?i)(api[_-]?key|client[_-]?secret|customer_damage_client_secret|auth[_-]?token|password)\s*[:=]\s*["\']([^"\']{6,})["\']')
         }
+        self._nonprod_re = re.compile(
+            r'(?i)(?:https?://[a-z0-9.\-]*(?:preprod|staging|dev|qa|uat)[a-z0-9.\-]*|app_environment["\']?\s*[:=]\s*["\']?(?:preprod|staging|dev|uat))'
+        )
+        self._seed_priv_re = re.compile(r'(?i)"(?:is_superuser|is_staff)"\s*:\s*true|"(?:phone_number|mobile)"\s*:\s*"[^"]{6,}"')
 
     def audit_assets_and_resources(self) -> List[Finding]:
         findings: List[Finding] = []
         scannable_text_exts = (".json", ".xml", ".properties", ".txt", ".env", ".yaml", ".yml", ".conf", ".js")
+        profile_cipher_values: Dict[str, List[str]] = {}
 
         with zipfile.ZipFile(self.apk_path, "r") as z:
             namelist = z.namelist()
@@ -93,5 +98,57 @@ class AssetFileEngine:
                                 evidence=f"Asset: {filename}\nPattern: {secret_name}\nSnippet: {match_sample}",
                                 remediation="Do not embed production keys or configuration secrets in assets. Retrieve credentials dynamically at runtime using secure key management."
                             ))
+
+                    # 3. Seed/demo profile files bundled in release assets (FX-12)
+                    base_name = filename.split("/")[-1].lower()
+                    if lower_name.startswith("assets/") and ("profile_" in base_name or "seed" in base_name or "demo" in base_name) and lower_name.endswith(".json"):
+                        if self._seed_priv_re.search(content):
+                            findings.append(Finding(
+                                check_id="AND-RECON-04",
+                                title=f"Sensitive Seed/Demo Profile Data in Release Asset: {filename.split('/')[-1]}",
+                                category="MASVS-STORAGE",
+                                tab_index=1,
+                                severity=Severity.LOW,
+                                status=CheckStatus.FAIL,
+                                cwe_id="CWE-200",
+                                description="Release APK bundles seed/demo JSON containing privileged role flags (is_staff/is_superuser) or contact PII.",
+                                evidence=f"Asset: {filename}",
+                                remediation="Strip seed/demo fixture JSON files and PII from release APK assets.",
+                            ))
+                        for val_match in re.findall(r'"(?:email|username)"\s*:\s*"([A-Za-z0-9+/=]{16,})"', content):
+                            profile_cipher_values.setdefault(val_match, []).append(filename)
+
+                    # 4. Non-production backend environment references in bundled assets (FX-22)
+                    np_match = self._nonprod_re.search(content)
+                    if lower_name.startswith(("assets/", "res/raw/")) and np_match:
+                        findings.append(Finding(
+                            check_id="AND-RECON-05",
+                            title=f"Non-Production Backend Reference in Asset: {filename.split('/')[-1]}",
+                            category="Information Gathering and Static Setup",
+                            tab_index=1,
+                            severity=Severity.INFO,
+                            status=CheckStatus.NEEDS_REVIEW,
+                            cwe_id="CWE-16",
+                            description="Bundled asset references a preprod/staging/dev/UAT backend host or app environment.",
+                            evidence=f"Asset: {filename}\nMatched: {np_match.group(0)[:100]}",
+                            remediation="Ensure release APKs target approved production endpoints only.",
+                        ))
+
+            # Flag identical encoded email/username ciphertexts repeated across multiple seed profiles (FX-05 / FX-12)
+            repeated = {v: files for v, files in profile_cipher_values.items() if len(set(files)) >= 2}
+            if repeated:
+                sample_files = sorted({f for fl in repeated.values() for f in fl})
+                findings.append(Finding(
+                    check_id="AND-CRYP-02",
+                    title="Identical Encoded User Identifiers Across Profile Assets (Static Key/IV Risk)",
+                    category="MASVS-CRYPTO",
+                    tab_index=3,
+                    severity=Severity.MEDIUM,
+                    status=CheckStatus.NEEDS_REVIEW,
+                    cwe_id="CWE-329",
+                    description="Identical encoded username/email values appear across multiple bundled profile JSON files, suggesting deterministic/fixed-key encryption without unique IV.",
+                    evidence=f"Repeated ciphertext count: {len(repeated)} across {', '.join(sample_files[:5])}",
+                    remediation="Use AES-GCM with random per-record IVs backed by Android Keystore and remove seed profiles from release builds.",
+                ))
 
         return findings

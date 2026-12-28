@@ -85,15 +85,47 @@ def _safe_markdown_to_html(text: str) -> str:
 
 
 def _validate_bundle_qa(findings: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """Run automated report QA checks (CVSS vs severity band, unconfirmed status, host mismatch)."""
+    """Run automated report QA checks (CVSS/severity, duplicates, blank URL, placeholders, mismatch)."""
     from urllib.parse import urlparse
 
     warnings: list[dict[str, str]] = []
+    seen_ids: dict[str, int] = {}
+    owasp_editions: set[str] = set()
+    url_counts: dict[str, int] = {}
+    for f in findings:
+        aff_n = str(f.get("asset") or "").strip().lower()
+        if aff_n:
+            url_counts[aff_n] = url_counts.get(aff_n, 0) + 1
+        comp_blob = " ".join(str(x) for x in (f.get("compliance_refs") or [])) + " " + str(f.get("category") or "")
+        if ":2021" in comp_blob:
+            owasp_editions.add("2021")
+        if ":2025" in comp_blob:
+            owasp_editions.add("2025")
+    if len(owasp_editions) > 1:
+        warnings.append({"finding_id": "REPORT-WIDE", "message": "Report mixes OWASP Top 10:2021 and Top 10:2025 tags; standardize to one edition."})
+    if len(findings) >= 5:
+        for u, cnt in url_counts.items():
+            if cnt == len(findings) and u.startswith(("http://", "https://")):
+                warnings.append({"finding_id": "REPORT-WIDE", "message": f"All {cnt} findings share identical affected URL '{u}'; verify per-finding endpoint/port accuracy."})
     url_host_re = re.compile(r"https?://([a-zA-Z0-9.\-]+)")
+    prose_cvss_re = re.compile(r"cvss\s*(?:v?[34]\.[01])?\s*[:=]\s*(\d+(?:\.\d+)?)", re.IGNORECASE)
+    placeholder_re = re.compile(
+        r"(\[critical\s*/\s*high|\[score\]|\[cwe-xxx\]|\[step\s+1\]|2\s+to\s+4\s+sentences)",
+        re.IGNORECASE,
+    )
     for f in findings:
         fid = str(f.get("engine_finding_id") or f.get("uid") or "UNKNOWN")
+        seen_ids[fid] = seen_ids.get(fid, 0) + 1
+        if seen_ids[fid] > 1:
+            warnings.append({"finding_id": fid, "message": f"Duplicate finding ID '{fid}' appears {seen_ids[fid]} time(s)."})
         sev = str(f.get("severity") or "Info").capitalize()
+        title = str(f.get("title") or "")
+        desc_raw = str(f.get("description") or "")
         raw_cvss = f.get("cvss_score")
+        if raw_cvss is None:
+            m_cvss = prose_cvss_re.search(f"{sev} {title} {desc_raw}")
+            if m_cvss:
+                raw_cvss = m_cvss.group(1)
         if raw_cvss is not None:
             try:
                 score = float(raw_cvss)
@@ -102,11 +134,17 @@ def _validate_bundle_qa(findings: list[dict[str, Any]]) -> list[dict[str, str]]:
                     warnings.append({"finding_id": fid, "message": f"Severity '{sev}' mismatches CVSS {score:.1f} (expected '{expected}')."})
             except (TypeError, ValueError):
                 pass
+        if placeholder_re.search(f"{sev} {title} {desc_raw} {f.get('evidence', '')} {f.get('remediation', '')}"):
+            warnings.append({"finding_id": fid, "message": "Contains unfilled template placeholder text."})
+        aff = str(f.get("asset") or "").strip()
+        if not aff:
+            warnings.append({"finding_id": fid, "message": "Affected URL / asset is blank."})
+        if desc_raw and "panic" in title.lower() and "panic" not in desc_raw.lower() and "exception" not in desc_raw.lower():
+            warnings.append({"finding_id": fid, "message": "Title mentions panic, but description does not describe a panic/exception (possible copy-paste mismatch)."})
         status = str(f.get("status") or "").lower()
-        desc_ev = f"{f.get('description', '')} {f.get('evidence', '')}".lower()
+        desc_ev = f"{desc_raw} {f.get('evidence', '')}".lower()
         if status == "open" and ("not confirmed" in desc_ev or "pending re-validation" in desc_ev):
             warnings.append({"finding_id": fid, "message": "Marked 'Open' despite unconfirmed / pending re-validation notes."})
-        aff = str(f.get("asset") or "")
         ev_text = str(f.get("evidence") or "")
         if aff.startswith(("http://", "https://")) and ev_text:
             aff_host = (urlparse(aff).hostname or "").lower()

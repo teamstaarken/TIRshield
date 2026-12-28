@@ -291,14 +291,15 @@ async def probe_tls_and_https(
         else:
             m = re.search(r"max-age=(\d+)", hsts, re.IGNORECASE)
             max_age = int(m.group(1)) if m else 0
-            if max_age < 15552000:
+            if max_age < 31536000:
+                preload_note = "" if "preload" in hsts.lower() else " Missing 'preload' directive."
                 findings.append(
                     ProbeFinding(
                         rule_id=f"{check.id}:httpx_tls:weak_hsts",
-                        title="Weak HSTS max-age Policy",
+                        title="Weak HSTS max-age Policy (< 1 Year)",
                         severity="Low",
-                        evidence=f"Strict-Transport-Security header has max-age={max_age} (< 180 days): '{hsts}'.",
-                        remediation="Set HSTS max-age to at least 31536000 (1 year).",
+                        evidence=f"Strict-Transport-Security header has max-age={max_age} (< 31536000s / 365 days): '{hsts}'.{preload_note}",
+                        remediation="Set HSTS max-age to at least 31536000 (1 year) with includeSubDomains (and preload once all subdomains support HTTPS).",
                         cwe="CWE-523",
                     )
                 )
@@ -352,7 +353,14 @@ HEADER_SPECS: list[tuple[str, str, str, str, str]] = [
     ),
 ]
 
-SENSITIVE_HEADER_LEAKS = ("server", "x-powered-by", "x-aspnet-version", "x-aspnetmvc-version")
+SENSITIVE_HEADER_LEAKS = (
+    "server",
+    "x-powered-by",
+    "x-powered-by-plesk",
+    "x-server",
+    "x-aspnet-version",
+    "x-aspnetmvc-version",
+)
 
 
 async def probe_security_headers(
@@ -453,6 +461,44 @@ async def probe_security_headers(
                 remediation="Strip origin cloud storage metadata headers via CDN response headers policy.",
                 cwe="CWE-200",
                 finding_type="MISCONFIGURATION",
+            )
+        )
+
+    # AWS CodeBuild CI/CD metadata header disclosure (BK WEB-02)
+    cb_hdrs = {k: v for k, v in headers.items() if k.startswith("x-amz-meta-codebuild-")}
+    if cb_hdrs:
+        arn_val = cb_hdrs.get("x-amz-meta-codebuild-buildarn", "")
+        cb_match = re.search(r"arn:aws[a-z\-]*:codebuild:([^:]+):(\d{12}):build/([^:\s]+)", arn_val, re.IGNORECASE)
+        cb_detail = (
+            f"region='{cb_match.group(1)}', account='{cb_match.group(2)}', project='{cb_match.group(3)}'"
+            if cb_match
+            else f"headers={sorted(cb_hdrs.keys())}"
+        )
+        findings.append(
+            ProbeFinding(
+                rule_id=f"{check.id}:httpx_headers:aws_codebuild_metadata",
+                title="AWS CodeBuild CI/CD Metadata Disclosed in Response Headers",
+                severity="Medium",
+                evidence=f"{resp.url} exposed {', '.join(sorted(cb_hdrs.keys()))} ({cb_detail}).",
+                remediation="Strip x-amz-meta-codebuild-* headers in S3 object upload metadata or CloudFront response headers policy.",
+                cwe="CWE-200",
+                confidence="CONFIRMED",
+                finding_type="MISCONFIGURATION",
+            )
+        )
+
+    # Deprecated X-XSS-Protection header hygiene (BK WEB-05)
+    xxss = headers.get("x-xss-protection", "")
+    if xxss.strip().startswith("1"):
+        findings.append(
+            ProbeFinding(
+                rule_id=f"{check.id}:httpx_headers:deprecated_x_xss_protection",
+                title="Deprecated X-XSS-Protection Header Present",
+                severity="Info",
+                evidence=f"{resp.url} returned deprecated header 'X-XSS-Protection: {xxss}'.",
+                remediation="Remove the deprecated X-XSS-Protection header and enforce a strict Content-Security-Policy instead.",
+                cwe="CWE-693",
+                finding_type="OBSERVATION",
             )
         )
 
@@ -642,6 +688,11 @@ DEFAULT_EXPOSURE_PATHS: list[tuple[str, str, str, str]] = [
     ("/phpmyadmin/", "phpMyAdmin", "Exposed phpMyAdmin Database Console", "High"),
     ("/actuator/env", "propertySources", "Exposed Spring Boot Actuator Environment Endpoint", "High"),
     ("/swagger-ui.html", "Swagger UI", "Exposed Public Swagger API Documentation", "Low"),
+    ("/log/log.txt", "@", "Publicly Accessible Application Log File (/log/log.txt)", "Medium"),
+    ("/logs/app.log", " ", "Publicly Accessible Application Log File (/logs/app.log)", "Medium"),
+    ("/website.zip", "PK", "Publicly Accessible Legacy Backup Archive (/website.zip)", "Medium"),
+    ("/backup.zip", "PK", "Publicly Accessible Backup Archive (/backup.zip)", "Medium"),
+    ("/old.html", "<html", "Publicly Accessible Legacy Page (/old.html)", "Low"),
 ]
 
 
@@ -675,7 +726,24 @@ async def probe_directory_and_default_pages(
                         severity=severity,  # type: ignore[arg-type]
                         evidence=f"GET {urljoin(target, path)} returned HTTP {resp.status_code} matching signature '{marker}'.",
                         remediation=f"Remove '{path}' from production or restrict access to internal management networks/VPN.",
-                        cwe="CWE-215",
+                        cwe="CWE-532" if "log" in path else ("CWE-548" if path.endswith(".zip") else "CWE-200"),
+                    )
+                )
+
+        # Check /.git/ directory presence indicator (301 redirect or 403 Forbidden) without following redirects (netmail #4)
+        async with build_async_client(ctx, follow_redirects=False) as no_redir:
+            git_resp = await no_redir.get(urljoin(target, "/.git/"))
+            if git_resp.status_code in {301, 302, 403}:
+                findings.append(
+                    ProbeFinding(
+                        rule_id=f"{check.id}:httpx_discovery:git_dir_indicator",
+                        title="Git Directory Indicator Detected on Production Server (/.git/)",
+                        severity="Low",
+                        evidence=f"GET {urljoin(target, '/.git/')} returned HTTP {git_resp.status_code} indicating a possible .git path on the server.",
+                        remediation="Remove .git directories from production web roots and block /.git/ explicitly at the reverse proxy.",
+                        cwe="CWE-548",
+                        confidence="SIGNAL",
+                        finding_type="MISCONFIGURATION",
                     )
                 )
 
@@ -703,6 +771,8 @@ STACK_TRACE_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Java JSON Parser Error", re.compile(r"(JsonParseException|MismatchedInputException|JsonSyntaxException)")),
     ("PHP Fatal / Warning Error", re.compile(r"(Fatal error:|Parse error:|Warning:.*on line \d+)")),
     ("Database / SQL Exception", re.compile(r"(ORA-\d{4,5}|SQLSyntaxErrorException|PG::SyntaxError|mysql_fetch_|sqlite3\.OperationalError)")),
+    ("SQL Server Always Encrypted / CEK Leak", re.compile(r"(column_encryption_key_name|column_encryption_key_database_name|Operand type clash.*encryption)", re.IGNORECASE)),
+    ("GraphQL / Go Unhandled Server Panic", re.compile(r"(a panic was trapped|stack trace was logged|panic:\s+runtime error)", re.IGNORECASE)),
 ]
 
 
@@ -879,10 +949,11 @@ async def probe_auth_surface(
             if not pw_inputs:
                 continue
 
+            slug = (urlparse(final_url).path or "/").strip("/").replace("/", "_") or "root"
             if final_url.startswith("http://"):
                 findings.append(
                     ProbeFinding(
-                        rule_id=f"{check.id}:httpx_auth_surface:http_login",
+                        rule_id=f"{check.id}:httpx_auth_surface:http_login:{slug}",
                         title="Login Form Served Over Unencrypted HTTP",
                         severity="High",
                         evidence=f"Password input field rendered on cleartext HTTP page: {final_url}",
@@ -895,7 +966,7 @@ async def probe_auth_surface(
                 if not re.search(r"autocomplete=['\"]?(off|new-password|current-password)['\"]?", inp, re.IGNORECASE):
                     findings.append(
                         ProbeFinding(
-                            rule_id=f"{check.id}:httpx_auth_surface:autocomplete",
+                            rule_id=f"{check.id}:httpx_auth_surface:autocomplete:{slug}",
                             title="Password Input Missing Explicit 'autocomplete' Attribute",
                             severity="Low",
                             evidence=f"Input element on {final_url}: {inp[:140]}",
@@ -1085,6 +1156,25 @@ async def probe_client_assets_and_sri(
                     )
                 )
 
+        # Outdated jQuery library version detection (< 3.7.0, e.g., 3.6.0 / 2.x / 1.x)
+        jq_m = re.search(r"jquery[-.](\d+)\.(\d+)(?:\.(\d+))?", src, re.IGNORECASE)
+        if jq_m:
+            maj, min_v = int(jq_m.group(1)), int(jq_m.group(2))
+            ver_str = jq_m.group(0)
+            if (maj, min_v) < (3, 7):
+                findings.append(
+                    ProbeFinding(
+                        rule_id=f"{check.id}:httpx_client_assets:outdated_jquery:{maj}_{min_v}",
+                        title=f"Outdated jQuery Library Detected ({ver_str})",
+                        severity="Low",
+                        evidence=f"Page {final_url} references outdated jQuery script '{src}'.",
+                        remediation="Upgrade jQuery to >= 3.7.x / 4.x and monitor frontend libraries with npm audit or Retire.js.",
+                        cwe="CWE-1104",
+                        confidence="CONFIRMED",
+                        finding_type="MISCONFIGURATION",
+                    )
+                )
+
     for m in _STORAGE_PATTERN.finditer(resp.text):
         storage_api, key_name = m.group(1), m.group(2)
         if _SENSITIVE_STORAGE_KEY.search(key_name):
@@ -1157,6 +1247,34 @@ KNOWN_BANNER_CVES: list[tuple[re.Pattern[str], str, str, str, str]] = [
         "Medium",
         "CVE-2021-23017",
         "Upgrade Nginx to the latest mainline/stable release and enable 'server_tokens off;'.",
+    ),
+    (
+        re.compile(r"PHP/8\.0\.\d+", re.IGNORECASE),
+        "End-of-Life PHP 8.0 Runtime Disclosed",
+        "Low",
+        "EOL-PHP-8.0",
+        "Upgrade PHP to a supported 8.2/8.3+ branch and set 'expose_php = Off'.",
+    ),
+    (
+        re.compile(r"Microsoft-IIS/10\.0", re.IGNORECASE),
+        "Microsoft IIS 10.0 Banner Disclosed (Verify Patch Baseline)",
+        "Low",
+        "REVIEW-IIS-10.0",
+        "Suppress the Server header via URL Rewrite / Request Filtering and keep Windows Server patches current.",
+    ),
+    (
+        re.compile(r"(AfterlogicDAVServer|sabre/dav|Eint3)", re.IGNORECASE),
+        "Specialized Mail/WebDAV Platform Banner Disclosed",
+        "Low",
+        "REVIEW-MAIL-DAV-BANNER",
+        "Suppress X-Server/Server/WWW-Authenticate product banners and restrict DAV ports to authorized IPs.",
+    ),
+    (
+        re.compile(r"nginx/1\.(2[0-4])\.", re.IGNORECASE),
+        "Dated Nginx Stable Branch Disclosed (Verify Backported Patches)",
+        "Low",
+        "REVIEW-NGINX-1.20-1.24",
+        "Verify vendor backported security patches, upgrade to a current supported Nginx release, and set 'server_tokens off;'.",
     ),
 ]
 
@@ -1657,7 +1775,10 @@ async def probe_cors_policy(
         async with build_async_client(
             ctx,
             follow_redirects=False,
-            headers={"Origin": canary_origin},
+            headers={
+                "Origin": canary_origin,
+                "Access-Control-Request-Method": "POST",
+            },
         ) as client:
             resp = await client.options(target)
             if resp.status_code >= 400:
