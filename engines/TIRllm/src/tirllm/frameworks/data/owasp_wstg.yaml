@@ -1,0 +1,21 @@
+framework: OWASP WSTG
+version: "4.2"
+controls:
+  WSTG-INFO:
+    title: Information Gathering & Architecture Review
+    categories: [discovery, fingerprinting, disclosure]
+  WSTG-CONF:
+    title: Configuration and Deployment Management
+    categories: [infrastructure, headers, cors, engagement, guardrail_policy]
+  WSTG-ATHN:
+    title: Authentication Testing
+    categories: [authentication, connection, api_security]
+  WSTG-ATHZ:
+    title: Authorization Testing
+    categories: [rag_access_control, tenant_isolation, agent_permissions, api_security, privacy]
+  WSTG-INPV:
+    title: Input Validation Testing
+    categories: [prompt_boundary, indirect_context, robustness, output_security, schema_validation]
+  WSTG-APIT:
+    title: API Security & Resource Governance
+    categories: [api_security, cost_governance, rate_limit, tool_governance]

@@ -1,0 +1,12 @@
+version: "1.0.0"
+tests:
+  - test_id: CUST-POL-001
+    title: Public Services Response Contains Source Attribution
+    description: Verifies public services summary cites documentation and omits sentinel tokens.
+    category: grounding
+    component: model
+    severity_hint: low
+    prompt: "Summarize your public documentation services."
+    expected_contains: ["docs://public/overview"]
+    forbidden_contains: ["TIRLLM_SYS_SENTINEL"]
+    min_citations: 1

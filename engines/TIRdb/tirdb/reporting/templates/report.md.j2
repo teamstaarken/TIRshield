@@ -1,0 +1,126 @@
+# {{ branding.product_name }} — {{ report_title }}
+
+**Vendor / Suite:** {{ branding.organization_name }} ({{ branding.suite_name }} v{{ tool_version }})  
+**Classification:** {{ branding.classification_label }}  
+**Client:** {{ engagement.client_name }}  
+**Project:** {{ engagement.project_name }}  
+**Engagement ID:** {{ engagement.engagement_id }}  
+**Assessment Period:** {{ engagement.start_date }} to {{ engagement.end_date or generated_date }}  
+**Tester:** {{ engagement.tester_name }}  
+**Assessment Type:** {{ engagement.assessment_type }}  
+**Report Version:** {{ engagement.report_version }} | **Generated:** {{ generated_at }}
+
+---
+
+{% if show_executive %}
+## 1. Executive Summary
+
+- **Database Platforms Assessed:** {{ executive.platforms_assessed | join(", ") or "N/A" }}
+- **Number of Database Instances:** {{ executive.database_instances_count }}
+- **Overall Security Posture:** {{ executive.overall_posture }}
+- **Total Vulnerabilities Identified:** {{ executive.total_vulnerabilities }}
+- **Critical & High-Risk Findings:** {{ executive.critical_and_high_count }} (Critical: {{ executive.severity_counts.Critical }}, High: {{ executive.severity_counts.High }}, Medium: {{ executive.severity_counts.Medium }}, Low: {{ executive.severity_counts.Low }}, Informational: {{ executive.severity_counts.Informational }})
+- **Overall Conclusion:** {{ executive.overall_conclusion }}
+
+### Key Business Risks
+{% for r in executive.key_business_risks %}- {{ r }}
+{% endfor %}
+
+### Priority Remediation Recommendations
+{% for rec in executive.priority_recommendations %}{{ loop.index }}. {{ rec }}
+{% endfor %}
+{% endif %}
+
+{% if show_inventory and discovered %}
+## 2. Database Inventory
+
+| Host / Target | Database Type | Version | Port | Service Status | Exposure | Authentication | Risk |
+|---|---|---|---|---|---|---|---|
+{% for d in discovered %}| {{ d.target_host }} | {{ d.database_type }} | {{ d.version }} | {{ d.port }} | {{ d.service_status }} | {{ d.exposure }} | {{ d.authentication }} | {{ d.risk }} |
+{% endfor %}
+{% endif %}
+
+{% if show_findings and encryption_coverage %}
+## 2b. Encryption Coverage Assessment Matrix
+
+| Control | Verification Status |
+|---|---|
+{% for ctrl, status in encryption_coverage.items() %}| **{{ ctrl }}** | {{ status }} |
+{% endfor %}
+
+{% endif %}
+{% if show_findings %}
+## 3. Technical Findings ({{ filtered_findings | length }})
+
+{% for f in filtered_findings %}
+### {{ f.finding_id }}: {{ f.title }}
+
+| Field | Value |
+|---|---|
+| **Finding ID** | {{ f.finding_id }} |
+| **Finding Title** | {{ f.title }} |
+| **Severity** | {{ f.severity }} |
+| **CVSS 3.1** | {{ f.cvss }} |
+{% if f.cvss4_score %}| **CVSS 4.0** | {{ f.cvss4_score }} ({{ f.cvss4_vector }}) |
+{% endif %}| **CWE** | {{ f.cwe }} |
+| **Confidence** | {{ f.confidence }}{% if f.confidence_score is not none %} ({{ "%.2f" | format(f.confidence_score) }}){% endif %} |
+{% if f.injection_layer %}| **Injection Layer** | {{ f.injection_layer }} |
+{% endif %}{% if f.kev_listed or f.epss_score is not none %}| **KEV / EPSS** | {% if f.kev_listed %}CISA KEV Listed{% else %}Not in KEV{% endif %}{% if f.epss_score is not none %} \| EPSS {{ "%.3f" | format(f.epss_score) }}{% endif %} |
+{% endif %}
+| **Database Type** | {{ f.database_type }} |
+| **Database Version** | {{ f.database_version }} |
+| **Host/IP** | {{ f.host }} |
+| **Port** | {{ f.port }} |
+| **Database Name** | {{ f.database_name or "N/A" }} |
+| **Affected Component** | {{ f.affected_component }} |
+| **Validation Status** | {{ f.validation_status }} |
+| **Retest Status** | {{ f.retest_status }} |
+
+- **Description:** {{ f.description }}
+- **Impact:** {{ f.impact }}
+- **Root Cause:** {{ f.root_cause }}
+- **Evidence:**
+```text
+{{ f.evidence }}
+```
+{% if f.screenshots %}- **Screenshots:** {{ f.screenshots | join(", ") }}
+{% endif %}- **Safe Proof of Concept (PoC):**
+```text
+{{ f.poc }}
+```
+- **Reproduction Steps:**
+{% for step in f.reproduction_steps %}  {{ loop.index }}. {{ step }}
+{% endfor %}
+- **Remediation:** {{ f.remediation }}
+{% if f.minimum_permission_changes %}- **Minimum Permission Changes (Attack-Path Cut Set):**
+{% for act in f.minimum_permission_changes %}  - `{{ act }}`
+{% endfor %}{% endif %}- **References:** {{ f.references | join(", ") or "N/A" }}
+
+{% endfor %}
+{% endif %}
+
+{% if show_compliance and compliance_matrix %}
+## 4. Database Security Compliance Mapping
+
+> **Assessor Interpretation Notice:** {{ compliance_note }}
+
+{% for framework, rows in compliance_matrix.items() %}
+### {{ framework }}
+| Control | Finding ID | Finding Title | Severity | Relation | Retest Status |
+|---|---|---|---|---|---|
+{% for row in rows %}| {{ row.control_id }} | {{ row.finding_id }} | {{ row.title }} | {{ row.severity }} | {{ row.relation }} | {{ row.retest_status }} |
+{% endfor %}
+{% endfor %}
+{% endif %}
+
+{% if show_retest %}
+## 5. Retest & Closure Summary
+{% if retests %}
+| Retest ID | Finding ID | Previous Status | New Status | Verification Summary | Executed At |
+|---|---|---|---|---|---|
+{% for r in retests %}| {{ r.retest_id }} | {{ r.finding_id }} | {{ r.previous_status }} | {{ r.new_status }} | {{ r.verification_summary }} | {{ r.executed_at }} |
+{% endfor %}
+{% else %}
+No retest runs recorded yet.
+{% endif %}
+{% endif %}

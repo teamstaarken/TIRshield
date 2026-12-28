@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staarken AI</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=4.0" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <button id="newChatBtn" class="new-chat-pill" type="button">
+          <span class="icon">+</span>
+          <span class="label">New chat</span>
+        </button>
+
+        <div class="workspace-row">
+          <label for="workspaceSelect" class="scope-label">Workspace</label>
+          <div class="workspace-controls">
+            <select id="workspaceSelect" class="gemini-select">
+              <option value="baseline">Standards Baseline</option>
+            </select>
+            <button id="addWorkspaceBtn" class="mini-icon-btn" type="button" title="Create engagement workspace" aria-label="New Workspace">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section-title">Recent Chats</div>
+      <div class="chat-history-list" id="chatHistoryList"></div>
+
+      <div class="sidebar-footer">
+        <div class="scope-grid">
+          <div class="scope-container">
+            <label for="categoryScope" class="scope-label">Scope</label>
+            <select id="categoryScope" class="gemini-select">
+              <option value="ALL">All Knowledge</option>
+              <option value="VAPT">VAPT &amp; Attacks</option>
+              <option value="Compliance">Compliance &amp; Audits</option>
+              <option value="Cloud Security">Cloud Security</option>
+              <option value="vCISO">vCISO &amp; Strategy</option>
+              <option value="Red Team">Red Team Operations</option>
+              <option value="Policies">Policies &amp; SOPs</option>
+              <option value="Other">Other Documents</option>
+            </select>
+          </div>
+
+          <div class="scope-container scope-topk">
+            <label for="topKSelect" class="scope-label">Sources</label>
+            <select id="topKSelect" class="gemini-select">
+              <option value="4">4</option>
+              <option value="6">6</option>
+              <option value="8" selected>8</option>
+              <option value="12">12</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="inline-check">
+          <input type="checkbox" id="includeSupersededChk" />
+          <span>Include superseded versions (e.g. 2008)</span>
+        </label>
+
+        <div class="sidebar-doc-actions">
+          <button id="openStudioBtn" class="action-btn studio-btn" type="button">✨ Copilot Studio &amp; Eval</button>
+          <button id="openUploadBtn" class="action-btn upload-btn" type="button">📁 Upload Documents</button>
+          <button id="openLibraryBtn" class="action-btn library-btn" type="button">📚 Manage Library</button>
+          <button id="openDeleteBtn" class="action-btn delete-btn" type="button">🗑️ Delete Document</button>
+        </div>
+
+        <button id="themeToggle" class="theme-toggle-btn" type="button">☀️ Light Mode</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="toggleSidebarBtn" class="icon-button" type="button" title="Toggle Sidebar" aria-label="Toggle Sidebar">☰</button>
+          <div class="brand-title">Staarken <span>AI</span></div>
+          <span id="activeModelPill" class="model-pill" title="Click Copilot Studio → Models to change">llama3:8b · balanced</span>
+        </div>
+
+        <div class="topbar-right">
+          <div class="health-container">
+            <button id="healthBadgeBtn" class="health-badge" type="button" title="System Health Details">
+              <span class="health-dot" id="healthDot"></span>
+              <span id="healthText">Checking...</span>
+            </button>
+            <div id="healthPopover" class="health-popover hidden" role="dialog" aria-label="System Health">
+              <div class="popover-title">Local Workstation Status</div>
+              <div id="healthDetails" class="popover-body">Loading...</div>
+              <div class="popover-actions">
+                <button id="toggleWatcherBtn" class="mini-btn" type="button">Toggle Watcher</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="exportChatBtn" class="topbar-btn" type="button" title="Export conversation as Markdown" disabled>
+            ↓ Export .md
+          </button>
+        </div>
+      </header>
+
+      <section class="messages-container" id="messagesArea">
+        <div class="greeting-box" id="greetingBox">
+          <h1>Hello, Staarken Infosec</h1>
+          <p>Local-first cybersecurity &amp; compliance copilot with hybrid FTS5 + Qdrant retrieval, parent–child context, verification, and audit workflows.</p>
+          <div class="starter-chips">
+            <button type="button" class="starter-chip" data-prompt="Summarize key obligations and penalties under the DPDP Act and Rules.">DPDP obligations &amp; penalties</button>
+            <button type="button" class="starter-chip" data-prompt="Compare breach notification obligations across DPDP Act, IT Act Amendment Rules 2024, and ISO 27001.">Compare breach duties</button>
+            <button type="button" class="starter-chip" data-prompt="Explain ISO 27001 A.8.24 cryptography control implementation steps.">ISO 27001 A.8.24</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pinned Floating Input Capsule -->
+      <footer class="input-wrapper">
+        <div id="statusBar" class="status-indicator hidden">
+          <div class="gemini-sparkle"></div>
+          <span id="statusText">Staarken AI is retrieving evidence &amp; thinking...</span>
+          <button id="interruptBtn" type="button" class="stop-btn">Stop</button>
+        </div>
+
+        <div class="input-capsule">
+          <textarea
+            id="userInput"
+            class="gemini-textarea"
+            placeholder="Ask Staarken AI..."
+            rows="1"
+            autocomplete="off"
+            spellcheck="false"
+          ></textarea>
+          <button id="sendBtn" class="send-action-btn" type="button" aria-label="Send">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="disclaimer-text">Local-first RAG over authorized internal documents. Click any [SOURCE] badge to inspect excerpts and jump to the PDF page.</div>
+      </footer>
+    </main>
+
+    <!-- Slide-Over Citation Evidence Drawer -->
+    <aside id="evidenceDrawer" class="evidence-drawer hidden" aria-label="Citation Evidence">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-source-tag" id="drawerSourceId">SOURCE</div>
+          <h3 id="drawerDocName">Document</h3>
+        </div>
+        <button id="closeDrawerBtn" class="modal-close" type="button" aria-label="Close Evidence Drawer">&times;</button>
+      </div>
+      <div class="drawer-meta" id="drawerMeta"></div>
+      <div class="drawer-excerpt" id="drawerExcerpt"></div>
+      <div class="drawer-footer">
+        <a id="drawerOpenLink" class="btn-primary drawer-link" href="#" target="_blank" rel="noopener noreferrer">Open Source File</a>
+      </div>
+    </aside>
+  </div>
+
+  <!-- 1. Upload Modal Dialog (Multi-file + Drag & Drop + PII Redaction) -->
+  <div id="uploadModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Upload Documents</h3>
+        <button class="modal-close" data-close="uploadModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label for="uploadFolderSelect">Target Domain Folder</label>
+        <select id="uploadFolderSelect" class="modal-select">
+          <option value="vapt">VAPT &amp; Attacks</option>
+          <option value="compliance">Compliance &amp; Audits</option>
+          <option value="cloud-security">Cloud Security</option>
+          <option value="vciso">vCISO &amp; Strategy</option>
+          <option value="redteam">Red Team Operations</option>
+          <option value="policies">Policies &amp; SOPs</option>
+          <option value="other">Other Documents</option>
+        </select>
+
+        <label class="inline-check">
+          <input type="checkbox" id="uploadRedactPiiChk" />
+          <span>Mask PII &amp; secrets (Aadhaar, PAN, emails, tokens, keys) before indexing</span>
+        </label>
+
+        <label for="fileInput">Select or Drop Files (Documents, Archives, Images, Configs)</label>
+        <div id="dropZone" class="drop-zone">
+          <div class="drop-zone-prompt">Drag &amp; drop files here, or click to browse</div>
+          <input
+            type="file"
+            id="fileInput"
+            class="modal-file-input"
+            multiple
+            accept=".pdf,.docx,.xlsx,.csv,.tsv,.zip,.tar,.tar.gz,.tar.bz2,.tgz,.7z,.png,.jpg,.jpeg,.tiff,.bmp,.md,.txt,.json,.yaml,.yml,.xml,.py,.sh,.log,.conf,.ini"
+          />
+        </div>
+        <div id="selectedFilesList" class="selected-files-list"></div>
+        <div id="uploadProgressBar" class="progress-bar hidden">
+          <div id="uploadProgressFill" class="progress-fill"></div>
+        </div>
+        <span id="uploadStatusText" class="modal-status-text"></span>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" data-close="uploadModal" type="button">Cancel</button>
+        <button id="submitUploadBtn" class="btn-primary" type="button">Upload &amp; Index</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Manage Library Modal Dialog -->
+  <div id="libraryModal" class="modal-overlay hidden">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3>Knowledge Library Manager</h3>
+        <button class="modal-close" data-close="libraryModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body library-body">
+        <div id="indexingBanner" class="indexing-banner hidden"></div>
+        <div class="library-toolbar">
+          <input type="text" id="librarySearchInput" class="modal-input" placeholder="Search filenames or standards..." />
+          <select id="libraryCategoryFilter" class="modal-select toolbar-select">
+            <option value="ALL">All Categories</option>
+            <option value="VAPT">VAPT &amp; Attacks</option>
+            <option value="Compliance">Compliance &amp; Audits</option>
+            <option value="Cloud Security">Cloud Security</option>
+            <option value="vCISO">vCISO &amp; Strategy</option>
+            <option value="Red Team">Red Team Operations</option>
+            <option value="Policies">Policies &amp; SOPs</option>
+            <option value="Other">Other Documents</option>
+          </select>
+          <button id="refreshLibraryBtn" class="btn-cancel" type="button">Refresh</button>
+        </div>
+        <div class="library-table-wrap">
+          <table class="library-table">
+            <thead>
+              <tr>
+                <th>Document</th>
+                <th>Std / Year</th>
+                <th>Category</th>
+                <th>Chunks</th>
+                <th>Edition</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="libraryTableBody">
+              <tr><td colspan="7" class="table-empty">Loading library...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <span id="librarySummaryText" class="modal-status-text footer-left"></span>
+        <button class="btn-cancel" data-close="libraryModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Copilot Studio & Evaluation Modal -->
+  <div id="studioModal" class="modal-overlay hidden">
+    <div class="modal-card modal-card-xl">
+      <div class="modal-header">
+        <h3>Staarken Copilot Studio</h3>
+        <button class="modal-close" data-close="studioModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="studio-tabs">
+        <button type="button" class="studio-tab active" data-tab="workflows">Workflows</button>
+        <button type="button" class="studio-tab" data-tab="tabular">Spreadsheet SQL</button>
+        <button type="button" class="studio-tab" data-tab="eval">Eval Benchmark</button>
+        <button type="button" class="studio-tab" data-tab="models">Models &amp; Privacy</button>
+      </div>
+
+      <!-- Tab: Workflows -->
+      <div class="modal-body studio-pane" id="pane-workflows">
+        <div class="studio-grid">
+          <div class="studio-form">
+            <label for="wfTypeSelect">Workflow Template</label>
+            <select id="wfTypeSelect" class="modal-select">
+              <option value="gap_assessment">Policy Gap Assessment</option>
+              <option value="cross_mapping">Cross-Framework Mapping</option>
+              <option value="policy_draft">Policy / SOP Drafter &amp; Redliner</option>
+              <option value="audit_checklist">Audit Evidence Request (PBC) List</option>
+              <option value="vapt_enrich">VAPT Finding Enricher</option>
+            </select>
+            <label for="wfTitleInput">Deliverable Title</label>
+            <input type="text" id="wfTitleInput" class="modal-input" placeholder="e.g., DPDP & ISO 27001 Gap Review" />
+            <label for="wfFrameworksInput">Target Frameworks</label>
+            <input type="text" id="wfFrameworksInput" class="modal-input" value="ISO 27001, DPDP Act" />
+            <label for="wfInputText">Input Policy / Raw Scan / Scope Notes</label>
+            <textarea id="wfInputText" class="modal-textarea" rows="5" placeholder="Paste policy clauses, Nmap/Burp/Nessus output, or assessment scope..."></textarea>
+            <button id="runWorkflowBtn" class="btn-primary" type="button">Run Workflow</button>
+            <span id="wfStatusText" class="modal-status-text"></span>
+
+            <div class="studio-subhead">Saved Runs</div>
+            <div id="wfRunsList" class="runs-list"></div>
+          </div>
+
+          <div class="studio-output">
+            <div class="output-toolbar">
+              <span class="studio-subhead" id="wfOutputTitle">Output Preview</span>
+              <div class="row-actions" id="wfExportButtons">
+                <button type="button" class="mini-btn" data-wf-fmt="xlsx" disabled>.xlsx</button>
+                <button type="button" class="mini-btn" data-wf-fmt="docx" disabled>.docx</button>
+                <button type="button" class="mini-btn" data-wf-fmt="md" disabled>.md</button>
+              </div>
+            </div>
+            <div id="wfOutputArea" class="studio-output-box bot-markdown">Run a workflow or select a saved run to preview structured output.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Spreadsheet SQL -->
+      <div class="modal-body studio-pane hidden" id="pane-tabular">
+        <div class="studio-subhead">Registered Tables (Strictly Read-Only SQLite)</div>
+        <div id="tabularTablesList" class="tabular-tables-list">No spreadsheet tables registered yet. Upload or re-index an .xlsx/.csv file.</div>
+        <label for="tabularSqlInput">Read-Only SELECT Query</label>
+        <textarea id="tabularSqlInput" class="modal-textarea mono" rows="3" placeholder="SELECT * FROM ... LIMIT 25"></textarea>
+        <div class="row-actions">
+          <button id="runTabularSqlBtn" class="btn-primary" type="button">Run Query</button>
+          <span id="tabularStatusText" class="modal-status-text"></span>
+        </div>
+        <div id="tabularResultsWrap" class="library-table-wrap"></div>
+      </div>
+
+      <!-- Tab: Eval Benchmark -->
+      <div class="modal-body studio-pane hidden" id="pane-eval">
+        <div class="eval-toolbar">
+          <button id="runEvalBtn" class="btn-primary" type="button">Run Golden Benchmark</button>
+          <span id="evalStatusText" class="modal-status-text"></span>
+        </div>
+        <div id="evalMetricsRow" class="metrics-grid"></div>
+        <div class="studio-subhead">Add Benchmark Case</div>
+        <div class="library-toolbar">
+          <input type="text" id="evalQueryInput" class="modal-input" placeholder="Test question..." />
+          <input type="text" id="evalDocKwInput" class="modal-input toolbar-select" placeholder="Doc keyword (e.g. dpdp)" />
+          <button id="addEvalCaseBtn" class="btn-cancel" type="button">+ Add</button>
+        </div>
+        <div class="library-table-wrap">
+          <table class="library-table">
+            <thead>
+              <tr><th>Query</th><th>Category</th><th>Expected Docs</th><th>Type</th><th>Action</th></tr>
+            </thead>
+            <tbody id="evalCasesBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab: Models & Privacy -->
+      <div class="modal-body studio-pane hidden" id="pane-models">
+        <div class="studio-grid">
+          <div class="studio-form">
+            <div class="studio-subhead">Model &amp; Profile Routing</div>
+            <label for="modelProfileSelect">Operating Profile</label>
+            <select id="modelProfileSelect" class="modal-select">
+              <option value="fast">Fast Q&amp;A (top_k=5, 1024 tok)</option>
+              <option value="balanced">Balanced Analyst (top_k=8, 2048 tok)</option>
+              <option value="audit">Deep Compliance Audit (top_k=12, 3072 tok)</option>
+            </select>
+            <label for="llmModelSelect">Active Ollama LLM</label>
+            <select id="llmModelSelect" class="modal-select"></select>
+            <button id="saveModelCfgBtn" class="btn-primary" type="button">Apply Model Config</button>
+            <span id="modelStatusText" class="modal-status-text"></span>
+            <div id="hardwareInfoBox" class="info-card"></div>
+          </div>
+
+          <div class="studio-form">
+            <div class="studio-subhead">Local PII / Secret Scanner</div>
+            <textarea id="piiTestInput" class="modal-textarea" rows="5" placeholder="Paste text to check for Aadhaar, PAN, emails, tokens, AWS keys, passwords..."></textarea>
+            <div class="row-actions">
+              <button id="runPiiScanBtn" class="btn-primary" type="button">Scan &amp; Mask</button>
+              <span id="piiStatusText" class="modal-status-text"></span>
+            </div>
+            <div id="piiResultBox" class="info-card mono"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-cancel" data-close="studioModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Delete Modal Dialog -->
+  <div id="deleteModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Delete Document</h3>
+        <button class="modal-close" data-close="deleteModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label for="deleteFolderSelect">Select Domain Folder</label>
+        <select id="deleteFolderSelect" class="modal-select">
+          <option value="vapt">VAPT &amp; Attacks</option>
+          <option value="compliance">Compliance &amp; Audits</option>
+          <option value="cloud-security">Cloud Security</option>
+          <option value="vciso">vCISO &amp; Strategy</option>
+          <option value="redteam">Red Team Operations</option>
+          <option value="policies">Policies &amp; SOPs</option>
+          <option value="other">Other Documents</option>
+        </select>
+
+        <label for="deleteFileSelect">Select Document to Purge</label>
+        <select id="deleteFileSelect" class="modal-select">
+          <option value="">-- Select a document to purge --</option>
+        </select>
+        <span id="deleteStatusText" class="modal-status-text"></span>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" data-close="deleteModal" type="button">Cancel</button>
+        <button id="submitDeleteBtn" class="btn-danger" type="button">Purge Document</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js?v=4.0"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TIRwifi Central Wireless Security Dashboard</title>
+  <style>
+    body { font-family: "Segoe UI", Arial, sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; }
+    .wrap { max-width: 1120px; margin: 0 auto; background: #fff; padding: 24px 28px; border: 1px solid #cbd5e1; border-radius: 10px; }
+    h1 { margin-top: 0; color: #0f172a; border-bottom: 3px solid #0284c7; padding-bottom: 10px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 8px; font-weight: 700; font-size: 11px; }
+    .crit { background: #fee2e2; color: #991b1b; }
+    .ok { background: #dcfce7; color: #166534; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>TIRwifi Central Multi-Location Assessment Dashboard</h1>
+  <p>Consolidated posture across {{ summaries|length }} engagement(s). Generated at {{ generated_at }}.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Engagement ID</th><th>Client</th><th>Location</th><th>Status</th>
+        <th>AP Radios</th><th>BT/BLE</th><th>Total Findings</th><th>Critical / High</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for s in summaries %}
+      <tr>
+        <td><b>{{ s.engagement_id }}</b></td>
+        <td>{{ s.client_name }}</td>
+        <td>{{ s.location }}</td>
+        <td>{{ s.status }}</td>
+        <td>{{ s.ap_count }}</td>
+        <td>{{ s.bt_count }}</td>
+        <td>{{ s.total_findings }}</td>
+        <td>
+          {% if s.crit_high > 0 %}<span class="pill crit">{{ s.crit_high }}</span>
+          {% else %}<span class="pill ok">0</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

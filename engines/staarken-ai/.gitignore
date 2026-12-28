@@ -1,0 +1,51 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Local runtime databases & vector storage
+staarken.db
+staarken.db-wal
+staarken.db-shm
+tabular_data.db
+tabular_data.db-wal
+tabular_data.db-shm
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+qdrant_data/
+models/
+
+# Local user documents & processed files (folders are auto-created on startup)
+data/documents/
+data/processed/
+
+# PyInstaller build artifacts
+build/
+dist/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+__MACOSX/
+.vscode/
+.idea/
+*.log

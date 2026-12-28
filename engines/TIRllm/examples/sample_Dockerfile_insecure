@@ -1,0 +1,4 @@
+FROM python:3.12:latest
+ENV DEBUG=true
+COPY . /app
+CMD ["python", "app.py"]

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIRwifi Wireless Security Assessment Report — {{ engagement.client_name }}</title>
+  <style>
+    @page { size: A4; margin: 15mm 13mm 16mm 13mm; }
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #475569; --border: #cbd5e1;
+      --primary: {{ branding.primary_color }}; --accent: {{ branding.accent_color }};
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; font-family: "Segoe UI", Roboto, Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 12.5px; line-height: 1.5; }
+    @media print {
+      body { background: #fff; padding: 0; font-size: 9.5pt; }
+      .container { box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 0 !important; }
+      .filter-bar { display: none !important; }
+      .finding-card { page-break-inside: avoid; }
+    }
+    .container { max-width: 1180px; margin: 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px 32px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid var(--accent); padding-bottom: 14px; margin-bottom: 20px; }
+    .header h1 { margin: 0; font-size: 20px; color: var(--primary); }
+    .subtitle { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; background: #f1f5f9; border-radius: 8px; padding: 14px; margin-bottom: 20px; }
+    .meta-item b { display: block; font-size: 10.5px; text-transform: uppercase; color: var(--muted); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; margin: 14px 0 22px; }
+    .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; background: #fff; }
+    .kpi .num { font-size: 22px; font-weight: 700; }
+    .kpi.crit .num { color: #991b1b; } .kpi.high .num { color: #9a3412; } .kpi.med .num { color: #92400e; } .kpi.low .num { color: #1e40af; }
+    h2 { color: var(--primary); border-left: 4px solid var(--accent); padding-left: 10px; margin-top: 26px; font-size: 15.5px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 11.5px; }
+    th, td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; color: #1e293b; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 10.5px; font-weight: 700; }
+    .sev-Critical { background: #fee2e2; color: #991b1b; }
+    .sev-High { background: #ffedd5; color: #9a3412; }
+    .sev-Medium { background: #fef3c7; color: #92400e; }
+    .sev-Low { background: #dbeafe; color: #1e40af; }
+    .sev-Informational { background: #f1f5f9; color: #334155; }
+    .finding-card { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 14px; background: #fff; }
+    .finding-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px; }
+    .code-box { background: #0f172a; color: #e2e8f0; padding: 8px 10px; border-radius: 6px; font-family: Consolas, monospace; font-size: 11px; white-space: pre-wrap; word-break: break-word; }
+    .filter-bar { margin: 12px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn { border: 1px solid var(--border); background: #fff; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; }
+    .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .svg-wrap { margin: 12px 0; overflow-x: auto; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>TIRwifi Wireless Security Assessment Report</h1>
+      <div class="subtitle">
+        {{ branding.organization_name }} • {{ branding.suite_name }} •
+        App v{{ version_meta.app_version }} • Engine v{{ version_meta.engine_version }} •
+        Schema v{{ version_meta.db_schema_version }} • Template v{{ version_meta.report_template_version }} •
+        Build {{ version_meta.build_id }}
+      </div>
+    </div>
+    <div><img src="{{ logo_data_uri }}" alt="TIRwifi Logo" height="42" /></div>
+  </div>
+
+  <div class="meta-grid">
+    <div class="meta-item"><b>Engagement ID</b>{{ engagement.engagement_id }}</div>
+    <div class="meta-item"><b>Client</b>{{ engagement.client_name }}</div>
+    <div class="meta-item"><b>Project</b>{{ engagement.project_name }}</div>
+    <div class="meta-item"><b>Assessor</b>{{ engagement.assessor_name }}</div>
+    <div class="meta-item"><b>Location / Region</b>{{ engagement.location }} ({{ engagement.regulatory_region }})</div>
+    <div class="meta-item"><b>Generated At</b>{{ generated_at }}</div>
+  </div>
+
+  <h2>1. Executive Summary</h2>
+  <p>{{ exec_summary.overall_conclusion }} Overall Posture: <b>{{ exec_summary.overall_posture }}</b>.</p>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="num">{{ exec_summary.risk_summary.engagement_risk_index }}</div>Risk Index / 100</div>
+    <div class="kpi"><div class="num">{{ coverage.overall_coverage_pct }}%</div>Scope Coverage</div>
+    <div class="kpi"><div class="num">{{ exec_summary.total_findings }}</div>Total Items</div>
+    <div class="kpi crit"><div class="num">{{ exec_summary.severity_counts.Critical }}</div>Critical</div>
+    <div class="kpi high"><div class="num">{{ exec_summary.severity_counts.High }}</div>High</div>
+    <div class="kpi med"><div class="num">{{ exec_summary.severity_counts.Medium }}</div>Medium</div>
+    <div class="kpi low"><div class="num">{{ exec_summary.severity_counts.Low }}</div>Low</div>
+    <div class="kpi"><div class="num">{{ access_points|length }}</div>AP Radios</div>
+    <div class="kpi"><div class="num">{{ bluetooth_devices|length }}</div>BT/BLE Devices</div>
+    <div class="kpi"><div class="num">{{ (exec_summary.risk_summary.average_evidence_completeness * 100)|int }}%</div>Evidence Completeness</div>
+    <div class="kpi"><div class="num">{{ (exec_summary.risk_summary.average_finding_confidence * 100)|int }}%</div>Finding Confidence</div>
+    <div class="kpi"><div class="num">{{ (exec_summary.risk_summary.average_validation_strength * 100)|int }}%</div>Validation Strength</div>
+  </div>
+  {% if exec_summary.risk_summary.category_counts %}
+  <p><b>Finding Categories:</b>
+    {% for k, v in exec_summary.risk_summary.category_counts.items() %}{{ k }}: <b>{{ v }}</b>{% if not loop.last %} | {% endif %}{% endfor %}
+  </p>
+  {% endif %}
+  {% if exec_summary.risk_summary.risk_methodology %}
+  <details style="margin-bottom:14px;">
+    <summary style="cursor:pointer;font-weight:600;color:#1e293b;">Unified Risk Scoring Methodology (7 Factors)</summary>
+    <ul>{% for m in exec_summary.risk_summary.risk_methodology %}<li>{{ m }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+
+  <h2>2. Assessment Scope</h2>
+  <table>
+    <tr><th>Authorized SSIDs</th><td>{{ engagement.authorized_ssids | join(', ') or 'None specified' }}</td></tr>
+    <tr><th>Corporate / Guest SSIDs</th><td>Corporate: {{ engagement.corporate_ssids | join(', ') or 'N/A' }} | Guest: {{ engagement.guest_ssids | join(', ') or 'N/A' }}</td></tr>
+    <tr><th>Authorized CIDRs / Targets</th><td>{% if engagement.authorization_confirmed %}{{ engagement.authorized_targets | join(', ') or 'None Specified' }}{% else %}None Authorized (Provisional Passive Discovery Only — Unverified Scope){% endif %}</td></tr>
+    <tr><th>Authorization Reference</th><td>{% if engagement.authorization_confirmed %}{{ engagement.client_authorization_ref or 'Verified' }} (Verified=True){% else %}Not Supplied — Provisional Discovery Only (Verified=False){% endif %}</td></tr>
+    {% if network_profile %}<tr><th>Matched Network Profile</th><td>{{ network_profile.profile_name }} ({{ network_profile.profile_id }} | AuthVerified={{ network_profile.authorization_verified }})</td></tr>{% endif %}
+    <tr><th>Testing Window</th><td>{% if not engagement.authorization_confirmed %}Passive Provisional Discovery Window Only (Active Validation Blocked){% elif engagement.testing_window_start or engagement.testing_window_end %}{{ engagement.testing_window_start or 'Open' }} — {{ engagement.testing_window_end or 'Authorized End' }}{% else %}Authorized Engagement Window (No Time-Bound Restriction){% endif %}</td></tr>
+    <tr><th>Prohibited Tests</th><td>{{ engagement.prohibited_tests | join(', ') }}</td></tr>
+  </table>
+
+  <h2>3. Assessment Methodology, Coverage & Module Execution States</h2>
+  <p>TIRwifi strictly separates passive OS scanning (E1), passive 802.11 packet capture analysis (E1), configuration inspection (E2), authenticated network validation (E3), isolated controlled simulation (E4), and multi-source corroboration (E5). Overall Assessment Coverage: <b>{{ coverage.overall_coverage_pct }}%</b> ({{ coverage.total_assets_tested }}/{{ coverage.total_assets_in_scope }} scoped assets). QA Verification Score: <b>{{ qa_verification.quality_score_pct }}%</b>.</p>
+  {% if coverage.areas %}
+  <table>
+    <thead><tr><th>Assessment Area (M34)</th><th>Discovered</th><th>In Scope</th><th>Eligible</th><th>Tested</th><th>Assessed OK</th><th>Skipped</th><th>Blocked</th><th>Unsupported</th><th>Coverage</th><th>Status</th><th>Missing Inputs / Notes</th></tr></thead>
+    <tbody>
+    {% for a in coverage.areas %}
+      <tr>
+        <td>{{ a.area }}</td><td>{{ a.assets_found }}</td><td>{{ a.assets_in_scope }}</td><td>{{ a.assets_eligible | default(a.assets_in_scope) }}</td>
+        <td>{{ a.assets_tested }}</td><td>{{ a.assets_assessed_ok | default(a.assets_tested) }}</td><td>{{ a.assets_skipped | default(0) }}</td><td>{{ a.assets_blocked | default(0) }}</td><td>{{ a.assets_unsupported | default(0) }}</td><td>{{ a.coverage_pct }}%</td><td><b>{{ a.status }}</b></td>
+        <td>{{ (a.missing_inputs | join('; ')) or a.notes or '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if coverage.missing_inputs %}
+  <p><b>Coverage Limitations / Missing Inputs:</b> {{ coverage.missing_inputs | join(' | ') }}</p>
+  {% endif %}
+  {% if assessment_runs %}
+  <table>
+    <thead><tr><th>Module</th><th>Execution State</th><th>Tested / Scope (Coverage)</th><th>Sk / Blk / Unsup</th><th>Evidentiary Tiers</th><th>Summary & Missing Inputs</th></tr></thead>
+    <tbody>
+    {% for r in assessment_runs %}
+      <tr>
+        <td>{{ r.module_id }} — {{ r.module_name }}</td>
+        <td><b>{{ r.status }}</b></td>
+        <td>{% if r.assets_in_scope is defined %}{{ r.assets_tested }}/{{ r.assets_in_scope }} ({{ r.coverage_pct }}%){% else %}—{% endif %}</td>
+        <td>{{ r.assets_skipped | default(0) }} / {{ r.assets_blocked | default(0) }} / {{ r.assets_unsupported | default(0) }}</td>
+        <td>{{ r.detection_tiers_used | join(', ') }}</td>
+        <td>{{ r.summary }}{% if r.missing_inputs %} <br/><small><i>Missing: {{ r.missing_inputs | join('; ') }}</i></small>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h2>4. Wireless Network Inventory (SSIDs)</h2>
+  <table>
+    <thead><tr><th>SSID</th><th>Role</th><th>BSSIDs</th><th>Bands</th><th>Security Modes</th><th>Mixed Radio Sec</th></tr></thead>
+    <tbody>
+    {% for n in networks %}
+      <tr><td>{{ n.ssid }}</td><td>{{ n.network_role }}</td><td>{{ n.bssid_count }}</td><td>{{ n.bands | join(', ') }}</td><td>{{ n.security_modes | join(', ') }}</td><td>{{ n.mixed_security_across_radios }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>5. Access Point Details</h2>
+  <table>
+    <thead><tr><th>SSID</th><th>BSSID</th><th>Vendor (OUI)</th><th>Band / Ch</th><th>Standard</th><th>RSSI</th><th>Security / Cipher</th><th>PMF</th><th>Classification</th></tr></thead>
+    <tbody>
+    {% for ap in access_points %}
+      <tr>
+        <td>{{ ap.ssid }}</td><td><code>{{ ap.bssid }}</code></td><td>{{ ap.oui_vendor }}</td>
+        <td>{{ ap.band.value }} / {{ ap.channel }} ({{ ap.channel_width_mhz }}MHz)</td><td>{{ ap.wifi_standard }}</td>
+        <td>{{ ap.rssi_dbm if ap.rssi_dbm is not none else (ap.signal_percent ~ '%' if ap.signal_percent else 'N/A') }}</td>
+        <td>{{ ap.security_mode }} / {{ ap.cipher_suite }}</td><td>{{ ap.pmf_status.value }}</td>
+        <td><b>{{ ap.rogue_classification.value }}</b></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if topology.topology_svg %}<div class="svg-wrap">{{ topology.topology_svg | safe }}</div>{% endif %}
+  {% if topology.channel_svg %}<div class="svg-wrap">{{ topology.channel_svg | safe }}</div>{% endif %}
+  {% if topology.heatmap_svg %}<div class="svg-wrap">{{ topology.heatmap_svg | safe }}</div>{% endif %}
+
+  <h2>6. Rogue Access Point Findings</h2>
+  {% set m02 = findings_by_module.get('M02', []) %}
+  <p>{{ m02|length }} Rogue/Suspicious AP finding(s). Benign external neighbor APs are excluded from vulnerability alerts.</p>
+  {% for f in m02 %}<p>• <b>{{ f.finding_id }}</b> [{{ f.severity.value }}] {{ f.title }} — <i>{{ f.validation_status.value }}</i></p>{% endfor %}
+
+  <h2>7. WPA2 / WPA3 Findings</h2>
+  {% set m03 = findings_by_module.get('M03', []) %}
+  <p>{{ m03|length }} WPA2/WPA3 configuration or policy finding(s).</p>
+  {% for f in m03 %}<p>• <b>{{ f.finding_id }}</b> [{{ f.severity.value }}] {{ f.title }}</p>{% endfor %}
+
+  <h2>8. Enterprise Authentication Findings (802.1X / EAP)</h2>
+  {% set m04 = findings_by_module.get('M04', []) %}
+  <p>{{ m04|length }} WPA-Enterprise / EAP / RADIUS finding(s).</p>
+  {% for f in m04 %}<p>• <b>{{ f.finding_id }}</b> [{{ f.severity.value }}] {{ f.title }}</p>{% endfor %}
+
+  <h2>9. Evil Twin & Impersonation Assessment</h2>
+  {% set m05 = findings_by_module.get('M05', []) %}
+  <p>{{ m05|length }} Evil Twin / client certificate validation finding(s).</p>
+  {% for f in m05 %}<p>• <b>{{ f.finding_id }}</b> [{{ f.severity.value }}] {{ f.title }}</p>{% endfor %}
+
+  <h2>10. Guest Network Isolation Findings</h2>
+  {% set m06 = findings_by_module.get('M06', []) %}
+  <p>{{ m06|length }} Guest-to-Corporate VLAN or peer isolation finding(s).</p>
+  {% for f in m06 %}<p>• <b>{{ f.finding_id }}</b> [{{ f.severity.value }}] {{ f.title }}</p>{% endfor %}
+
+  <h2>11. Bluetooth & BLE Findings & Inventory (Privacy Masked)</h2>
+  {% set m07 = findings_by_module.get('M07', []) %}
+  <p class="notice"><b>Privacy Protection Active:</b> Personal Bluetooth device names and middle MAC octets are masked in default/executive reports (retention policy: {{ privacy_policy.retention_days }} days). Full unmasked identifiers are gated behind RBAC-authorized Restricted Technical Annexures.</p>
+  <p>Inventoried {{ bluetooth_devices|length }} Bluetooth/BLE device(s); raised {{ m07|length }} evidence-backed finding(s).</p>
+  {% if bluetooth_devices %}
+  <table>
+    <thead><tr><th>Address (Masked)</th><th>Type</th><th>Masked Device Label</th><th>Protocol</th><th>Manufacturer</th><th>Pairing</th><th>Version</th></tr></thead>
+    <tbody>
+    {% for bt in bluetooth_devices %}
+      <tr><td><code>{{ bt.address }}</code></td><td>{{ bt.address_type }}</td><td>{{ bt.device_name or 'N/A' }}</td><td>{{ bt.protocol_type }}</td><td>{{ bt.manufacturer }}</td><td>{{ bt.pairing_mode }}</td><td>{{ bt.bluetooth_version or 'N/A' }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% if restricted_bt_annex %}
+  <h3>Restricted Technical Annexure — Full Bluetooth Identifiers (Authorized Role: {{ operator_role or 'Verified' }})</h3>
+  <table>
+    <thead><tr><th>Full Address</th><th>Device Name</th><th>Masked Alias</th><th>Protocol</th><th>Manufacturer</th><th>Pairing</th></tr></thead>
+    <tbody>
+    {% for rbt in restricted_bt_annex %}
+      <tr><td><code>{{ rbt.address }}</code></td><td>{{ rbt.device_name or 'Unnamed' }}</td><td>{{ rbt.masked_alias }}</td><td>{{ rbt.protocol_type }}</td><td>{{ rbt.manufacturer }}</td><td>{{ rbt.pairing_mode }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h2>12. Infrastructure Configuration Findings</h2>
+  {% set m08 = findings_by_module.get('M08', []) %}
+  <p>{{ m08|length }} infrastructure configuration / management-plane finding(s) (includes M10/M11 summaries in Detailed Findings).</p>
+  {% for f in m08 %}<p>• <b>{{ f.finding_id }}</b> [{{ f.severity.value }}] {{ f.title }}</p>{% endfor %}
+
+  <h2>13. Wireless Vulnerability Findings (CVEs & Advisories)</h2>
+  {% set m09 = findings_by_module.get('M09', []) %}
+  <p>{{ m09|length }} CVE / firmware / protocol vulnerability finding(s).</p>
+  {% for f in m09 %}<p>• <b>{{ f.finding_id }}</b> [{{ f.severity.value }}] {{ f.title }} ({{ f.validation_status.value }})</p>{% endfor %}
+
+  <h2>14. Detailed Technical Findings, Evidence & Proof of Concept</h2>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterSev('ALL', this)">All ({{ findings|length }})</button>
+    <button class="filter-btn" onclick="filterSev('Critical', this)">Critical</button>
+    <button class="filter-btn" onclick="filterSev('High', this)">High</button>
+    <button class="filter-btn" onclick="filterSev('Medium', this)">Medium</button>
+    <button class="filter-btn" onclick="filterSev('Low', this)">Low</button>
+  </div>
+  {% for f in findings %}
+  <div class="finding-card" data-sev="{{ f.severity.value }}">
+    <div class="finding-head">
+      <div><b>{{ f.finding_id }}</b> — {{ f.title }}</div>
+      <span class="badge sev-{{ f.severity.value }}">{{ f.severity.value }}</span>
+    </div>
+    <table>
+      <tr><th style="width:170px">Finding ID / Name</th><td>{{ f.finding_id }} — {{ f.title }}</td><th>Severity / Risk / CVSS</th><td>{{ f.severity.value }} | Risk={{ f.risk_score }}/10 | {{ f.cvss }}</td></tr>
+      <tr><th>Category / Component</th><td>{{ f.category.value }} ({{ f.affected_component or f.check_id }})</td><th>Lifecycle IDs</th><td>Event={{ f.detection_event_id }} | Retest={{ f.retest_id }} | Ev={{ f.evidence_ids | join(', ') or 'N/A' }}</td></tr>
+      <tr><th>Affected Asset</th><td>{{ f.affected_asset }}</td><th>Vendor / Model</th><td>{{ f.vendor_model }}{% if f.patch_status %} | Patch={{ f.patch_status }}{% endif %}</td></tr>
+      <tr><th>IP Address</th><td>{{ f.ip_address or 'N/A' }}</td><th>MAC / BSSID</th><td>{{ f.mac_bssid or 'N/A' }}</td></tr>
+      <tr><th>CVE / CWE / MITRE</th><td>{{ (f.cve_ids | join(', ')) or 'N/A' }} / {{ f.cwe }} {% if f.mitre_attack %}({{ f.mitre_attack | join(', ') }}){% endif %} {% if f.kev_listed %}<b>[CISA KEV]</b>{% endif %}</td><th>Quality Metrics</th><td>{{ f.finding_classification.value }}{% if f.evil_twin_classification %} [{{ f.evil_twin_classification }}]{% endif %} | Level={{ f.evidence_level.value }} | Comp={{ (f.completeness_score * 100)|int }}% | Conf={{ (f.confidence_score * 100)|int }}% ({{ f.confidence }}) | Strength={{ (f.validation_strength_score * 100)|int }}%</td></tr>
+      <tr><th>Test Method / Source</th><td>{{ f.test_method or f.detection_method.value }} ({{ f.hardware_or_source_used or 'N/A' }}){% if f.corroboration_sources %} | Corroboration: {{ f.corroboration_sources | join(', ') }}{% endif %}</td><th>Validation / Retest</th><td>{{ f.validation_status.value }} ({{ f.retest_status.value }})</td></tr>
+      <tr><th>Description</th><td colspan="3">{{ f.description }}</td></tr>
+      <tr><th>Technical Evidence</th><td colspan="3"><div class="code-box">{{ f.evidence }}</div>{% if f.consolidated_children %}<div><b>Consolidated Sub-Observations ({{ f.consolidated_children|length }}):</b> {{ f.consolidated_children }}</div>{% endif %}</td></tr>
+      {% if f.limitations %}<tr><th>Limitations</th><td colspan="3">{{ f.limitations }}</td></tr>{% endif %}
+      <tr><th>Safe PoC Steps</th><td colspan="3">{{ f.poc }}</td></tr>
+      <tr><th>Business Impact</th><td colspan="3">{{ f.impact }}</td></tr>
+      <tr><th>Remediation</th><td colspan="3">{{ f.remediation }}</td></tr>
+      <tr><th>References</th><td colspan="3">{{ f.references | join(', ') or 'OWASP/NIST/IEEE 802.11 Wireless Security Guidelines' }}</td></tr>
+    </table>
+  </div>
+  {% endfor %}
+
+  <h3>Signed Evidence &amp; Tamper-Evident Audit Integrity</h3>
+  <p>
+    <b>Audit Hash Chain:</b> {{ integrity.audit_chain_message }} (OK={{ integrity.audit_chain_ok }})<br/>
+    <b>Ed25519 Manifest:</b> {% if signed_manifest %}{{ signed_manifest.manifest_id }} — {{ manifest_msg }} (SHA-256: <code>{{ signed_manifest.canonical_payload_sha256 }}</code>){% else %}{{ manifest_msg }}{% endif %}
+  </p>
+  <table>
+    <thead><tr><th>Evidence ID</th><th>Level</th><th>Module</th><th>Type</th><th>Title</th><th>SHA-256 Checksum</th></tr></thead>
+    <tbody>
+    {% for ev in evidence_items %}
+      <tr><td>{{ ev.evidence_id }}</td><td><b>{{ ev.evidence_level.value }}</b></td><td>{{ ev.module_id }}</td><td>{{ ev.evidence_type }}</td><td>{{ ev.title }}</td><td><code>{{ ev.sha256_hash }}</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>15. Risk Classification & Compliance Matrix</h2>
+  <table>
+    <thead><tr><th>Framework</th><th>Control ID</th><th>Finding</th><th>Severity</th><th>Validation</th></tr></thead>
+    <tbody>
+    {% for fw, rows in compliance_matrix.items() %}
+      {% for r in rows %}
+      <tr><td>{{ fw }}</td><td>{{ r.control_id }}</td><td>{{ r.finding_id }} — {{ r.title }}</td><td>{{ r.severity }}</td><td>{{ r.validation_status }}</td></tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>16. Business Impact</h2>
+  <p>Wireless security weaknesses directly impact confidentiality of corporate traffic, network perimeter integrity against unauthorized RF entry, compliance with RBI/DPDP/PCI-DSS/ISO 27001 controls, and operational resilience against wireless impersonation.</p>
+
+  <h2>17. Prioritized Remediation Recommendations</h2>
+  <ol>
+  {% for rec in exec_summary.priority_recommendations %}
+    <li>{{ rec }}</li>
+  {% endfor %}
+  </ol>
+
+  <h2>18. Conclusion</h2>
+  <p>{{ exec_summary.overall_conclusion }} All evidence artifacts have been SHA-256 hashed and isolated under engagement <b>{{ engagement.engagement_id }}</b>. Generated by {{ branding.product_name }} v{{ tool_version }}.</p>
+</div>
+<script>
+function filterSev(sev, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.finding-card').forEach(c => {
+    c.style.display = (sev === 'ALL' || c.dataset.sev === sev) ? 'block' : 'none';
+  });
+}
+</script>
+</body>
+</html>

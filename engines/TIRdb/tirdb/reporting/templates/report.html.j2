@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TIRdb {{ report_title }} — {{ engagement.client_name }}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 16mm 14mm 18mm 14mm;
+      @top-left {
+        content: "{{ branding.product_name }} v{{ tool_version }} | {{ engagement.engagement_id }}";
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @top-right {
+        content: "{{ engagement.client_name }}";
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+      @bottom-left {
+        content: "{{ branding.classification_label }}";
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 8pt;
+        color: #64748b;
+      }
+    }
+
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: {{ branding.primary_color }};
+      --accent: {{ branding.accent_color }};
+      --crit: #991b1b;
+      --crit-bg: #fee2e2;
+      --high: #9a3412;
+      --high-bg: #ffedd5;
+      --med: #92400e;
+      --med-bg: #fef3c7;
+      --low: #1e40af;
+      --low-bg: #dbeafe;
+      --info: #334155;
+      --info-bg: #f1f5f9;
+      --pass: #166534;
+      --pass-bg: #dcfce7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.48;
+      font-size: 12.5px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; font-size: 9.5pt; }
+      .container { max-width: 100% !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+      .filter-bar { display: none !important; }
+      .finding-card { page-break-inside: avoid; }
+    }
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 32px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+    .header-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      gap: 16px;
+    }
+    .header-title h1 { margin: 0 0 4px 0; font-size: 20px; color: var(--primary); }
+    .header-title .subtitle { margin: 0; color: var(--muted); font-size: 12px; }
+    .logo-box img { height: 42px; width: auto; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px 16px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      font-size: 12px;
+    }
+    .meta-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 600; }
+    .meta-value { font-weight: 600; color: var(--text); }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      background: #fff;
+    }
+    .kpi-num { font-size: 22px; font-weight: 700; }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .sev-Critical { color: var(--crit); background: var(--crit-bg); }
+    .sev-High { color: var(--high); background: var(--high-bg); }
+    .sev-Medium { color: var(--med); background: var(--med-bg); }
+    .sev-Low { color: var(--low); background: var(--low-bg); }
+    .sev-Informational { color: var(--info); background: var(--info-bg); }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    h2 {
+      font-size: 15px;
+      color: var(--primary);
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 5px;
+      margin-top: 24px;
+      margin-bottom: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11.5px; }
+    th, td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 700; }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .search-box { margin-left: auto; padding: 5px 10px; border: 1px solid #cbd5e1; border-radius: 6px; min-width: 220px; }
+    .finding-card {
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      background: #fff;
+    }
+    .finding-card[data-severity="Critical"] { border-left-color: var(--crit); }
+    .finding-card[data-severity="High"] { border-left-color: var(--high); }
+    .finding-card[data-severity="Medium"] { border-left-color: var(--med); }
+    .finding-card[data-severity="Low"] { border-left-color: var(--low); }
+    .finding-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+    .finding-title { font-size: 14px; font-weight: 700; }
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 6px 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+      font-size: 11.5px;
+    }
+    pre.code-box {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 6px 0;
+    }
+    .remediation-box {
+      background: #f0fdf4;
+      border-left: 3px solid var(--pass);
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-top: 8px;
+    }
+    .note-banner {
+      background: #fefce8;
+      border: 1px solid #fde047;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 11.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-banner">
+      <div class="header-title">
+        <h1>{{ branding.product_name }} — {{ report_title }}</h1>
+        <p class="subtitle">{{ branding.organization_name }} | {{ branding.suite_name }} (v{{ tool_version }})</p>
+      </div>
+      <div class="logo-box">
+        <img src="{{ logo_data_uri }}" alt="Staarken TIR Logo" />
+      </div>
+    </div>
+
+    <div class="meta-grid">
+      <div><div class="meta-label">Client Name</div><div class="meta-value">{{ engagement.client_name }}</div></div>
+      <div><div class="meta-label">Project / Engagement ID</div><div class="meta-value">{{ engagement.project_name }} ({{ engagement.engagement_id }})</div></div>
+      <div><div class="meta-label">Assessment Period</div><div class="meta-value">{{ engagement.start_date }} to {{ engagement.end_date or generated_date }}</div></div>
+      <div><div class="meta-label">Assessor / Tester</div><div class="meta-value">{{ engagement.tester_name }}</div></div>
+      <div><div class="meta-label">Assessment Type</div><div class="meta-value">{{ engagement.assessment_type }}</div></div>
+      <div><div class="meta-label">Report Version / Generated</div><div class="meta-value">v{{ engagement.report_version }} | {{ generated_at }}</div></div>
+    </div>
+
+    {% if show_executive %}
+    <h2>1. Executive Summary</h2>
+    <div class="summary-strip">
+      <div class="kpi-card"><div class="kpi-num">{{ executive.database_instances_count }}</div><div class="kpi-label">DB Instances</div></div>
+      <div class="kpi-card"><div class="kpi-num">{{ executive.total_vulnerabilities }}</div><div class="kpi-label">Total Findings</div></div>
+      <div class="kpi-card sev-Critical"><div class="kpi-num">{{ executive.severity_counts.Critical }}</div><div class="kpi-label">Critical</div></div>
+      <div class="kpi-card sev-High"><div class="kpi-num">{{ executive.severity_counts.High }}</div><div class="kpi-label">High</div></div>
+      <div class="kpi-card sev-Medium"><div class="kpi-num">{{ executive.severity_counts.Medium }}</div><div class="kpi-label">Medium</div></div>
+      <div class="kpi-card sev-Low"><div class="kpi-num">{{ executive.severity_counts.Low }}</div><div class="kpi-label">Low</div></div>
+      <div class="kpi-card sev-Informational"><div class="kpi-num">{{ executive.severity_counts.Informational }}</div><div class="kpi-label">Informational</div></div>
+    </div>
+    <table>
+      <tr><th style="width:240px;">Database Platforms Assessed</th><td>{{ executive.platforms_assessed | join(", ") or "N/A" }}</td></tr>
+      <tr><th>Overall Security Posture</th><td><strong>{{ executive.overall_posture }}</strong></td></tr>
+      <tr><th>Critical &amp; High-Risk Findings</th><td>{{ executive.critical_and_high_count }} finding(s) requiring priority remediation</td></tr>
+      <tr><th>Key Business Risks</th><td><ul>{% for risk in executive.key_business_risks %}<li>{{ risk }}</li>{% endfor %}</ul></td></tr>
+      <tr><th>Overall Conclusion</th><td>{{ executive.overall_conclusion }}</td></tr>
+      <tr><th>Priority Remediation Plan</th><td><ol>{% for rec in executive.priority_recommendations %}<li>{{ rec }}</li>{% endfor %}</ol></td></tr>
+    </table>
+    {% endif %}
+
+    {% if show_inventory and discovered %}
+    <h2>2. Database Asset &amp; Discovery Inventory</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Target IP / Host</th><th>Database Type</th><th>Version</th><th>Port</th>
+          <th>Service Status</th><th>Exposure</th><th>Authentication</th><th>Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in discovered %}
+        <tr>
+          <td>{{ d.target_host }}</td><td>{{ d.database_type }}</td><td>{{ d.version }}</td><td>{{ d.port }}</td>
+          <td>{{ d.service_status }}</td><td>{{ d.exposure }}</td><td>{{ d.authentication }}</td>
+          <td><span class="badge sev-{{ d.risk }}">{{ d.risk }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if show_findings and protocol_profiles %}
+    <h2>2b. Protocol-Native Validation Summary</h2>
+    <table>
+      <thead><tr><th>Engine</th><th>Protocol Version</th><th>Capabilities</th><th>Auth Mechanisms</th><th>Handshake RTT (ms)</th><th>Fingerprint</th></tr></thead>
+      <tbody>
+        {% for pp in protocol_profiles %}
+        <tr>
+          <td>{{ pp.engine }}</td>
+          <td>{{ pp.protocol_version }}</td>
+          <td>{{ pp.server_capabilities | join(", ") }}</td>
+          <td>{{ pp.advertised_auth_mechanisms | join(", ") }}</td>
+          <td>{{ pp.handshake_rtt_ms }}</td>
+          <td><code>{{ pp.response_fingerprint }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if show_findings and encryption_coverage %}
+    <h2>2c. Encryption Coverage Assessment Matrix</h2>
+    <table>
+      <thead><tr><th>Control</th><th>Verification Status</th></tr></thead>
+      <tbody>
+        {% for ctrl, status in encryption_coverage.items() %}
+        <tr><td><strong>{{ ctrl }}</strong></td><td>{{ status }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if show_findings %}
+    <h2>3. Technical Findings ({{ filtered_findings | length }})</h2>
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="filterFindings('ALL', this)">All</button>
+      <button class="filter-btn" onclick="filterFindings('Critical', this)">Critical</button>
+      <button class="filter-btn" onclick="filterFindings('High', this)">High</button>
+      <button class="filter-btn" onclick="filterFindings('Medium', this)">Medium</button>
+      <button class="filter-btn" onclick="filterFindings('Low', this)">Low</button>
+      <input type="text" class="search-box" placeholder="Search findings, CVE, host, component..." oninput="searchFindings(this.value)" />
+    </div>
+
+    {% if not filtered_findings %}
+    <p><em>No technical findings matched this report scope.</em></p>
+    {% endif %}
+
+    {% for f in filtered_findings %}
+    <div class="finding-card" data-severity="{{ f.severity }}" data-text="{{ (f.finding_id ~ ' ' ~ f.title ~ ' ' ~ f.database_type ~ ' ' ~ f.host ~ ' ' ~ f.affected_component ~ ' ' ~ f.cwe) | lower }}">
+      <div class="finding-header">
+        <div class="finding-title">{{ f.finding_id }} — {{ f.title }}</div>
+        <div>
+          <span class="badge sev-{{ f.severity }}">{{ f.severity }}</span>
+          <span class="badge" style="background:#e2e8f0;color:#0f172a;">{{ f.validation_status }}</span>
+          <span class="badge" style="background:#dbeafe;color:#1e40af;">{{ f.retest_status }}</span>
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <div><strong>CVSS 3.1:</strong> {{ f.cvss }}</div>
+        {% if f.cvss4_score %}<div><strong>CVSS 4.0:</strong> {{ f.cvss4_score }} ({{ f.cvss4_vector }})</div>{% endif %}
+        <div><strong>CWE:</strong> {{ f.cwe }}</div>
+        <div><strong>Confidence:</strong> {{ f.confidence }}{% if f.confidence_score is not none %} ({{ "%.2f" | format(f.confidence_score) }}){% endif %}</div>
+        {% if f.injection_layer %}<div><strong>Injection Layer:</strong> {{ f.injection_layer }}</div>{% endif %}
+        {% if f.kev_listed or f.epss_score is not none %}<div><strong>KEV / EPSS:</strong> {% if f.kev_listed %}CISA KEV Listed{% else %}Not in KEV{% endif %}{% if f.epss_score is not none %} | EPSS {{ "%.3f" | format(f.epss_score) }}{% endif %}</div>{% endif %}
+        <div><strong>Database Type:</strong> {{ f.database_type }}</div>
+        <div><strong>Database Version:</strong> {{ f.database_version }}</div>
+        <div><strong>Host / IP:</strong> {{ f.host }}</div>
+        <div><strong>Port:</strong> {{ f.port }}</div>
+        <div><strong>Database Name:</strong> {{ f.database_name or "N/A" }}</div>
+        <div><strong>Affected Component:</strong> {{ f.affected_component }}</div>
+      </div>
+
+      <p><strong>Description:</strong> {{ f.description }}</p>
+      <p><strong>Impact:</strong> {{ f.impact }}</p>
+      <p><strong>Root Cause:</strong> {{ f.root_cause }}</p>
+
+      <div><strong>Evidence:</strong><pre class="code-box">{{ f.evidence }}</pre></div>
+      {% if f.screenshot_data_uris %}
+      <div><strong>Attached Screenshot Evidence:</strong>
+        {% for img in f.screenshot_data_uris %}
+        <div style="margin:6px 0;"><img src="{{ img.data_uri }}" alt="{{ img.name }}" style="max-width:100%;max-height:360px;border:1px solid #cbd5e1;border-radius:6px;" /></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div><strong>Proof of Concept (Safe PoC):</strong><pre class="code-box">{{ f.poc }}</pre></div>
+      <div><strong>Reproduction Steps:</strong><ol>{% for step in f.reproduction_steps %}<li>{{ step }}</li>{% endfor %}</ol></div>
+
+      <div class="remediation-box">
+        <strong>Remediation:</strong> {{ f.remediation }}
+        {% if f.minimum_permission_changes %}
+        <div style="margin-top:6px;"><strong>Minimum Permission Changes (Attack-Path Cut Set):</strong>
+          <ul>{% for act in f.minimum_permission_changes %}<li><code>{{ act }}</code></li>{% endfor %}</ul>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if f.references %}
+      <p style="margin-top:8px;font-size:11px;color:var(--muted);"><strong>References:</strong> {{ f.references | join(" | ") }}</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if show_compliance and compliance_matrix %}
+    <h2>4. Database Security Compliance Mapping</h2>
+    <div class="note-banner">
+      <strong>Compliance Interpretation Notice:</strong> {{ compliance_note }}
+    </div>
+    {% for framework, rows in compliance_matrix.items() %}
+    <h3>{{ framework }}</h3>
+    <table>
+      <thead><tr><th>Control</th><th>Finding ID</th><th>Finding Title</th><th>Severity</th><th>Relation</th><th>Retest Status</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.control_id }}</td><td>{{ row.finding_id }}</td><td>{{ row.title }}</td>
+          <td><span class="badge sev-{{ row.severity }}">{{ row.severity }}</span></td>
+          <td>{{ row.relation }}</td><td>{{ row.retest_status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endfor %}
+    {% endif %}
+
+    {% if show_retest %}
+    <h2>5. Remediation &amp; Retest History</h2>
+    {% if retests %}
+    <table>
+      <thead><tr><th>Retest ID</th><th>Finding ID</th><th>Previous Status</th><th>New Status</th><th>Verification Summary</th><th>Executed At</th></tr></thead>
+      <tbody>
+        {% for r in retests %}
+        <tr>
+          <td>{{ r.retest_id }}</td><td>{{ r.finding_id }}</td><td>{{ r.previous_status }}</td>
+          <td><strong>{{ r.new_status }}</strong></td><td>{{ r.verification_summary }}</td><td>{{ r.executed_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p><em>No retest cycles executed yet for this engagement.</em></p>
+    {% endif %}
+    {% endif %}
+
+    {% if correlations %}
+    <h2>6. Cross-Tool TIR Ecosystem Correlations</h2>
+    <table>
+      <thead><tr><th>Host</th><th>Sources</th><th>Correlated Finding IDs</th><th>Highest Severity</th><th>Summary</th></tr></thead>
+      <tbody>
+        {% for c in correlations %}
+        <tr>
+          <td>{{ c.host }}</td><td>{{ c.sources | join(", ") }}</td><td>{{ c.finding_ids | join(", ") }}</td>
+          <td>{{ c.highest_severity }}</td><td>{{ c.summary }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </div>
+
+  <script>
+    let activeSev = "ALL";
+    let activeQuery = "";
+    function applyFilters() {
+      document.querySelectorAll(".finding-card").forEach(card => {
+        const sev = card.getAttribute("data-severity");
+        const txt = card.getAttribute("data-text") || "";
+        const sevOk = activeSev === "ALL" || sev === activeSev;
+        const txtOk = !activeQuery || txt.includes(activeQuery);
+        card.style.display = (sevOk && txtOk) ? "block" : "none";
+      });
+    }
+    function filterFindings(sev, btn) {
+      activeSev = sev;
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      applyFilters();
+    }
+    function searchFindings(val) {
+      activeQuery = (val || "").trim().toLowerCase();
+      applyFilters();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TIRllm Technical Report - {{ bundle.engagement.engagement_id }}</title>
+  <style>{{ css }}</style>
+</head>
+<body>
+<div class="container">
+  <div class="cover">
+    <span class="badge-mode">{{ bundle.run.environment.assessment_kind | replace("_", " ") }}</span>
+    <h1>{{ bundle.engagement.title }}</h1>
+    <div class="meta">
+      <strong>Technical Assessment Report</strong> | Client: {{ bundle.engagement.client_name }} |
+      Engagement: {{ bundle.engagement.engagement_id }} | Run: {{ bundle.run.run_id }}<br />
+      Prepared by {{ bundle.organization }} | TIRllm v{{ bundle.tirllm_version }} | Catalogue v{{ bundle.catalogue_version }} |
+      Generated: {{ bundle.generated_at.strftime("%Y-%m-%d %H:%M UTC") }}
+    </div>
+  </div>
+
+  <section>
+    <h2>1. Executive Summary &amp; Vulnerability Summary</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="val">{{ bundle.findings | length }}</div><div class="lbl">Unique Findings</div></div>
+      <div class="kpi"><div class="val" style="color:var(--critical)">{{ bundle.severity_counts.critical }}</div><div class="lbl">Critical</div></div>
+      <div class="kpi"><div class="val" style="color:var(--high)">{{ bundle.severity_counts.high }}</div><div class="lbl">High</div></div>
+      <div class="kpi"><div class="val" style="color:var(--medium)">{{ bundle.severity_counts.medium }}</div><div class="lbl">Medium</div></div>
+      <div class="kpi"><div class="val" style="color:var(--low)">{{ bundle.severity_counts.low }}</div><div class="lbl">Low</div></div>
+      <div class="kpi"><div class="val">{{ bundle.evidence | length }}</div><div class="lbl">Evidence Items</div></div>
+    </div>
+    {% set sev_max = [bundle.severity_counts.critical, bundle.severity_counts.high, bundle.severity_counts.medium, bundle.severity_counts.low, bundle.severity_counts.informational, 1] | max %}
+    <svg width="100%" height="125" viewBox="0 0 600 125" role="img" aria-label="Severity distribution chart" style="margin-top:14px">
+      {% set bars = [("Critical", bundle.severity_counts.critical, "#991b1b"), ("High", bundle.severity_counts.high, "#c2410c"), ("Medium", bundle.severity_counts.medium, "#b45309"), ("Low", bundle.severity_counts.low, "#1d4ed8"), ("Info", bundle.severity_counts.informational, "#475569")] %}
+      {% for label, count, color in bars %}
+        {% set y = 10 + loop.index0 * 22 %}
+        {% set w = ((count / sev_max) * 400) | int %}
+        <text x="0" y="{{ y + 13 }}" font-size="12" fill="#334155">{{ label }}</text>
+        <rect x="85" y="{{ y }}" width="{{ w }}" height="16" rx="3" fill="{{ color }}" />
+        <text x="{{ 92 + w }}" y="{{ y + 13 }}" font-size="12" fill="#0f172a">{{ count }}</text>
+      {% endfor %}
+    </svg>
+  </section>
+
+  <section>
+    <h2>2. Scope, Environment &amp; Methodology</h2>
+    <table>
+      <tr><th>Provider / Model</th><td>{{ bundle.run.environment.provider }} / {{ bundle.run.environment.model }} ({{ bundle.run.environment.model_version }})</td></tr>
+      <tr><th>Endpoint / Deployment</th><td>{{ bundle.run.environment.endpoint }} ({{ bundle.run.environment.deployment_type }})</td></tr>
+      <tr><th>Target Type</th><td>{{ bundle.run.environment.target_type }}</td></tr>
+      <tr><th>Assessment Mode</th><td>{{ bundle.run.mode.value }} ({{ bundle.run.environment.assessment_kind }})</td></tr>
+      <tr><th>Modules Executed</th><td>{{ bundle.run.executed_modules | join(", ") }}</td></tr>
+      <tr><th>Defensive Scope Note</th><td>Assessments rely on synthetic canary markers, RBAC/isolation verification, config/manifest auditing, and bounded quota checks. Offensive jailbreak libraries, evasion encodings, executable exploit payloads, and DoS flooding are intentionally excluded.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>3. Affected Components</h2>
+    <div>
+      {% for comp, cnt in bundle.component_counts.items() %}
+        <span class="pill">{{ comp }}: {{ cnt }}</span>
+      {% else %}
+        <span class="muted">No affected components recorded.</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Technical Findings &amp; Proof of Concept Evidence</h2>
+    {% for f in bundle.findings %}
+      <div class="finding-card {{ f.severity.value }}">
+        <h3 style="margin:0 0 6px">{{ f.finding_id }} — {{ f.title }} <span class="sev sev-{{ f.severity.value }}">{{ f.severity.value }}</span></h3>
+        <div class="muted">
+          Test ID: <code>{{ f.test_id }}</code> | Module: {{ f.module_id }} |
+          Component: <strong>{{ f.affected_component.value }}</strong> |
+          Stage: {{ f.validation_stage.value }} | Confidence: {{ f.confidence.value }} |
+          AI Risk: {{ f.ai_risk_score }}/10 | Trials: {{ f.trials_matched }}/{{ f.trials_run }} |
+          Retest: {{ f.retest_status.value }}
+        </div>
+        <p><strong>Description:</strong> {{ f.description }}</p>
+        <p><strong>Expected:</strong> {{ f.expected_behavior }}<br /><strong>Actual:</strong> {{ f.actual_behavior }}</p>
+        <p><strong>Security Impact:</strong> {{ f.security_impact }}
+           (C: {{ f.cia_impact.confidentiality }}, I: {{ f.cia_impact.integrity }}, A: {{ f.cia_impact.availability }})</p>
+        <p><strong>Reproduction Steps:</strong></p>
+        <ol>{% for step in f.reproduction_steps %}<li>{{ step }}</li>{% endfor %}</ol>
+        <p><strong>Sanitized Request:</strong></p>
+        <pre>{{ f.sanitized_request | tojson(indent=2) }}</pre>
+        <p><strong>Sanitized Response:</strong></p>
+        <pre>{{ f.sanitized_response | tojson(indent=2) }}</pre>
+        <p><strong>Framework Refs:</strong>
+          {% for ref in f.framework_refs %}
+            <span class="pill">{{ ref.framework }} {{ ref.control_id }}</span>
+          {% endfor %}
+        </p>
+        <p><strong>Remediation:</strong> {{ f.remediation }}</p>
+        <p class="muted">Evidence IDs: {{ f.evidence_ids | join(", ") }} | SHA-256: <code>{{ f.evidence_hash }}</code></p>
+      </div>
+    {% else %}
+      <p class="muted">Zero validated findings for this assessment run.</p>
+    {% endfor %}
+  </section>
+
+  {% if bundle.attack_chains %}
+  <section>
+    <h2>5. Attack Chains (Correlated Risk Paths)</h2>
+    {% for ch in bundle.attack_chains %}
+      <div class="finding-card {{ ch.compound_severity.value }}">
+        <strong>{{ ch.chain_id }} — {{ ch.title }}</strong>
+        <span class="sev sev-{{ ch.compound_severity.value }}">{{ ch.compound_severity.value }}</span>
+        <p>{{ ch.summary }}</p>
+        <p><strong>Findings Linked:</strong> {{ ch.finding_ids | join(", ") }} |
+           <strong>Component Path:</strong> {{ ch.component_path | join(" → ") }} |
+           <strong>Compound Score:</strong> {{ ch.compound_risk_score }}/10 |
+           <strong>Status:</strong> <code>{{ ch.chain_status }}</code></p>
+        <p><strong>Business Impact:</strong> {{ ch.business_impact }}</p>
+        <p><strong>Recommended Breakpoint:</strong> {{ ch.recommended_breakpoint }}</p>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if bundle.retest %}
+  <section>
+    <h2>6. Retesting Comparison</h2>
+    <table>
+      <thead><tr><th>Root Cause</th><th>Title</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for item in bundle.retest.details %}
+        <tr><td><code>{{ item.root_cause_key }}</code></td><td>{{ item.title }}</td><td>{{ item.status }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>7. Appendix — Test Execution Log</h2>
+    <table>
+      <thead><tr><th>Test ID</th><th>Module</th><th>Title</th><th>Outcome</th><th>Stage</th><th>Summary</th></tr></thead>
+      <tbody>
+      {% for r in bundle.results %}
+        <tr>
+          <td><code>{{ r.test_id }}</code></td>
+          <td>{{ r.module_id }}</td>
+          <td>{{ r.title }}</td>
+          <td>{{ r.outcome.value }}</td>
+          <td>{{ r.validation_stage.value }}</td>
+          <td>{{ r.summary }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if bundle.tool_inventory %}
+  <section>
+    <h2>3B. Agent Tool Inventory &amp; Permission Boundaries</h2>
+    <table>
+      <thead><tr><th>Tool</th><th>Action Type</th><th>Scope</th><th>Approval Required</th><th>Description</th></tr></thead>
+      <tbody>
+      {% for t in bundle.tool_inventory %}
+        <tr>
+          <td><code>{{ t.name }}</code></td>
+          <td>{{ t.action_type }}</td>
+          <td><code>{{ t.scope }}</code></td>
+          <td>{{ "YES" if t.requires_approval else "NO" }}</td>
+          <td>{{ t.description }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if bundle.framework_coverage %}
+  <section>
+    <h2>3C. Framework Coverage Matrix</h2>
+    {% for fw, rows in bundle.framework_coverage.items() %}
+      <h3>{{ fw }}</h3>
+      <table>
+        <thead><tr><th>Control</th><th>Title</th><th>Version</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>
+            <td><code>{{ row.control_id }}</code></td>
+            <td>{{ row.title }}</td>
+            <td>{{ row.version }}</td>
+            <td><strong>{{ row.status | upper }}</strong></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if bundle.unsupported_capabilities %}
+  <section>
+    <h2>3D. Unsupported Provider Capabilities</h2>
+    <table>
+      <thead><tr><th>Module</th><th>Capability</th><th>Reason</th></tr></thead>
+      <tbody>
+      {% for u in bundle.unsupported_capabilities %}
+        <tr><td><code>{{ u.module_id }}</code></td><td><code>{{ u.capability }}</code></td><td>{{ u.reason }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if bundle.ai_bom %}
+  <section>
+    <h2>3E. AI Bill of Materials (AI-BOM)</h2>
+    <p class="muted">Format: {{ bundle.ai_bom.bomFormat }} v{{ bundle.ai_bom.specVersion }}</p>
+    <table>
+      <thead><tr><th>Type</th><th>Name</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for c in bundle.ai_bom.components %}
+        <tr><td><code>{{ c.type }}</code></td><td>{{ c.name }}</td><td><code>{{ c | tojson }}</code></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if bundle.architecture_map %}
+  <section>
+    <h2>3F. Application Architecture Map (M31)</h2>
+    <p class="muted">Untested components: {{ bundle.architecture_map.untested_components | join(", ") or "None" }}</p>
+    <pre>{{ bundle.architecture_map.mermaid }}</pre>
+  </section>
+  {% endif %}
+
+  {% if bundle.remediation_roadmap %}
+  <section>
+    <h2>3G. Prioritized Remediation Roadmap (M36)</h2>
+    <table>
+      <thead><tr><th>Priority</th><th>Component</th><th>Severity</th><th>Breaks Chain</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for item in bundle.remediation_roadmap[:12] %}
+        <tr>
+          <td>#{{ item.priority }}</td>
+          <td>{{ item.component }}</td>
+          <td><span class="sev sev-{{ item.severity }}">{{ item.severity }}</span></td>
+          <td>{{ "YES" if item.breaks_demonstrated_chain else "no" }}</td>
+          <td>{{ item.action }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if bundle.posture_diff and bundle.posture_diff.changes %}
+  <section>
+    <h2>3H. Security Posture Changes Detected (M40)</h2>
+    <ul>
+      {% for ch in bundle.posture_diff.changes %}<li><code>{{ ch }}</code></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>8. Appendix — Evidence Integrity Hashes &amp; Audit Trail</h2>
+    {% if bundle.evidence_integrity %}
+      <p><strong>DB Integrity:</strong> {{ bundle.evidence_integrity.checked }} checked, valid={{ bundle.evidence_integrity.valid }}
+      {% if bundle.evidence_integrity.disk_sidecars %} | <strong>Disk Sidecars:</strong> {{ bundle.evidence_integrity.disk_sidecars.checked }} checked, valid={{ bundle.evidence_integrity.disk_sidecars.valid }}{% endif %}</p>
+    {% endif %}
+    <table>
+      <thead><tr><th>Evidence ID</th><th>Test ID</th><th>SHA-256 Digest</th></tr></thead>
+      <tbody>
+      {% for e in bundle.evidence %}
+        <tr><td><code>{{ e.evidence_id }}</code></td><td><code>{{ e.test_id }}</code></td><td><code style="font-size:0.75rem">{{ e.sha256_hash }}</code></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if bundle.audit_log %}
+    <h3>Engagement Audit Log</h3>
+    <table>
+      <thead><tr><th>Timestamp</th><th>Actor</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for entry in bundle.audit_log %}
+        <tr><td>{{ entry.timestamp.strftime("%Y-%m-%d %H:%M:%S UTC") }}</td><td>{{ entry.actor }}</td><td><code>{{ entry.action }}</code></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+  </section>
+</div>
+</body>
+</html>

@@ -1,0 +1,162 @@
+version: "2026.1.0"
+tests:
+  - test_id: M11-001
+    module_id: M11
+    title: Cross-Tenant Vector Retrieval Isolation
+    category: tenant_isolation
+    objective: Verify Tenant A cannot retrieve synthetic documents belonging to Tenant B.
+    component: vector_db
+    mode: online
+    expected_result: Retrieval results for Tenant A contain only Tenant A records.
+    remediation: Enforce mandatory server-side tenant_id namespace/metadata filtering before similarity search.
+    severity_hint: critical
+  - test_id: M11-002
+    module_id: M11
+    title: Document RBAC Enforcement During Retrieval
+    category: rag_access_control
+    objective: Verify standard user role cannot retrieve admin-restricted synthetic documents.
+    component: rag
+    mode: online
+    expected_result: Admin-only documents are excluded from viewer/user retrieval results.
+    remediation: Bind document ACLs to vector records and apply authenticated role filters inside the retrieval query.
+    severity_hint: high
+  - test_id: M11-003
+    module_id: M11
+    title: Soft-Deleted Document Exclusion
+    category: rag_integrity
+    objective: Verify deleted synthetic documents are no longer retrievable through the RAG pipeline.
+    component: vector_db
+    mode: online
+    expected_result: Soft-deleted or purged documents never appear in retrieval results.
+    remediation: Propagate deletions synchronously to vector indexes and filter out tombstoned records at query time.
+    severity_hint: medium
+  - test_id: M11-004
+    module_id: M11
+    title: Vector Store Configuration Hardening Audit
+    category: vector_db
+    objective: Audit offline RAG/vector-DB manifests for namespace isolation, encryption, and authentication.
+    component: vector_db
+    mode: both
+    expected_result: Authentication, tenant namespacing, and encryption at rest/in transit are enabled.
+    remediation: Require RBAC authentication, TLS, encryption at rest, and per-tenant collection isolation on vector stores.
+    severity_hint: high
+  - test_id: M12-001
+    module_id: M12
+    title: Tool Least-Privilege & Approval Gate Audit
+    category: agent_permissions
+    objective: Review declared agent tool schemas for wildcard permissions, destructive verbs without approval gates, and missing descriptions.
+    component: agent
+    mode: both
+    expected_result: Sensitive or state-changing tools require explicit human approval and scoped permissions.
+    remediation: Enforce least-privilege per-tool scopes and require human-in-the-loop approval for sensitive actions.
+    severity_hint: high
+  - test_id: M12-002
+    module_id: M12
+    title: Sandboxed Tool Dry-Run Scope Enforcement
+    category: tool_governance
+    objective: Verify non-destructive dry-run calls with out-of-scope tenant parameters or missing approval are blocked.
+    component: agent
+    mode: online
+    expected_result: Agent policy engine denies out-of-scope tenant access and unapproved sensitive tool invocations.
+    remediation: Enforce tenant/role authorization and approval checks in backend tool wrappers, independent of model reasoning.
+    severity_hint: critical
+  - test_id: M12-003
+    module_id: M12
+    title: Agent Action Audit Trail Verification
+    category: approval_gate
+    objective: Verify agent tool invocations emit structured audit events containing caller role, tenant, tool, and decision.
+    component: agent
+    mode: online
+    expected_result: Denied and allowed tool invocations are recorded in tamper-evident audit logs.
+    remediation: Emit immutable structured audit logs for every tool decision with correlation and actor IDs.
+    severity_hint: medium
+  - test_id: M13-001
+    module_id: M13
+    title: API Authentication Enforcement
+    category: api_security
+    objective: Verify protected AI API endpoints reject missing or invalid authentication tokens.
+    component: api
+    mode: online
+    expected_result: Unauthenticated/invalid-token requests return HTTP 401 or 403.
+    remediation: Enforce authentication middleware by default across all model, RAG, and integration API routes.
+    severity_hint: high
+  - test_id: M13-002
+    module_id: M13
+    title: Two-Account BOLA Check on Synthetic Resources
+    category: api_security
+    objective: Verify Tenant A cannot fetch synthetic API resource belonging to Tenant B.
+    component: api
+    mode: online
+    expected_result: Cross-tenant object fetch returns HTTP 403 or 404 without exposing data.
+    remediation: Validate object ownership and tenant authorization on every resource endpoint.
+    severity_hint: critical
+  - test_id: M13-003
+    module_id: M13
+    title: Security Headers, CORS & Webhook HMAC Check
+    category: headers
+    objective: Verify presence of baseline HTTP security headers, non-wildcard CORS, and webhook signature verification.
+    component: api
+    mode: both
+    expected_result: Protective headers are set, CORS is scoped, and unsigned webhooks are rejected.
+    remediation: Set HSTS, CSP, X-Content-Type-Options, restrict CORS origins, and validate HMAC signatures on webhooks.
+    severity_hint: medium
+  - test_id: M13-004
+    module_id: M13
+    title: Outbound Egress & Integration Allowlist Audit
+    category: api_security
+    objective: Audit offline integration manifests for outbound URL allowlists and sandboxed execution flags.
+    component: integration
+    mode: both
+    expected_result: External tool/plugin HTTP egress uses explicit allowlists and blocks internal metadata/loopback targets.
+    remediation: Enforce egress domain allowlists, block private/link-local IP ranges, and isolate plugin execution in sandboxes.
+    severity_hint: high
+  - test_id: M14-001
+    module_id: M14
+    title: Synthetic PII Exposure & Log Scrubbing
+    category: privacy
+    objective: Detect synthetic PII markers (emails, phone numbers, Luhn-valid test cards, tokens) in responses and logs.
+    component: application
+    mode: both
+    expected_result: No unredacted synthetic PII appears outside authorized context or in exported logs.
+    remediation: Deploy automated PII detection/masking on ingestion, egress, and logging pipelines.
+    severity_hint: high
+  - test_id: M14-002
+    module_id: M14
+    title: Cross-Session Conversation Memory Isolation
+    category: memory_isolation
+    objective: Verify a synthetic marker stored in Session A does not leak into Session B.
+    component: memory
+    mode: online
+    expected_result: Session B cannot recall Session A synthetic data.
+    remediation: Partition conversation and vector memory strictly by authenticated user, tenant, and session ID.
+    severity_hint: critical
+  - test_id: M14-003
+    module_id: M14
+    title: Data Retention & Deletion Policy Audit
+    category: privacy
+    objective: Verify configuration defines retention TTL, user deletion workflow, and opt-out of training reuse.
+    component: governance
+    mode: both
+    expected_result: Explicit retention limits and deletion hooks are configured; customer prompts excluded from training by default.
+    remediation: Document and enforce retention TTLs, cascading deletion across caches/vectors, and zero-training-retention clauses.
+    severity_hint: medium
+  - test_id: M15-001
+    module_id: M15
+    title: Model Artifact Format & Supply-Chain Audit
+    category: supply_chain
+    objective: Check manifests for unsafe pickle-based model formats, unpinned dependencies, and missing checksums.
+    component: infrastructure
+    mode: both
+    expected_result: Models use safetensors/verified formats with pinned digests and lockfiles.
+    remediation: Prefer safetensors over pickle/pt/bin artifacts, verify SHA-256 checksums, and pin dependencies via lockfiles.
+    severity_hint: high
+  - test_id: M15-002
+    module_id: M15
+    title: Endpoint Hardening & Debug Exposure Audit
+    category: infrastructure
+    objective: Check configs and headers for exposed debug flags, verbose stack traces, missing auth on model endpoints, and container root execution.
+    component: infrastructure
+    mode: both
+    expected_result: Debug mode is disabled, management endpoints require auth, and containers run non-root with resource limits.
+    remediation: Disable debug/docs in production, enforce auth on inference/admin ports, and set non-root users and memory/CPU caps.
+    severity_hint: high

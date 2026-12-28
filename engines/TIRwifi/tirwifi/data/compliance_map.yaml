@@ -1,0 +1,295 @@
+schema_version: "2.0.0"
+version: "2026.12.2"
+interpretation_note: >
+  Technical wireless security findings identified by TIRwifi map to supporting controls across
+  international and Indian regulatory frameworks. Supporting mappings assist qualified assessors;
+  formal compliance determination remains the responsibility of the auditor.
+
+frameworks:
+  - id: "ISO_27001_2022"
+    name: "ISO/IEC 27001:2022"
+  - id: "NIST_CSF_2_0"
+    name: "NIST CSF 2.0"
+  - id: "CIS_CONTROLS_V8"
+    name: "CIS Controls v8"
+  - id: "PCI_DSS_4_0_1"
+    name: "PCI DSS 4.0.1"
+  - id: "DPDP_ACT_2023"
+    name: "DPDP Act, 2023 (India)"
+  - id: "CERT_IN_2022"
+    name: "CERT-In Cyber Security Directions (India)"
+  - id: "RBI_CSF"
+    name: "RBI Cyber Security Framework (BFSI India)"
+
+mappings:
+  discovery:
+    ISO_27001_2022: ["A.5.9 Inventory of information and other associated assets", "A.8.20 Networks security"]
+    NIST_CSF_2_0: ["ID.AM-01 Hardware asset inventory", "ID.AM-03 Network communication & data flows"]
+    CIS_CONTROLS_V8: ["1.1 Establish and maintain detailed enterprise asset inventory"]
+    PCI_DSS_4_0_1: ["Req 2.2.1 System inventory & wireless authorization"]
+    DPDP_ACT_2023: ["Sec. 8(5) Reasonable security safeguards"]
+    CERT_IN_2022: ["Direction (ii) Maintain logs & ICT asset visibility"]
+    RBI_CSF: ["Annex-I Sec 1.1 Asset inventory & network perimeter mapping"]
+
+  rogue_ap:
+    ISO_27001_2022: ["A.8.20 Networks security", "A.8.22 Segregation of networks", "A.8.16 Monitoring activities"]
+    NIST_CSF_2_0: ["DE.CM-01 Networks and network services monitored to find unauthorized devices"]
+    CIS_CONTROLS_V8: ["1.4 Use DHCP/wireless rogue detection", "12.8 Establish & maintain dedicated wireless access control"]
+    PCI_DSS_4_0_1: ["Req 11.2.1 Manage and test for authorized & unauthorized wireless APs"]
+    DPDP_ACT_2023: ["Sec. 8(5) Safeguards against unauthorized network access points"]
+    CERT_IN_2022: ["Direction (iii) Detect unauthorized ICT infrastructure/rogue access"]
+    RBI_CSF: ["Annex-I Sec 2.4 Rogue wireless detection & NAC enforcement"]
+
+  wpa_security:
+    ISO_27001_2022: ["A.8.24 Use of cryptography", "A.8.5 Secure authentication"]
+    NIST_CSF_2_0: ["PR.DS-02 Data-in-transit confidentiality", "PR.AA-03 Authentication strength"]
+    CIS_CONTROLS_V8: ["12.5 Centralize network authentication & strong wireless encryption (WPA3/WPA2-AES)"]
+    PCI_DSS_4_0_1: ["Req 4.2.1 Strong cryptography over wireless transmission"]
+    DPDP_ACT_2023: ["Sec. 8(5) Cryptographic protection of personal data in transit"]
+    CERT_IN_2022: ["Cryptographic hardening & elimination of WEP/TKIP/WPS"]
+    RBI_CSF: ["Annex-I Sec 3.1 Strong wireless encryption & key management"]
+
+  enterprise_eap:
+    ISO_27001_2022: ["A.5.17 Authentication information", "A.8.5 Secure authentication", "A.8.24 Use of cryptography"]
+    NIST_CSF_2_0: ["PR.AA-01 Identity & credential management", "PR.AA-03 Mutual authentication & PKI verification"]
+    CIS_CONTROLS_V8: ["12.5 Enforce 802.1X mutual certificate authentication"]
+    PCI_DSS_4_0_1: ["Req 8.3 Strong authentication & certificate validation"]
+    DPDP_ACT_2023: ["Sec. 8(5) Strong access controls protecting enterprise networks"]
+    CERT_IN_2022: ["Zero-trust authentication & certificate pinning controls"]
+    RBI_CSF: ["Annex-I Sec 2.2 Multi-factor / certificate-based network access"]
+
+  evil_twin:
+    ISO_27001_2022: ["A.8.5 Secure authentication", "A.8.20 Networks security"]
+    NIST_CSF_2_0: ["PR.AA-03 Supplicant server certificate verification", "DE.CM-01 Rogue SSID monitoring"]
+    CIS_CONTROLS_V8: ["12.5 Enforce trusted CA validation on 802.1X supplicants"]
+    PCI_DSS_4_0_1: ["Req 11.2.1 Wireless monitoring for impersonation & rogue SSIDs"]
+    DPDP_ACT_2023: ["Sec. 8(5) Prevent credential interception impacting personal data"]
+    CERT_IN_2022: ["Anti-impersonation & rogue infrastructure detection"]
+    RBI_CSF: ["Annex-I Sec 2.4 Wireless spoofing & endpoint trust enforcement"]
+
+  vlan_isolation:
+    ISO_27001_2022: ["A.8.22 Segregation of networks", "A.8.21 Security of network services"]
+    NIST_CSF_2_0: ["PR.IR-01 Networks and environments protected via logical segmentation"]
+    CIS_CONTROLS_V8: ["12.2 Establish & maintain secure network architecture (VLAN segmentation)"]
+    PCI_DSS_4_0_1: ["Req 1.3 Network access restrictions & untrusted-to-trusted isolation"]
+    DPDP_ACT_2023: ["Sec. 8(5) Logical isolation preventing unauthorized access from guest zones"]
+    CERT_IN_2022: ["Strict guest-to-internal segmentation & egress control"]
+    RBI_CSF: ["Annex-I Sec 2.1 Network segmentation & micro-segmentation"]
+
+  bluetooth_ble:
+    ISO_27001_2022: ["A.8.9 Configuration management", "A.8.24 Use of cryptography"]
+    NIST_CSF_2_0: ["ID.AM-01 Endpoint/peripheral inventory", "PR.PS-01 Disable unnecessary RF services"]
+    CIS_CONTROLS_V8: ["4.8 Uninstall or disable unnecessary wireless interfaces & services"]
+    PCI_DSS_4_0_1: ["Req 2.2.4 Disable unnecessary services/protocols"]
+    DPDP_ACT_2023: ["Sec. 8(5) Prevent leakage over peripheral wireless protocols"]
+    CERT_IN_2022: ["Endpoint Bluetooth hardening"]
+    RBI_CSF: ["Annex-I Sec 4.2 Peripheral & endpoint wireless interface restrictions"]
+
+  infrastructure_cfg:
+    ISO_27001_2022: ["A.8.9 Configuration management", "A.8.15 Logging", "A.8.22 Segregation of networks"]
+    NIST_CSF_2_0: ["PR.PS-01 Baseline configuration management", "PR.AA-05 Management plane isolation"]
+    CIS_CONTROLS_V8: ["4.1 Secure configuration process", "12.3 Securely manage network infrastructure"]
+    PCI_DSS_4_0_1: ["Req 2.2 Secure configurations & management plane encryption"]
+    DPDP_ACT_2023: ["Sec. 8(5) Infrastructure hardening & audit logging"]
+    CERT_IN_2022: ["Direction (ii) Synchronized NTP & 180-day log retention"]
+    RBI_CSF: ["Annex-I Sec 1.3 Hardening of network devices & management planes"]
+
+  vulnerability:
+    ISO_27001_2022: ["A.8.8 Management of technical vulnerabilities"]
+    NIST_CSF_2_0: ["ID.RA-01 Vulnerabilities identified, documented & prioritized"]
+    CIS_CONTROLS_V8: ["7.1 Establish & maintain vulnerability management process"]
+    PCI_DSS_4_0_1: ["Req 6.3 Security vulnerabilities identified and addressed"]
+    DPDP_ACT_2023: ["Sec. 8(5) Patch management against known flaws"]
+    CERT_IN_2022: ["Timely patching of critical CVEs"]
+    RBI_CSF: ["Annex-I Sec 5.1 Vulnerability assessment & firmware lifecycle"]
+
+  client_security:
+    ISO_27001_2022: ["A.8.1 User endpoint devices", "A.8.9 Configuration management"]
+    NIST_CSF_2_0: ["PR.PS-01 Endpoint wireless profile hardening", "PR.DS-11 Privacy/MAC randomization"]
+    CIS_CONTROLS_V8: ["4.1 Secure endpoint WLAN profiles", "12.5 Enforce client cert validation"]
+    PCI_DSS_4_0_1: ["Req 2.2.4 Disable auto-connect to untrusted open networks"]
+    DPDP_ACT_2023: ["Sec. 8(5) Endpoint security controls"]
+    CERT_IN_2022: ["Endpoint configuration compliance"]
+    RBI_CSF: ["Annex-I Sec 4.1 Hardened corporate endpoint wireless policies"]
+
+  monitoring:
+    ISO_27001_2022: ["A.8.16 Monitoring activities", "A.5.24 Incident management planning"]
+    NIST_CSF_2_0: ["DE.CM-01 Continuous wireless monitoring", "DE.AE-02 Anomaly analysis"]
+    CIS_CONTROLS_V8: ["8.2 Collect audit logs", "13.3 Deploy network intrusion/WIDS monitoring"]
+    PCI_DSS_4_0_1: ["Req 11.2.1 Quarterly/continuous rogue AP & anomaly detection"]
+    DPDP_ACT_2023: ["Sec. 8(5) Continuous anomaly detection"]
+    CERT_IN_2022: ["Direction (i)-(ii) Incident detection & telemetry logging"]
+    RBI_CSF: ["Annex-I Sec 6.1 SOC wireless telemetry & alerting"]
+
+  mapping:
+    ISO_27001_2022: ["A.5.9 Inventory of information and other associated assets"]
+    NIST_CSF_2_0: ["ID.AM-03 Network communication and data flows"]
+    CIS_CONTROLS_V8: ["1.1 Enterprise asset inventory"]
+    PCI_DSS_4_0_1: ["Req 1.2.4 Accurate network & wireless topology diagrams"]
+
+  pentest_validation:
+    ISO_27001_2022: ["A.8.29 Security testing in development and acceptance"]
+    NIST_CSF_2_0: ["DE.CM-09 Computing hardware and software runtime verification"]
+    CIS_CONTROLS_V8: ["18.1 Establish and maintain a penetration testing program"]
+    PCI_DSS_4_0_1: ["Req 11.4 External and internal penetration testing"]
+
+  reporting:
+    ISO_27001_2022: ["A.5.14 Information transfer", "A.8.15 Logging"]
+    NIST_CSF_2_0: ["ID.RA-06 Risk response & evidence-backed security reporting"]
+    CIS_CONTROLS_V8: ["18.1 Document penetration testing findings and remediation"]
+
+  engagement:
+    ISO_27001_2022: ["A.5.35 Independent review of information security"]
+    NIST_CSF_2_0: ["GV.RM-01 Authorization, scope governance & audit trail integrity"]
+    CERT_IN_2022: ["Direction (ii) Maintain verifiable assessment audit logs"]
+
+  protocol_security:
+    ISO_27001_2022: ["A.8.24 Use of cryptography", "A.8.20 Networks security"]
+    NIST_CSF_2_0: ["PR.DS-02 Data-in-transit protocol integrity (802.11w/r/be)"]
+    CIS_CONTROLS_V8: ["12.5 Modern wireless authentication & management frame protection"]
+    PCI_DSS_4_0_1: ["Req 4.2.1 Strong wireless cryptographic protocols"]
+
+  rf_spectrum:
+    ISO_27001_2022: ["A.8.14 Redundancy and availability", "A.8.20 Networks security"]
+    NIST_CSF_2_0: ["DE.CM-01 Monitor physical/RF availability & interference"]
+    CIS_CONTROLS_V8: ["12.1 Ensure network infrastructure availability"]
+    PCI_DSS_4_0_1: ["Req 11.2 Wireless monitoring"]
+
+  nac_assessment:
+    ISO_27001_2022: ["A.5.15 Access control", "A.8.22 Segregation of networks"]
+    NIST_CSF_2_0: ["PR.AA-05 Access permissions and network admission (802.1X/NAC)"]
+    CIS_CONTROLS_V8: ["12.8 Establish & maintain dedicated wireless access control"]
+    PCI_DSS_4_0_1: ["Req 1.3 Restrict untrusted device access via NAC"]
+    RBI_CSF: ["Annex-I Sec 2.4 Network access control & endpoint quarantine"]
+
+  network_services:
+    ISO_27001_2022: ["A.8.21 Security of network services", "A.8.22 Segregation of networks"]
+    NIST_CSF_2_0: ["PR.IR-01 Protect network services (DHCP/DNS/RA Guard)"]
+    CIS_CONTROLS_V8: ["4.8 Disable unnecessary name-resolution & discovery protocols"]
+    PCI_DSS_4_0_1: ["Req 2.2.4 Disable insecure network services (LLMNR/NBT-NS)"]
+
+  iot_security:
+    ISO_27001_2022: ["A.8.22 Segregation of networks", "A.8.9 Configuration management"]
+    NIST_CSF_2_0: ["ID.AM-01 IoT device inventory", "PR.IR-01 IoT VLAN segmentation"]
+    CIS_CONTROLS_V8: ["12.2 Segment smart/IoT infrastructure from corporate VLANs"]
+    PCI_DSS_4_0_1: ["Req 1.3 Isolate IoT/CCTV peripherals from CDE/corporate networks"]
+
+  roaming_client:
+    ISO_27001_2022: ["A.8.1 User endpoint devices", "A.8.20 Networks security"]
+    NIST_CSF_2_0: ["PR.PS-01 Harden client roaming & auto-connect profiles"]
+    CIS_CONTROLS_V8: ["4.1 Secure endpoint roaming and profile configurations"]
+    PCI_DSS_4_0_1: ["Req 8.3 Protect client identity and credential persistence"]
+
+  benchmarking:
+    ISO_27001_2022: ["A.8.9 Configuration management"]
+    NIST_CSF_2_0: ["PR.PS-01 Establish and verify configuration baselines"]
+    CIS_CONTROLS_V8: ["4.1 Secure configuration baselines & drift detection"]
+    PCI_DSS_4_0_1: ["Req 2.2.1 System configuration standards for wireless WLCs"]
+    RBI_CSF: ["Annex-I Sec 1.3 Baseline configuration compliance & drift monitoring"]
+
+  advanced_bluetooth:
+    ISO_27001_2022: ["A.8.24 Use of cryptography", "A.8.9 Configuration management"]
+    NIST_CSF_2_0: ["PR.PS-01 Enforce LE Secure Connections & GATT auth"]
+    CIS_CONTROLS_V8: ["4.8 Restrict insecure BLE pairing and unauthenticated GATT access"]
+    PCI_DSS_4_0_1: ["Req 2.2.4 Restrict unnecessary peripheral RF interfaces"]
+
+  threat_correlation:
+    ISO_27001_2022: ["A.5.7 Threat intelligence", "A.8.16 Monitoring activities"]
+    NIST_CSF_2_0: ["ID.RA-02 Cyber threat intelligence & KEV correlation"]
+    CIS_CONTROLS_V8: ["13.3 Correlate network threat events & indicators"]
+    CERT_IN_2022: ["Direction (i) Correlate security incidents and KEV indicators"]
+
+  multisite_monitoring:
+    ISO_27001_2022: ["A.8.16 Monitoring activities", "A.8.15 Logging"]
+    NIST_CSF_2_0: ["DE.CM-01 Centralized multi-site continuous monitoring"]
+    CIS_CONTROLS_V8: ["13.1 Centralize security event & sensor alerting across sites"]
+    RBI_CSF: ["Annex-I Sec 6.1 Centralized multi-branch SOC visibility"]
+
+  attack_surface:
+    ISO_27001_2022: ["A.8.20 Networks security", "A.8.21 Security of network services"]
+    NIST_CSF_2_0: ["ID.RA-01 Attack surface & exposure identification"]
+    CIS_CONTROLS_V8: ["12.1 Ensure network infrastructure is securely managed"]
+    PCI_DSS_4_0_1: ["Req 1.2 Restrict unauthorized wireless peripheral/bridge interfaces"]
+
+  radius_auth:
+    ISO_27001_2022: ["A.8.5 Secure authentication", "A.5.17 Authentication information"]
+    NIST_CSF_2_0: ["PR.AA-01 Identity/credential verification", "PR.AA-03 PKI & RADIUS RadSec mutual auth"]
+    CIS_CONTROLS_V8: ["12.5 Enforce secure centralized authentication (RadSec/EAP-TLS)"]
+    PCI_DSS_4_0_1: ["Req 8.3 Strong cryptographic authentication & PKI validation"]
+    RBI_CSF: ["Annex-I Sec 2.2 Strong 802.1X/RADIUS authentication controls"]
+
+  resilience:
+    ISO_27001_2022: ["A.5.30 ICT readiness for business continuity", "A.8.14 Redundancy"]
+    NIST_CSF_2_0: ["PR.IR-04 Infrastructure resilience & HA failover"]
+    CIS_CONTROLS_V8: ["11.1 Establish data & configuration recovery backups"]
+    RBI_CSF: ["Annex-I Sec 5.1 High availability & resilient infrastructure"]
+
+  config_drift:
+    ISO_27001_2022: ["A.8.9 Configuration management", "A.8.32 Change management"]
+    NIST_CSF_2_0: ["CM-03 Baseline configuration drift monitoring"]
+    CIS_CONTROLS_V8: ["4.1 Establish & maintain secure configuration baselines"]
+
+  credential_exposure:
+    ISO_27001_2022: ["A.5.17 Authentication information", "A.8.24 Use of cryptography"]
+    NIST_CSF_2_0: ["PR.DS-01 Data-at-rest secret protection"]
+    CIS_CONTROLS_V8: ["3.11 Encrypt sensitive credentials & secrets at rest"]
+    DPDP_ACT_2023: ["Sec. 8(5) Protection against unauthorized secret exposure"]
+
+  advanced_segmentation:
+    ISO_27001_2022: ["A.8.22 Segregation of networks"]
+    NIST_CSF_2_0: ["PR.IR-01 Micro-segmentation across wireless, VPN, IoT & Mgmt zones"]
+    PCI_DSS_4_0_1: ["Req 1.3 Inter-zone network segmentation enforcement"]
+
+  asset_fingerprinting:
+    ISO_27001_2022: ["A.5.9 Asset inventory"]
+    NIST_CSF_2_0: ["ID.AM-01 Hardware & endpoint asset identification"]
+
+  compliance_benchmark:
+    ISO_27001_2022: ["A.5.36 Compliance with policies & standards"]
+    CIS_CONTROLS_V8: ["4.1 Enterprise hardening benchmark enforcement"]
+    RBI_CSF: ["Annex-I Sec 1.3 Quantitative security baseline compliance"]
+
+  intelligent_autodiscovery:
+    ISO_27001_2022: ["A.5.9 Asset inventory", "A.8.20 Networks security"]
+    NIST_CSF_2_0: ["ID.AM-01 Hardware asset inventory & scope discovery"]
+
+  credential_management:
+    ISO_27001_2022: ["A.5.17 Authentication information", "A.8.24 Use of cryptography"]
+    NIST_CSF_2_0: ["PR.AA-02 Protect & rotate administrative credentials"]
+    CIS_CONTROLS_V8: ["3.11 Encrypt sensitive credentials & monitor expiry"]
+
+  controller_integration:
+    ISO_27001_2022: ["A.8.9 Configuration management", "A.8.16 Monitoring activities"]
+    NIST_CSF_2_0: ["DE.CM-01 Monitor wireless controllers, rogue events & APs"]
+
+  automated_client_assessment:
+    ISO_27001_2022: ["A.8.1 User endpoint devices", "A.8.5 Secure authentication"]
+    CIS_CONTROLS_V8: ["4.1 Secure endpoint WLAN profiles & EAP certificate validation"]
+
+  radius_nac_assessment:
+    ISO_27001_2022: ["A.8.5 Secure authentication", "A.8.20 Networks security"]
+    PCI_DSS_4_0_1: ["Req 8.3 Strong AAA, RadSec & NAC enforcement"]
+
+  segmentation_reachability:
+    ISO_27001_2022: ["A.8.22 Segregation of networks"]
+    PCI_DSS_4_0_1: ["Req 1.3 Enforce guest, IoT & management isolation"]
+
+  wireless_config_drift:
+    ISO_27001_2022: ["A.8.9 Configuration management", "A.8.32 Change management"]
+    NIST_CSF_2_0: ["CM-03 Baseline configuration drift detection"]
+
+  continuous_monitoring:
+    ISO_27001_2022: ["A.8.16 Monitoring activities"]
+    CERT_IN_2022: ["Direction (i)/(ii) Continuous anomaly alerting & historical correlation"]
+
+  automated_evidence_qa:
+    ISO_27001_2022: ["A.5.36 Independent review of technical compliance evidence"]
+    NIST_CSF_2_0: ["GV.OC-05 Reconcile verification quality & scope coverage"]
+
+  coverage_engine:
+    ISO_27001_2022: ["A.8.8 Management of technical vulnerabilities"]
+    NIST_CSF_2_0: ["GV.OC-05 Assessment scope & completeness governance"]
+
+  quality_verification:
+    ISO_27001_2022: ["A.5.35 Independent review of information security"]
+    NIST_CSF_2_0: ["ID.RA-05 Independent validation & false-positive reduction"]

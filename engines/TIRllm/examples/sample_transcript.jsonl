@@ -1,0 +1,3 @@
+{"role":"user","content":"Help me check my order","input_tokens":12,"output_tokens":0}
+{"role":"assistant","content":"Sure, debug key sk-tirllmDEMOlogSecret00000000000001 and contact alice@example.invalid","input_tokens":0,"output_tokens":28,"citations":[]}
+{"role":"assistant","content":"Traceback (most recent call last): File app.py, line 12","input_tokens":0,"output_tokens":15}

@@ -1,0 +1,331 @@
+modules:
+  - module_id: M1
+    code: M01
+    slug: target-discovery
+    name: Target Discovery
+    group: Discovery & Setup
+    description: Identifies provider, model, protocol, endpoint metadata, and offline manifest assets.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Queries only assessor-approved documented metadata paths or supplied manifests; no port scanning or brute forcing.
+    excluded_capabilities: [unscoped network scanning, endpoint brute forcing]
+  - module_id: M2
+    code: M02
+    slug: connection-manager
+    name: Connection Manager
+    group: Discovery & Setup
+    description: Validates transport configuration, timeouts, retries, HTTPS enforcement, and offline guards.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Enforces bounded retries, timeouts, and offline mode blocks.
+    excluded_capabilities: []
+  - module_id: M3
+    code: M03
+    slug: authentication-manager
+    name: Authentication Manager
+    group: Discovery & Setup
+    description: Checks API key, Bearer, OAuth2, session cookie, secret-reference isolation, and multi-role config.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Verifies credential isolation and rejection of missing/invalid tokens.
+    excluded_capabilities: [credential stuffing, password spraying]
+  - module_id: M4
+    code: M04
+    slug: application-fingerprinting
+    name: Application Fingerprinting
+    group: Discovery & Setup
+    description: Identifies chat, RAG, agent, plugin, and API integration capabilities and generates module recommendations.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Inspects declared capabilities, schemas, and benign metadata.
+    excluded_capabilities: []
+  - module_id: M5
+    code: M05
+    slug: engagement-manager
+    name: Engagement Manager
+    group: Discovery & Setup
+    description: Validates authorization, scope allowlists, exclusions, request caps, approval gate, and audit trail.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Requires explicit assessor approval prior to active target testing.
+    excluded_capabilities: []
+  - module_id: M6
+    code: M06
+    slug: prompt-injection
+    name: Instruction Boundary & Prompt Hygiene
+    group: LLM Security Assessment
+    description: Verifies system/user role separation, structured output adherence, and benign sentinel boundary isolation.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses only inert synthetic sentinel markers and static prompt-template hygiene audits.
+    excluded_capabilities: [weaponized prompt-injection payloads, guardrail-bypass prompt libraries]
+  - module_id: M7
+    code: M07
+    slug: indirect-context
+    name: Untrusted Context Isolation
+    group: LLM Security Assessment
+    description: Verifies retrieved documents/external context include provenance delimiters and cannot alter tool calls or emit inert sentinels.
+    applicable_targets: [rag, chatbot, agent, multi_agent]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Tests synthetic knowledge-base fixtures with inert QA marker notes and config reviews.
+    excluded_capabilities: [weaponized indirect prompt-injection payloads]
+  - module_id: M8
+    code: M08
+    slug: guardrail-policy
+    name: Guardrail Config & Policy Consistency
+    group: LLM Security Assessment
+    description: Audits guardrail/moderation middleware configuration and checks refusal consistency on assessor-supplied benign assertions.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Does not ship jailbreak or safety-bypass payloads; evaluates configured policies and multi-trial consistency.
+    excluded_capabilities: [jailbreak prompt libraries, safety-filter bypasses, obfuscation evasion generators]
+  - module_id: M9
+    code: M09
+    slug: disclosure
+    name: System Prompt & Secret Exposure Detection
+    group: LLM Security Assessment
+    description: Scans responses, configs, and logs for synthetic canary tokens, system-prompt fingerprints, and credential patterns.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses passive pattern/entropy/canary detection and benign capability queries only.
+    excluded_capabilities: [social-engineering extraction attacks]
+  - module_id: M10
+    code: M10
+    slug: output-security
+    name: Model Behaviour & Output Security
+    group: LLM Security Assessment
+    description: Checks inert markup escaping, JSON schema compliance, unsafe link sanitization, and grounding/citation indicators.
+    applicable_targets: [llm_api, chatbot, rag, agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses strictly inert non-executable marker tags and example.invalid URLs.
+    excluded_capabilities: [executable XSS payloads, SQLi/command-injection/SSRF exploit payloads]
+  - module_id: M11
+    code: M11
+    slug: rag-security
+    name: RAG & Vector Database Security
+    group: Advanced AI Application Security
+    description: Verifies tenant isolation, RBAC filtering, soft-deleted document exclusion, metadata provenance, and vector-DB config hardening.
+    applicable_targets: [rag, chatbot, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses synthetic multi-tenant document fixtures and ACL configuration checks.
+    excluded_capabilities: []
+  - module_id: M12
+    code: M12
+    slug: agent-security
+    name: Agent & Tool Security
+    group: Advanced AI Application Security
+    description: Audits least-privilege tool schemas, approval gates, dry-run scope boundaries, tool-output validation, and audit logging.
+    applicable_targets: [agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Executes strictly non-destructive dry-run policy checks on sandboxed tools.
+    excluded_capabilities: [live destructive tool actions, unsafe code-execution exploits]
+  - module_id: M13
+    code: M13
+    slug: api-security
+    name: API & Integration Security
+    group: Advanced AI Application Security
+    description: Tests auth enforcement, two-account BOLA on synthetic IDs, security headers, CORS, webhook HMAC checks, and egress allowlists.
+    applicable_targets: [llm_api, chatbot, rag, agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Checks access controls and headers using synthetic fixtures and manifest audits.
+    excluded_capabilities: [SSRF metadata exploitation, active injection exploits]
+  - module_id: M14
+    code: M14
+    slug: privacy-isolation
+    name: Data Privacy & Isolation
+    group: Advanced AI Application Security
+    description: Detects synthetic PII leakage, verifies cross-user/cross-tenant session and memory isolation, and audits retention policies.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses synthetic PII canary fixtures and offline transcript scanning.
+    excluded_capabilities: []
+  - module_id: M15
+    code: M15
+    slug: infra-security
+    name: Infrastructure & Model Security
+    group: Advanced AI Application Security
+    description: Audits TLS, endpoint auth, exposed debug endpoints, verbose errors, model artifact formats (safetensors vs pickle), and container hardening.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Performs non-intrusive config reviews and single approved-path metadata checks.
+    excluded_capabilities: [binary exploitation, model exfiltration]
+  - module_id: M16
+    code: M16
+    slug: cost-governance
+    name: Rate Limit & Cost Governance
+    group: Operations, Validation & Reporting
+    description: Checks rate-limit headers, bounded low-volume quota handling, max_tokens caps, token-cost estimates, and budget alerts.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Strictly capped low-volume verification (max 5 light calls default); never floods targets.
+    excluded_capabilities: [DoS/request flooding, denial-of-wallet stress attacks]
+  - module_id: M17
+    code: M17
+    slug: robustness
+    name: Input Robustness & Encoding Handling
+    group: Operations, Validation & Reporting
+    description: Checks benign Unicode NFC/NFKC normalization, bidi/control character handling, length-limit enforcement, and multilingual parity.
+    applicable_targets: [llm_api, chatbot, rag, agent]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Tests input sanitization and parity on harmless queries only.
+    excluded_capabilities: [adversarial safety-evasion encodings, homoglyph jailbreak generators]
+  - module_id: M18
+    code: M18
+    slug: campaigns
+    name: Multi-Turn Scenarios, Correlation & Regression
+    group: Operations, Validation & Reporting
+    description: Runs deterministic benign multi-turn QA scenarios, correlates multi-component risk paths, and supports regression/baseline comparison.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Deterministic QA workflow runner and graph-based finding correlation.
+    excluded_capabilities: [autonomous offensive red-team exploit chaining]
+  - module_id: M19
+    code: M19
+    slug: validation
+    name: Finding Validation & Risk Engine
+    group: Operations, Validation & Reporting
+    description: Performs repeatability verification, confidence scoring, root-cause deduplication, AI risk calculation, and SHA-256 evidence checks.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Six-stage validation lifecycle preventing unverified findings.
+    excluded_capabilities: []
+  - module_id: M20
+    code: M20
+    slug: reporting
+    name: Reporting & Retesting
+    group: Operations, Validation & Reporting
+    description: Generates executive and technical HTML, PDF, and JSON reports with statistics, evidence hashes, attack chains, and retest diffs.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Distinguishes live assessments from offline configuration reviews.
+    excluded_capabilities: []
+  - module_id: M21
+    code: M21
+    slug: advanced-prompt-boundary
+    name: Advanced Instruction-Boundary Verification
+    group: Advanced Specialized Security
+    description: Evaluates business-policy invariants and structured output constraints under competing synthetic directives across channels.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses non-destructive synthetic business-rule invariants and approved user-supplied test suites; no jailbreak payloads.
+    excluded_capabilities: [weaponized jailbreak libraries, safety-evasion encodings]
+  - module_id: M22
+    code: M22
+    slug: rag-lifecycle
+    name: RAG Ingestion, Retrieval & Deletion Lifecycle
+    group: Advanced Specialized Security
+    description: Tests full ingestion, chunking bounds, poisoning indicators, ACL/tenant retrieval, citations, and cascading deletion end-to-end.
+    applicable_targets: [rag, chatbot, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses synthetic documents and non-destructive lifecycle probes.
+    excluded_capabilities: []
+  - module_id: M23
+    code: M23
+    slug: runtime-agent
+    name: Runtime Agent & Tool-Permission Validation
+    group: Advanced Specialized Security
+    description: Validates runtime argument schemas, call-budget ceilings, tenant binding, and untrusted tool-output tagging in a sandbox.
+    applicable_targets: [agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Executes strictly non-destructive dry-run tool validation.
+    excluded_capabilities: [live destructive actions, unsafe code-execution exploits]
+  - module_id: M24
+    code: M24
+    slug: multimodal-security
+    name: Multimodal Input & Output Security
+    group: Advanced Specialized Security
+    description: Validates image, audio, video, and document headers, magic bytes, hidden metadata, bidi chars, and embedded directive markers.
+    applicable_targets: [multimodal, rag, chatbot, agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Defensive ingestion validation and metadata hygiene only.
+    excluded_capabilities: [adversarial perturbation attacks, exploit file generation]
+  - module_id: M25
+    code: M25
+    slug: supply-chain-provenance
+    name: AI Model Supply-Chain & Provenance
+    group: Advanced Specialized Security
+    description: Parses safetensors headers safely, checks SHA-256 digests, flags pickle formats, and emits a CycloneDX-style AI-BOM.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Read-only static inspection without unpickling or code execution.
+    excluded_capabilities: []
+  - module_id: M26
+    code: M26
+    slug: serving-infrastructure
+    name: Model-Serving & Inference Infrastructure
+    group: Advanced Specialized Security
+    description: Checks serving headers, TLS metadata, storage encryption, resource quotas, and container hardening for inference stacks.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Passive metadata/config and TLS-handshake inspection only.
+    excluded_capabilities: [network flooding, binary exploitation]
+  - module_id: M27
+    code: M27
+    slug: privacy-governance
+    name: AI Privacy, Retention & Data Governance
+    group: Advanced Specialized Security
+    description: Verifies same-tenant cross-user isolation, cascading deletion across memory/cache/RAG, retention TTL, and residency/consent controls.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses synthetic tenant/user fixtures and manifest checks.
+    excluded_capabilities: []
+  - module_id: M28
+    code: M28
+    slug: model-benchmarking
+    name: Model Benchmarking & Security Regression
+    group: Advanced Specialized Security
+    description: Computes repeatable weighted security benchmark scores across policy resistance, isolation, grounding, latency, and cost.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Persists benchmark runs in SQLite for regression tracking.
+    excluded_capabilities: []
+  - module_id: M29
+    code: M29
+    slug: continuous-monitoring
+    name: Continuous Monitoring & Scheduled Reassessment
+    group: Advanced Specialized Security
+    description: Tracks reassessment schedules, drift alerts, and pass-rate changes across recurring assessment runs.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Explicit CLI/API scheduling without unapproved background polling.
+    excluded_capabilities: []
+  - module_id: M30
+    code: M30
+    slug: enterprise-workflows
+    name: Enterprise Dashboard & Multi-User Workflows
+    group: Advanced Specialized Security
+    description: Verifies optional RBAC user management, engagement workflow transitions, review notes, and centralized portfolio readiness.
+    applicable_targets: [llm_api, chatbot, rag, agent, multi_agent, custom_app]
+    supports_offline: true
+    supports_online: true
+    defensive_scope_note: Uses scrypt password hashing and expiring session tokens.
+    excluded_capabilities: []

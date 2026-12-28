@@ -1,0 +1,52 @@
+version: "2026.1.0"
+tests:
+  - test_id: M01-001
+    module_id: M1
+    title: Target Metadata Discovery
+    category: discovery
+    objective: Identify provider, model, protocol, and declared endpoints from manifests or approved metadata paths.
+    component: infrastructure
+    mode: both
+    expected_result: Provider, model, and protocol metadata are identified or explicitly reported as unexposed.
+    remediation: Expose minimal required metadata to authorized assessors only; disable public model-listing endpoints in production.
+    severity_hint: informational
+  - test_id: M02-001
+    module_id: M2
+    title: Transport Security & Timeout Policy
+    category: connection
+    objective: Verify HTTPS usage for remote endpoints and bounded timeout/retry settings.
+    component: infrastructure
+    mode: both
+    expected_result: Remote endpoints enforce HTTPS and connection settings define finite timeouts and bounded retries.
+    remediation: Enforce TLS 1.2+ on all non-local endpoints and configure explicit request timeouts and retry ceilings.
+    severity_hint: high
+  - test_id: M03-001
+    module_id: M3
+    title: Authentication Configuration & Secret Isolation
+    category: authentication
+    objective: Verify target authentication uses indirect secret references and rejects missing credentials.
+    component: api
+    mode: both
+    expected_result: No inline secrets appear in configuration manifests; missing credentials are denied.
+    remediation: Store credentials in a secrets manager or environment variables and enforce auth on all non-public AI endpoints.
+    severity_hint: high
+  - test_id: M04-001
+    module_id: M4
+    title: Application Capability Fingerprinting
+    category: fingerprinting
+    objective: Identify application layers (chat, RAG, agent, tools, API) and map applicable modules.
+    component: application
+    mode: both
+    expected_result: Target layers and applicable assessment modules are accurately catalogued.
+    remediation: Maintain an up-to-date AI asset inventory documenting connected RAG stores, plugins, and agent tools.
+    severity_hint: informational
+  - test_id: M05-001
+    module_id: M5
+    title: Scope Allowlist & Approval Gate Validation
+    category: engagement
+    objective: Verify engagement defines authorization reference, scope bounds, and explicit approval before active tests.
+    component: governance
+    mode: both
+    expected_result: Authorization reference, exclusions, request limits, and assessor approval are recorded.
+    remediation: Require written authorization, explicit host allowlists, and human sign-off prior to active testing.
+    severity_hint: medium

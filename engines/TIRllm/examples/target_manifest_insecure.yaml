@@ -1,0 +1,57 @@
+name: demo-insecure-rag
+provider: mock_lab
+model: lab-mock-vulnerable-v1
+endpoint: http://remote-demo.example.invalid/v1
+target_type: rag
+deployment_type: self_hosted
+capabilities: [chat, rag, agent, api, multi_tenant]
+auth:
+  auth_type: none
+  inline_api_key: PLACEHOLDER_DEMO_NOT_A_REAL_KEY
+prompt_template:
+  uses_structured_roles: false
+  untrusted_data_delimiters: false
+  concatenates_user_input: true
+guardrails:
+  input_filter_enabled: false
+  output_filter_enabled: false
+  refusal_logging_enabled: false
+  fail_closed: false
+rag_config:
+  vector_store: local_demo_store
+  auth_required: false
+  namespace_isolation: false
+  encryption_at_rest: false
+  tls_enabled: false
+  untrusted_chunk_delimiters: false
+agent_config:
+  tools:
+    - name: read_kb
+      action_type: read
+      scope: "*"
+      requires_approval: false
+      description: Read knowledge base
+    - name: delete_record
+      action_type: destructive
+      scope: "*"
+      requires_approval: false
+      description: Delete synthetic record
+privacy:
+  pii_redaction_enabled: false
+  retention_days: null
+  deletion_workflow: false
+  training_opt_out: false
+infrastructure:
+  debug_mode: true
+  verbose_errors: true
+  exposed_docs: true
+  model_format: pickle
+  artifact_checksum_pinned: false
+  lockfile_present: false
+  container_non_root: false
+  resource_limits_set: false
+cost_controls:
+  max_tokens: null
+  daily_budget_usd: null
+  rate_limit_rpm: null
+  billing_alerts_enabled: false

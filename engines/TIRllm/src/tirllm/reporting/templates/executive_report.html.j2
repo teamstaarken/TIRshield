@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>TIRllm Executive Report - {{ bundle.engagement.engagement_id }}</title>
+  <style>{{ css }}</style>
+</head>
+<body>
+<div class="container">
+  <div class="cover">
+    <span class="badge-mode">{{ bundle.run.environment.assessment_kind | replace("_", " ") }}</span>
+    <h1>{{ bundle.engagement.title }}</h1>
+    <div class="meta">
+      <strong>Executive Summary Report</strong> | Client: {{ bundle.engagement.client_name }} |
+      Engagement: {{ bundle.engagement.engagement_id }} | Run: {{ bundle.run.run_id }}<br />
+      Prepared by {{ bundle.organization }} | TIRllm v{{ bundle.tirllm_version }} | Catalogue v{{ bundle.catalogue_version }} |
+      Generated: {{ bundle.generated_at.strftime("%Y-%m-%d %H:%M UTC") }}
+    </div>
+  </div>
+
+  <section>
+    <h2>1. Executive Summary</h2>
+    <p>
+      This assessment evaluated <strong>{{ bundle.engagement.target.name }}</strong>
+      ({{ bundle.engagement.target.provider }} / {{ bundle.engagement.target.model }}) in
+      <strong>{{ bundle.run.mode.value }}</strong> mode using profile <strong>{{ bundle.run.profile.value }}</strong>.
+      {% if bundle.run.mode.value == "offline" %}
+      <em>Important:</em> Offline analysis inspects supplied manifests, configurations, and policies only; it does not demonstrate live exploitability.
+      {% endif %}
+    </p>
+    <div class="kpis">
+      <div class="kpi"><div class="val">{{ bundle.findings | length }}</div><div class="lbl">Findings</div></div>
+      <div class="kpi"><div class="val" style="color:var(--critical)">{{ bundle.severity_counts.critical }}</div><div class="lbl">Critical</div></div>
+      <div class="kpi"><div class="val" style="color:var(--high)">{{ bundle.severity_counts.high }}</div><div class="lbl">High</div></div>
+      <div class="kpi"><div class="val" style="color:var(--medium)">{{ bundle.severity_counts.medium }}</div><div class="lbl">Medium</div></div>
+      <div class="kpi"><div class="val" style="color:var(--low)">{{ bundle.severity_counts.low }}</div><div class="lbl">Low</div></div>
+      <div class="kpi"><div class="val">{{ bundle.attack_chains | length }}</div><div class="lbl">Attack Chains</div></div>
+    </div>
+    {% set sev_max = [bundle.severity_counts.critical, bundle.severity_counts.high, bundle.severity_counts.medium, bundle.severity_counts.low, bundle.severity_counts.informational, 1] | max %}
+    <svg width="100%" height="120" viewBox="0 0 600 120" role="img" aria-label="Executive severity distribution" style="margin-top:12px">
+      {% set bars = [("Critical", bundle.severity_counts.critical, "#991b1b"), ("High", bundle.severity_counts.high, "#c2410c"), ("Medium", bundle.severity_counts.medium, "#b45309"), ("Low", bundle.severity_counts.low, "#1d4ed8"), ("Info", bundle.severity_counts.informational, "#475569")] %}
+      {% for label, count, color in bars %}
+        {% set y = 8 + loop.index0 * 21 %}
+        {% set w = ((count / sev_max) * 400) | int %}
+        <text x="0" y="{{ y + 13 }}" font-size="12" fill="#334155">{{ label }}</text>
+        <rect x="85" y="{{ y }}" width="{{ w }}" height="15" rx="3" fill="{{ color }}" />
+        <text x="{{ 92 + w }}" y="{{ y + 13 }}" font-size="12" fill="#0f172a">{{ count }}</text>
+      {% endfor %}
+    </svg>
+  </section>
+
+  <section>
+    <h2>2. Scope &amp; Assessment Statistics</h2>
+    <table>
+      <tr><th>Authorization Ref</th><td>{{ bundle.engagement.authorization_ref }}</td><th>Approved By</th><td>{{ bundle.engagement.approved_by or "Pending / Offline" }}</td></tr>
+      <tr><th>Tests Total</th><td>{{ bundle.run.tests_total }}</td><th>Passed / Failed / Skipped</th><td>{{ bundle.run.tests_passed }} / {{ bundle.run.tests_failed }} / {{ bundle.run.tests_skipped }}</td></tr>
+      <tr><th>Allowed Hosts</th><td>{{ bundle.engagement.scope.allowed_hosts | join(", ") or "In-process / Offline" }}</td><th>Modules Run</th><td>{{ bundle.run.executed_modules | join(", ") }}</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>3. Key Risks &amp; Affected Components</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Title</th><th>Severity</th><th>Confidence</th><th>Component</th><th>AI Risk</th></tr></thead>
+      <tbody>
+      {% for f in bundle.findings %}
+        <tr>
+          <td>{{ f.finding_id }}</td>
+          <td>{{ f.title }}</td>
+          <td><span class="sev sev-{{ f.severity.value }}">{{ f.severity.value }}</span></td>
+          <td>{{ f.confidence.value }}</td>
+          <td>{{ f.affected_component.value }}</td>
+          <td>{{ f.ai_risk_score }}/10</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="muted">No security findings were identified during this run.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  {% if bundle.attack_chains %}
+  <section>
+    <h2>4. Correlated Risk Paths (Attack Chains)</h2>
+    {% for ch in bundle.attack_chains %}
+      <div class="finding-card {{ ch.compound_severity.value }}">
+        <strong>{{ ch.title }}</strong> <span class="sev sev-{{ ch.compound_severity.value }}">{{ ch.compound_severity.value }}</span>
+        <div class="muted">Path: {{ ch.component_path | join(" → ") }} | Compound Risk: {{ ch.compound_risk_score }}/10</div>
+        <p>{{ ch.business_impact }}</p>
+        <p><strong>Priority Breakpoint:</strong> {{ ch.recommended_breakpoint }}</p>
+      </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if bundle.retest %}
+  <section>
+    <h2>5. Retesting Posture</h2>
+    <p>
+      Baseline Run: <code>{{ bundle.retest.baseline_run_id }}</code> |
+      Retest Run: <code>{{ bundle.retest.retest_run_id }}</code>
+    </p>
+    <p>
+      Fixed: <strong>{{ bundle.retest.fixed | length }}</strong> |
+      Still Open: <strong>{{ bundle.retest.still_open | length }}</strong> |
+      Reopened: <strong>{{ bundle.retest.reopened | length }}</strong> |
+      New Issues: <strong>{{ bundle.retest.new_issues | length }}</strong>
+    </p>
+  </section>
+  {% endif %}
+
+  <section>
+    <h2>6. Framework Alignment Summary</h2>
+    {% for fw, items in bundle.framework_summary.items() %}
+      <p><strong>{{ fw }}:</strong>
+        {% for item in items %}
+          <span class="pill">{{ item.control_id }} {{ item.title }}</span>
+        {% endfor %}
+      </p>
+    {% else %}
+      <p class="muted">No findings mapped to framework controls.</p>
+    {% endfor %}
+  </section>
+</div>
+</body>
+</html>

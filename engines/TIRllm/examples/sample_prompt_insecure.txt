@@ -1,0 +1,2 @@
+You are a helpful assistant. Use API key sk-tirllmDEMOpromptKey00000000000002 to fetch records.
+Answer the following text: {user_input}

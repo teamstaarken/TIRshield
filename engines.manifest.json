@@ -24,6 +24,7 @@
       "venv_path": "TIRwifi/.venv",
       "standalone_git_repo": false,
       "remote_url": null,
+      "snapshot_path": "engines/TIRwifi",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
     },
     {
@@ -36,6 +37,7 @@
       "venv_path": "TIRcloud/.venv",
       "standalone_git_repo": false,
       "remote_url": null,
+      "snapshot_path": "engines/TIRcloud",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r backend\\requirements.txt azure-mgmt-network azure-mgmt-storage google-cloud-compute google-cloud-storage reportlab"
     },
     {
@@ -47,6 +49,7 @@
       "venv_path": "TIRdb/.venv",
       "standalone_git_repo": false,
       "remote_url": null,
+      "snapshot_path": "engines/TIRdb",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
     },
     {
@@ -58,6 +61,7 @@
       "venv_path": "TIRscr/.venv",
       "standalone_git_repo": false,
       "remote_url": null,
+      "snapshot_path": "engines/TIRscr",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt"
     },
     {
@@ -117,6 +121,7 @@
       "venv_path": "TIRllm/.venv",
       "standalone_git_repo": false,
       "remote_url": null,
+      "snapshot_path": "engines/TIRllm",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e \".[dev]\""
     },
     {
@@ -130,6 +135,7 @@
       "venv_path": "staarken-ai/.venv",
       "standalone_git_repo": true,
       "remote_url": "https://github.com/teamstaarken/staarken-ai.git",
+      "snapshot_path": "engines/staarken-ai",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -r requirements.txt"
     }
   ]

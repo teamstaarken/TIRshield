@@ -1,0 +1,163 @@
+schema_version: "1.0.0"
+version: "2026.12"
+interpretation_note: >
+  Technical vulnerabilities identified by TIRdb map to supporting controls and evidence in the standards below.
+  A technical finding does NOT automatically declare a legal or regulatory violation; final compliance interpretation
+  remains the responsibility of the qualified assessor.
+
+frameworks:
+  - id: "ISO_27001_2022"
+    name: "ISO/IEC 27001:2022"
+    relevant_areas: "Access control, information protection, logging, vulnerability management, backup"
+  - id: "PCI_DSS_4_0_1"
+    name: "PCI DSS 4.0.1"
+    relevant_areas: "Account security, stored cardholder data protection, encryption, logging, testing"
+  - id: "CIS_BENCHMARKS"
+    name: "CIS Benchmarks"
+    relevant_areas: "Database configuration and hardening"
+  - id: "OWASP"
+    name: "OWASP"
+    relevant_areas: "SQL/NoSQL injection and application/database security"
+  - id: "NIST_CSF_2_0"
+    name: "NIST CSF 2.0"
+    relevant_areas: "Identify, Protect, Detect, Respond and Recover"
+  - id: "NIST_SP_800_53"
+    name: "NIST SP 800-53"
+    relevant_areas: "Access control, audit, configuration and system protection"
+  - id: "GDPR"
+    name: "GDPR"
+    relevant_areas: "Personal data protection and security measures"
+  - id: "DPDP_ACT_2023"
+    name: "DPDP Act, 2023 (India)"
+    relevant_areas: "Protection of digital personal data and applicable security safeguards"
+
+mappings:
+  discovery:
+    ISO_27001_2022: ["A.5.9 Inventory of information and other associated assets", "A.8.20 Networks security"]
+    PCI_DSS_4_0_1: ["Req 2.2.1 System components inventory & hardening standards", "Req 11.3.1 External/internal vulnerability scanning"]
+    CIS_BENCHMARKS: ["CIS DB Section 1: Installation, Patches & Service Inventory"]
+    OWASP: ["OWASP ASVS V1.14 Configuration & Asset Architecture"]
+    NIST_CSF_2_0: ["ID.AM-01 Hardware & Database Asset Inventory", "ID.AM-02 Software & Service Inventory"]
+    NIST_SP_800_53: ["CM-8 System Component Inventory", "CA-7 Continuous Monitoring"]
+    GDPR: ["Art. 32(1) Appropriate technical measures for processing systems"]
+    DPDP_ACT_2023: ["Sec. 8(5) Reasonable security safeguards over Data Fiduciary systems"]
+
+  authentication:
+    ISO_27001_2022: ["A.5.15 Access control", "A.5.17 Authentication information", "A.8.5 Secure authentication"]
+    PCI_DSS_4_0_1: ["Req 8.2 User identification & account management", "Req 8.3 Strong authentication & password complexity", "Req 8.6 Application/system accounts"]
+    CIS_BENCHMARKS: ["CIS DB Section 4/5: Authentication, Default Accounts & Password Policies"]
+    OWASP: ["OWASP A07:2021 Identification and Authentication Failures", "OWASP ASVS V2 Authentication"]
+    NIST_CSF_2_0: ["PR.AA-01 Identity Management & Credentials", "PR.AA-03 User Authentication"]
+    NIST_SP_800_53: ["IA-2 Identification and Authentication", "IA-5 Authenticator Management", "AC-7 Unsuccessful Logon Attempts"]
+    GDPR: ["Art. 32(1)(b) Ongoing confidentiality and integrity of processing systems"]
+    DPDP_ACT_2023: ["Sec. 8(5) Technical access & authentication safeguards to prevent personal data breach"]
+
+  sqli:
+    ISO_27001_2022: ["A.8.26 Application security requirements", "A.8.28 Secure coding"]
+    PCI_DSS_4_0_1: ["Req 6.2.4 Software engineering techniques preventing injection attacks"]
+    CIS_BENCHMARKS: ["CIS DB & App Security Hardening - Input Parameterization"]
+    OWASP: ["OWASP A03:2021 Injection (SQL Injection)", "OWASP ASVS V5.3 Output Encoding and Injection Prevention"]
+    NIST_CSF_2_0: ["PR.DS-01 Data-at-rest protection", "DE.CM-09 Computing hardware/software vulnerability monitoring"]
+    NIST_SP_800_53: ["SI-10 Information Input Validation", "SA-11 Developer Testing and Evaluation"]
+    GDPR: ["Art. 32(1)(b) Prevention of unauthorized disclosure or alteration of personal data"]
+    DPDP_ACT_2023: ["Sec. 8(5) Reasonable security safeguards against unauthorized data extraction"]
+
+  nosqli:
+    ISO_27001_2022: ["A.8.26 Application security requirements", "A.8.28 Secure coding"]
+    PCI_DSS_4_0_1: ["Req 6.2.4 Injection prevention across database queries", "Req 7.2 Access control to system components"]
+    CIS_BENCHMARKS: ["CIS MongoDB Benchmark: Authorization, Network Binding & JavaScript Execution"]
+    OWASP: ["OWASP A03:2021 Injection (NoSQL Operator/JS Injection)", "OWASP API8:2023 Security Misconfiguration"]
+    NIST_CSF_2_0: ["PR.AA-05 Access Permissions", "PR.PS-01 Configuration Management"]
+    NIST_SP_800_53: ["SI-10 Information Input Validation", "CM-6 Configuration Settings"]
+    GDPR: ["Art. 32(1) Confidentiality and resilience against unauthorized query manipulation"]
+    DPDP_ACT_2023: ["Sec. 8(5) Safeguards preventing unauthorized access to digital personal data"]
+
+  privileges:
+    ISO_27001_2022: ["A.5.15 Access control", "A.5.18 Access rights", "A.8.2 Privileged access rights"]
+    PCI_DSS_4_0_1: ["Req 7.2.1 Access control system limiting access by need-to-know", "Req 7.2.5 Application/system account least privilege"]
+    CIS_BENCHMARKS: ["CIS DB Section 5/6: User Privileges, Roles & Public Schema Permissions"]
+    OWASP: ["OWASP A01:2021 Broken Access Control", "OWASP ASVS V4 Access Control"]
+    NIST_CSF_2_0: ["PR.AA-05 Access permissions, entitlements, and authorizations managed per least privilege"]
+    NIST_SP_800_53: ["AC-2 Account Management", "AC-6 Least Privilege"]
+    GDPR: ["Art. 25 Data protection by design and default", "Art. 32(1)(b) Access restriction"]
+    DPDP_ACT_2023: ["Sec. 8(5) Least-privilege access control over personal data repositories"]
+
+  procedures:
+    ISO_27001_2022: ["A.8.9 Configuration management", "A.8.19 Installation of software on operational systems"]
+    PCI_DSS_4_0_1: ["Req 2.2.4 Unnecessary services, protocols, and daemons disabled", "Req 6.2.4 Command/OS injection prevention"]
+    CIS_BENCHMARKS: ["CIS DB Surface Area Reduction (xp_cmdshell, UDFs, untrusted PLs, UTL_FILE)"]
+    OWASP: ["OWASP A05:2021 Security Misconfiguration", "OWASP A03:2021 Injection"]
+    NIST_CSF_2_0: ["PR.PS-01 Configuration Management", "PR.PT-03 Principle of Least Functionality"]
+    NIST_SP_800_53: ["CM-7 Least Functionality", "CM-6 Configuration Settings"]
+    GDPR: ["Art. 32(1) Technical hardening of data processing environments"]
+    DPDP_ACT_2023: ["Sec. 8(5) Preventing OS-level database escalation impacting personal data"]
+
+  encryption:
+    ISO_27001_2022: ["A.8.24 Use of cryptography", "A.8.20 Networks security"]
+    PCI_DSS_4_0_1: ["Req 3.5 Protect stored account data (PAN)", "Req 4.2 Strong cryptography during transmission"]
+    CIS_BENCHMARKS: ["CIS DB TLS/SSL Transport Encryption & TDE / Data-at-Rest Protection"]
+    OWASP: ["OWASP A02:2021 Cryptographic Failures", "OWASP ASVS V6 Stored Cryptography & V9 Communications"]
+    NIST_CSF_2_0: ["PR.DS-01 Confidentiality of data-at-rest", "PR.DS-02 Confidentiality of data-in-transit"]
+    NIST_SP_800_53: ["SC-8 Transmission Confidentiality and Integrity", "SC-13 Cryptographic Protection", "SC-28 Protection of Information at Rest"]
+    GDPR: ["Art. 32(1)(a) Encryption of personal data"]
+    DPDP_ACT_2023: ["Sec. 8(5) Cryptographic safeguards for digital personal data in transit and at rest"]
+
+  backup:
+    ISO_27001_2022: ["A.8.13 Information backup", "A.8.24 Use of cryptography"]
+    PCI_DSS_4_0_1: ["Req 3.5 Stored data encryption in backups", "Req 9.4 Media/backup physical & logical security"]
+    CIS_BENCHMARKS: ["CIS DB Backup Encryption, Retention & Access Controls"]
+    OWASP: ["OWASP A01:2021 Broken Access Control", "OWASP A02:2021 Cryptographic Failures"]
+    NIST_CSF_2_0: ["PR.DS-11 Backups of data are created, protected, maintained, and tested", "RC.RP-03 Recovery integrity"]
+    NIST_SP_800_53: ["CP-9 System Backup", "CP-10 System Recovery and Reconstitution"]
+    GDPR: ["Art. 32(1)(c) Ability to restore availability and access to personal data", "Art. 32(1)(a) Encrypted backups"]
+    DPDP_ACT_2023: ["Sec. 8(5) Protection of personal data in backup archives and dump artifacts"]
+
+  audit:
+    ISO_27001_2022: ["A.8.15 Logging", "A.8.16 Monitoring activities"]
+    PCI_DSS_4_0_1: ["Req 10.2 Audit logs implemented for system events & database access", "Req 10.3 Audit logs protected from alteration", "Req 10.5 Log retention"]
+    CIS_BENCHMARKS: ["CIS DB Section 3: Auditing and Logging Configuration"]
+    OWASP: ["OWASP A09:2021 Security Logging and Monitoring Failures"]
+    NIST_CSF_2_0: ["DE.AE-02 Adverse events analyzed", "DE.CM-01/03 Network and personnel activity monitoring"]
+    NIST_SP_800_53: ["AU-2 Event Logging", "AU-3 Content of Audit Records", "AU-9 Protection of Audit Information", "AU-11 Audit Record Retention"]
+    GDPR: ["Art. 32 & Art. 33 Breach detection and auditability"]
+    DPDP_ACT_2023: ["Sec. 8(5) & Sec. 8(6) Auditability and personal data breach detection"]
+
+  cve:
+    ISO_27001_2022: ["A.8.8 Management of technical vulnerabilities"]
+    PCI_DSS_4_0_1: ["Req 6.3 Security vulnerabilities identified and patched", "Req 11.3 Vulnerability scanning"]
+    CIS_BENCHMARKS: ["CIS DB Section 1.2: Apply Latest Security Patches & Supported Releases"]
+    OWASP: ["OWASP A06:2021 Vulnerable and Outdated Components"]
+    NIST_CSF_2_0: ["ID.RA-01 Vulnerabilities in assets identified", "PR.PS-02 Software maintained and patched"]
+    NIST_SP_800_53: ["RA-5 Vulnerability Monitoring and Scanning", "SI-2 Flaw Remediation"]
+    GDPR: ["Art. 32(1) Maintaining state-of-the-art security patches"]
+    DPDP_ACT_2023: ["Sec. 8(5) Timely remediation of known database engine vulnerabilities"]
+
+  network:
+    ISO_27001_2022: ["A.8.20 Networks security", "A.8.22 Segregation of networks"]
+    PCI_DSS_4_0_1: ["Req 1.2 Network security controls restricting inbound/outbound database traffic", "Req 1.3 Restrict direct public access to CDE databases"]
+    CIS_BENCHMARKS: ["CIS DB Network Binding, Port Hardening & Listener Restrictions"]
+    OWASP: ["OWASP A05:2021 Security Misconfiguration"]
+    NIST_CSF_2_0: ["PR.IR-01 Networks and environments protected from unauthorized logical access"]
+    NIST_SP_800_53: ["SC-7 Boundary Protection", "AC-4 Information Flow Enforcement"]
+    GDPR: ["Art. 32(1)(b) Network isolation of personal data databases"]
+    DPDP_ACT_2023: ["Sec. 8(5) Network segmentation protecting database endpoints"]
+
+  app_integration:
+    ISO_27001_2022: ["A.8.26 Application security requirements", "A.8.28 Secure coding", "A.5.17 Authentication information"]
+    PCI_DSS_4_0_1: ["Req 6.2.4 Secure coding & credential protection", "Req 7.2 Tenant & role authorization"]
+    CIS_BENCHMARKS: ["CIS Application-Database Credential & Query Parameterization Controls"]
+    OWASP: ["OWASP A01:2021 Broken Access Control", "OWASP A03:2021 Injection", "OWASP A07:2021 Hardcoded Credentials"]
+    NIST_CSF_2_0: ["PR.AA-01 Credential Management", "PR.DS-01 Data Security"]
+    NIST_SP_800_53: ["IA-5 Authenticator Management", "AC-3 Access Enforcement", "SI-10 Input Validation"]
+    GDPR: ["Art. 25 Data protection by design", "Art. 32 Access isolation across tenants"]
+    DPDP_ACT_2023: ["Sec. 8(5) Secure application-to-database integration and tenant data segregation"]
+
+  lateral_movement:
+    ISO_27001_2022: ["A.8.22 Segregation of networks", "A.5.15 Access control"]
+    PCI_DSS_4_0_1: ["Req 1.3 Network segmentation", "Req 8.6 Restricting shared/linked service credentials"]
+    CIS_BENCHMARKS: ["CIS DB Linked Servers, FDW, DB Links & Cross-Instance Trust Hardening"]
+    OWASP: ["OWASP A01:2021 Broken Access Control", "OWASP A05:2021 Security Misconfiguration"]
+    NIST_CSF_2_0: ["PR.IR-01 Network Segregation", "PR.AA-05 Least Privilege"]
+    NIST_SP_800_53: ["AC-4 Information Flow Enforcement", "SC-7 Boundary Protection", "IA-5 Authenticator Management"]
+    GDPR: ["Art. 32(1) Containing compromise across connected processing systems"]
+    DPDP_ACT_2023: ["Sec. 8(5) Preventing unauthorized lateral access across connected data stores"]

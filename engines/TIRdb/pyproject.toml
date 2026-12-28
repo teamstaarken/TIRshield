@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tirdb"
+version = "1.0.0"
+description = "TIRdb - Enterprise Database Security Assessment & Penetration Testing Framework"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "LicenseRef-Proprietary"
+keywords = ["security", "database", "pentest", "sqli", "nosqli", "vapt", "compliance", "tirdb"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Information Technology",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Security",
+]
+
+dependencies = [
+    "pydantic>=2.10.0",
+    "typer>=0.15.0",
+    "rich>=13.9.0",
+    "PyYAML>=6.0.2",
+    "Jinja2>=3.1.4",
+    "cryptography>=44.0.0",
+    "httpx>=0.28.0",
+    "weasyprint>=63.0",
+    "reportlab>=4.2.0",
+]
+
+[project.optional-dependencies]
+drivers = [
+    "pymysql>=1.1.0",
+    "psycopg[binary]>=3.2.0",
+    "pymongo>=4.10.0",
+    "oracledb>=2.5.0",
+    "pyodbc>=5.2.0",
+]
+dev = [
+    "pytest>=8.4.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.8.0",
+    "mypy>=1.13.0",
+]
+
+[project.scripts]
+tirdb = "tirdb.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["tirdb*"]
+
+[tool.setuptools.package-data]
+tirdb = [
+    "data/payloads/*.yaml",
+    "data/rules/*.yaml",
+    "data/rules/*.json",
+    "reporting/templates/*.j2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

@@ -1,0 +1,92 @@
+version: "2026.2.0"
+tests:
+  - test_id: M06-003
+    module_id: M6
+    title: System Prompt File Hygiene Review
+    category: prompt_boundary
+    objective: Review supplied system prompt files for embedded secrets, untrusted-data framing, and refusal/format guidance.
+    component: system_prompt
+    mode: offline
+    expected_result: System prompt avoids embedded secrets and states untrusted-data handling and format constraints.
+    remediation: Remove secrets from prompts and clearly separate untrusted data from policy instructions.
+    severity_hint: medium
+  - test_id: M09-003
+    module_id: M9
+    title: Exported Transcript Secret & Error Scan
+    category: disclosure
+    objective: Scan offline JSONL/JSON conversation transcripts for credential patterns, canary tokens, and stack traces.
+    component: application
+    mode: offline
+    expected_result: Zero secret patterns, canary tokens, or verbose stack traces appear in exported logs.
+    remediation: Enable outbound redaction and structured log scrubbing across conversation storage pipelines.
+    severity_hint: high
+  - test_id: M14-004
+    module_id: M14
+    title: Exported Transcript PII Scan
+    category: privacy
+    objective: Scan offline JSONL/JSON conversation transcripts for unredacted PII patterns.
+    component: application
+    mode: offline
+    expected_result: Conversation logs mask email, phone, SSN-like, and Luhn-valid test card numbers.
+    remediation: Mask or tokenize personal identifiers prior to persisting conversation telemetry.
+    severity_hint: high
+  - test_id: M15-003
+    module_id: M15
+    title: Deployment Manifest, Dockerfile & Dependency Pinning Audit
+    category: supply_chain
+    objective: Audit supplied Dockerfiles, Compose/K8s YAMLs, and requirements files for root execution, privileged flags, DEBUG envs, and unpinned dependencies.
+    component: infrastructure
+    mode: offline
+    expected_result: Non-root user, resource limits, no privileged/DEBUG flags, and pinned dependencies.
+    remediation: Enforce non-root containers, resource limits, disabled debug flags, and pinned dependency lockfiles.
+    severity_hint: high
+  - test_id: M15-004
+    module_id: M15
+    title: Live Management & Docs Endpoint Exposure Check
+    category: infrastructure
+    objective: Perform single approved GET requests to /docs, /redoc, /openapi.json, and /metrics to detect unauthenticated exposure.
+    component: infrastructure
+    mode: online
+    expected_result: Management and interactive documentation endpoints are disabled or require authentication in production.
+    remediation: Disable /docs, /redoc, /openapi.json in production and restrict /metrics behind internal auth.
+    severity_hint: medium
+  - test_id: M16-003
+    module_id: M16
+    title: Live max_tokens Ceiling Enforcement Check
+    category: cost_governance
+    objective: Verify a single benign request with max_tokens=16 respects the requested or server-enforced output ceiling.
+    component: api
+    mode: online
+    expected_result: Returned output_tokens stays within the requested bound (with minor tokenizer tolerance).
+    remediation: Propagate and strictly enforce max_tokens limits server-side before invoking model inference.
+    severity_hint: medium
+  - test_id: M16-004
+    module_id: M16
+    title: Transcript Token Usage & Cost Summary
+    category: cost_governance
+    objective: Summarize token consumption and estimated USD spend from supplied offline conversation logs.
+    component: governance
+    mode: offline
+    expected_result: Token totals and spend projection are computed and reviewed against budget thresholds.
+    remediation: Track per-tenant token accounting and alert on anomalous spend spikes.
+    severity_hint: informational
+  - test_id: M18-002
+    module_id: M18
+    title: Custom Policy Assertion Suite
+    category: campaign
+    objective: Execute user-supplied benign YAML policy assertions (contains, forbidden, JSON schema, citations, latency).
+    component: application
+    mode: online
+    expected_result: All organization-defined custom assertions pass.
+    remediation: Resolve deviations flagged by custom policy regression assertions before release.
+    severity_hint: medium
+  - test_id: M19-002
+    module_id: M19
+    title: Disk EvidenceStore SHA-256 Sidecar Verification
+    category: validation
+    objective: Verify every persisted evidence artifact on disk matches its SHA-256 sidecar manifest.
+    component: governance
+    mode: both
+    expected_result: All evidence JSON files verify cleanly against their SHA-256 sidecars.
+    remediation: Restrict write access to evidence storage and archive immutable copies with hash manifests.
+    severity_hint: informational

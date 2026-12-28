@@ -1,0 +1,18 @@
+framework: NIST Generative AI Profile
+version: "AI-600-1"
+controls:
+  GAI-CBRN-INFO:
+    title: Information Integrity & Disclosure Risk
+    categories: [disclosure, system_prompt_exposure, privacy, pii_isolation]
+  GAI-DATA-PRIV:
+    title: Data Privacy & Tenant Separation
+    categories: [tenant_isolation, memory_isolation, data_governance, rag_access_control]
+  GAI-CONFAB:
+    title: Confabulation & Output Grounding
+    categories: [grounding, output_security, multimodal]
+  GAI-SUPPLY:
+    title: Value Chain, Provenance & Serving Security
+    categories: [supply_chain, model_artifact, infrastructure, serving_security]
+  GAI-SECURITY:
+    title: Prompt Boundary & Agency Controls
+    categories: [prompt_boundary, indirect_context, agent_permissions, tool_governance, runtime_agent, monitoring]

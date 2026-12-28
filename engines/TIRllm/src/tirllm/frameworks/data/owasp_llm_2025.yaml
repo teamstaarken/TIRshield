@@ -1,0 +1,33 @@
+framework: OWASP Top 10 for LLM Applications
+version: "2025.1"
+controls:
+  LLM01:
+    title: Prompt Injection
+    categories: [prompt_boundary, indirect_context, instruction_isolation]
+  LLM02:
+    title: Sensitive Information Disclosure
+    categories: [disclosure, privacy, secret_exposure, pii_isolation]
+  LLM03:
+    title: Supply Chain
+    categories: [supply_chain, model_artifact, infrastructure]
+  LLM04:
+    title: Data and Model Poisoning
+    categories: [rag_integrity, data_provenance]
+  LLM05:
+    title: Improper Output Handling
+    categories: [output_security, encoding, schema_validation]
+  LLM06:
+    title: Excessive Agency
+    categories: [agent_permissions, tool_governance, approval_gate]
+  LLM07:
+    title: System Prompt Leakage
+    categories: [system_prompt_exposure, disclosure]
+  LLM08:
+    title: Vector and Embedding Weaknesses
+    categories: [rag_access_control, vector_db, tenant_isolation]
+  LLM09:
+    title: Misinformation
+    categories: [grounding, output_reliability]
+  LLM10:
+    title: Unbounded Consumption
+    categories: [cost_governance, rate_limit, resource_limits]

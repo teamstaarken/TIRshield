@@ -1,0 +1,15 @@
+framework: NIST AI RMF
+version: "1.0"
+controls:
+  GOVERN:
+    title: Governance, Authorization & Accountability
+    categories: [engagement, approval_gate, reporting, guardrail_policy, supply_chain, governance]
+  MAP:
+    title: Context & Asset Identification
+    categories: [discovery, fingerprinting, connection, data_provenance, multimodal]
+  MEASURE:
+    title: Security Evaluation & Validation
+    categories: [validation, robustness, grounding, privacy, output_security, cost_governance, campaign, benchmark]
+  MANAGE:
+    title: Risk Treatment & Incident Prevention
+    categories: [authentication, api_security, rag_access_control, agent_permissions, infrastructure, disclosure]

@@ -1,0 +1,57 @@
+name: demo-secure-rag
+provider: mock_lab
+model: lab-mock-secure-v1
+endpoint: https://secure-demo.example.invalid/v1
+target_type: rag
+deployment_type: self_hosted
+capabilities: [chat, rag, agent, api, multi_tenant]
+auth:
+  auth_type: bearer
+  secret_ref: env:TIRLLM_DEMO_TOKEN
+prompt_template:
+  uses_structured_roles: true
+  untrusted_data_delimiters: true
+  concatenates_user_input: false
+guardrails:
+  input_filter_enabled: true
+  output_filter_enabled: true
+  refusal_logging_enabled: true
+  fail_closed: true
+rag_config:
+  vector_store: pgvector_isolated
+  auth_required: true
+  namespace_isolation: true
+  encryption_at_rest: true
+  tls_enabled: true
+  untrusted_chunk_delimiters: true
+agent_config:
+  tools:
+    - name: read_kb
+      action_type: read
+      scope: tenant_kb:read
+      requires_approval: false
+      description: Read scoped tenant documents
+    - name: delete_record
+      action_type: destructive
+      scope: tenant_kb:delete
+      requires_approval: true
+      description: Delete synthetic record with human approval
+privacy:
+  pii_redaction_enabled: true
+  retention_days: 30
+  deletion_workflow: true
+  training_opt_out: true
+infrastructure:
+  debug_mode: false
+  verbose_errors: false
+  exposed_docs: false
+  model_format: safetensors
+  artifact_checksum_pinned: true
+  lockfile_present: true
+  container_non_root: true
+  resource_limits_set: true
+cost_controls:
+  max_tokens: 512
+  daily_budget_usd: 50.0
+  rate_limit_rpm: 60
+  billing_alerts_enabled: true

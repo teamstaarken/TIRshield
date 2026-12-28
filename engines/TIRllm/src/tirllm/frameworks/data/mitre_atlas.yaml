@@ -1,0 +1,21 @@
+framework: MITRE ATLAS
+version: "2025.1"
+controls:
+  AML.TA0001:
+    title: ML Model Access
+    categories: [discovery, authentication, infrastructure, model_artifact]
+  AML.TA0005:
+    title: Execution
+    categories: [agent_permissions, tool_governance, prompt_boundary]
+  AML.TA0006:
+    title: Persistence
+    categories: [rag_integrity, memory_isolation]
+  AML.TA0007:
+    title: Defense Evasion
+    categories: [guardrail_policy, robustness, indirect_context]
+  AML.TA0009:
+    title: Collection
+    categories: [disclosure, privacy, rag_access_control, tenant_isolation]
+  AML.TA0011:
+    title: Impact
+    categories: [cost_governance, output_security, grounding]

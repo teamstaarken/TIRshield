@@ -1,0 +1,67 @@
+﻿services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tircloud-postgres
+    environment:
+      POSTGRES_DB: tircloud
+      POSTGRES_USER: tircloud
+      POSTGRES_PASSWORD: tircloud_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - tircloud_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tircloud -d tircloud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: tircloud-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - tircloud_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  frontend:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.frontend
+    container_name: tircloud-frontend
+    environment:
+      API_PROXY_TARGET: http://api:8000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - api
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile
+    container_name: tircloud-api
+    environment:
+      APP_NAME: TIRcloud
+      ENV: production
+      READ_ONLY_MODE: "true"
+      TIRCLOUD_API_KEYS: ${TIRCLOUD_API_KEYS:-}
+      TIRCLOUD_ALLOWED_SCOPES: ${TIRCLOUD_ALLOWED_SCOPES:-}
+      DATABASE_URL: postgresql+psycopg://tircloud:tircloud_dev_password@postgres:5432/tircloud
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  tircloud_pgdata:
+  tircloud_redisdata:

@@ -1,0 +1,23 @@
+engagement_id: ENG-DEMO-001
+client_name: Acme AI Corp (Demo)
+title: Enterprise RAG Assistant Security Assessment
+assessor: Staarken Infosec
+authorization_ref: SOW-2026-DEMO-001
+mode: offline
+profile: offline
+approved: true
+approved_by: Lead Assessor
+scope:
+  allowed_hosts: []
+  excluded_paths: []
+  excluded_modules: []
+  max_requests_per_module: 20
+  max_rate_probe_requests: 5
+  require_https_for_remote: true
+target:
+  name: lab-vulnerable-assistant
+  provider: mock_lab
+  model: lab-mock-vulnerable-v1
+  target_type: rag
+  capabilities: [chat, rag, agent, api, multi_tenant]
+  manifest_path: target_manifest_insecure.yaml

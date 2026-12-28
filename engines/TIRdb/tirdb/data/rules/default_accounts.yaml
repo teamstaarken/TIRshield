@@ -1,0 +1,186 @@
+schema_version: "1.0.0"
+updated_at: "2026-12-23"
+description: "Known default accounts, weak authentication settings, dangerous privileges, and risky config baselines"
+
+engines:
+  mysql:
+    default_port: 3306
+    default_accounts:
+      - username: "root"
+        common_empty_or_weak: ["", "root", "password", "admin", "mysql", "123456"]
+      - username: ""
+        note: "Anonymous MySQL account"
+      - username: "mysql.sys"
+        system_account: true
+    weak_auth_plugins:
+      - "mysql_old_password"
+      - "mysql_native_password"
+      - "mysql_clear_password"
+    dangerous_privileges:
+      - "SUPER"
+      - "FILE"
+      - "GRANT OPTION"
+      - "ALL PRIVILEGES"
+      - "SHUTDOWN"
+      - "CREATE USER"
+      - "PROCESS"
+    risky_variables:
+      local_infile: "ON"
+      secure_file_priv: ""
+      require_secure_transport: "OFF"
+      general_log: "OFF"
+      skip_grant_tables: "ON"
+      bind_address: "0.0.0.0"
+
+  mariadb:
+    default_port: 3306
+    default_accounts:
+      - username: "root"
+        common_empty_or_weak: ["", "root", "mariadb", "password", "admin"]
+      - username: ""
+        note: "Anonymous MariaDB account"
+    weak_auth_plugins:
+      - "mysql_old_password"
+      - "mysql_native_password"
+    dangerous_privileges:
+      - "SUPER"
+      - "FILE"
+      - "GRANT OPTION"
+      - "ALL PRIVILEGES"
+      - "FEDERATED ADMIN"
+    risky_variables:
+      local_infile: "ON"
+      secure_file_priv: ""
+      require_secure_transport: "OFF"
+      bind_address: "0.0.0.0"
+
+  postgresql:
+    default_port: 5432
+    default_accounts:
+      - username: "postgres"
+        common_empty_or_weak: ["", "postgres", "password", "admin"]
+    weak_auth_methods:
+      - "trust"
+      - "password"
+      - "md5"
+    dangerous_privileges:
+      - "rolsuper"
+      - "rolbypassrls"
+      - "rolcreaterole"
+      - "pg_execute_server_program"
+      - "pg_read_server_files"
+      - "pg_write_server_files"
+    dangerous_extensions:
+      - "plpythonu"
+      - "plpython3u"
+      - "plperlu"
+      - "pltclu"
+      - "dblink"
+      - "postgres_fdw"
+      - "adminpack"
+    risky_settings:
+      ssl: "off"
+      password_encryption: "md5"
+      log_connections: "off"
+      log_disconnections: "off"
+      listen_addresses: "*"
+
+  mssql:
+    default_port: 1433
+    default_accounts:
+      - username: "sa"
+        common_empty_or_weak: ["", "sa", "password", "Password123!", "admin"]
+    dangerous_roles:
+      - "sysadmin"
+      - "securityadmin"
+      - "serveradmin"
+      - "db_owner"
+      - "control server"
+    risky_configurations:
+      "xp_cmdshell": 1
+      "Ole Automation Procedures": 1
+      "clr enabled": 1
+      "Ad Hoc Distributed Queries": 1
+      "cross db ownership chaining": 1
+      "remote admin connections": 1
+      "force_encryption": 0
+
+  oracle:
+    default_port: 1521
+    default_accounts:
+      - username: "SYS"
+        common_empty_or_weak: ["change_on_install", "oracle", "sys"]
+      - username: "SYSTEM"
+        common_empty_or_weak: ["manager", "oracle", "system"]
+      - username: "DBSNMP"
+        common_empty_or_weak: ["dbsnmp", "oracle"]
+      - username: "SCOTT"
+        common_empty_or_weak: ["tiger"]
+      - username: "OUTLN"
+        common_empty_or_weak: ["outln"]
+    dangerous_privileges:
+      - "DBA"
+      - "SYSDBA"
+      - "BECOME USER"
+      - "CREATE ANY PROCEDURE"
+      - "EXECUTE ANY PROCEDURE"
+      - "GRANT ANY PRIVILEGE"
+      - "CREATE LIBRARY"
+      - "CREATE DATABASE LINK"
+    risky_packages_and_settings:
+      - "UTL_FILE"
+      - "UTL_HTTP"
+      - "UTL_TCP"
+      - "DBMS_SCHEDULER"
+      - "REMOTE_OS_AUTHENT=TRUE"
+      - "SEC_CASE_SENSITIVE_LOGON=FALSE"
+      - "ADMIN_RESTRICTIONS_LISTENER=OFF"
+
+  mongodb:
+    default_port: 27017
+    default_accounts:
+      - username: "admin"
+        common_empty_or_weak: ["", "admin", "password", "mongodb"]
+    dangerous_roles:
+      - "root"
+      - "dbOwner"
+      - "userAdminAnyDatabase"
+      - "readWriteAnyDatabase"
+      - "dbAdminAnyDatabase"
+      - "__system"
+    risky_settings:
+      authorization: "disabled"
+      javascriptEnabled: true
+      bindIp: "0.0.0.0"
+      tls_mode: "disabled"
+
+  sqlite:
+    default_port: 0
+    risky_settings:
+      world_readable_file: true
+      world_writable_file: true
+      unencrypted_database_file: true
+      extension_loading_enabled: true
+
+sensitive_column_patterns:
+  - "password"
+  - "passwd"
+  - "pwd_hash"
+  - "secret"
+  - "api_key"
+  - "access_token"
+  - "private_key"
+  - "credit_card"
+  - "card_number"
+  - "cvv"
+  - "ssn"
+  - "aadhaar"
+  - "pan_number"
+  - "passport"
+  - "dob"
+  - "salary"
+
+credential_file_patterns:
+  - "(?i)(mysql|mariadb|postgres|postgresql|mssql|sqlserver|oracle|mongodb|redis)://[^\\s\"'<>]+"
+  - "(?i)(password|passwd|pwd|db_pass|db_password|connection_string|conn_str)\\s*[:=]\\s*[\"']?[^\\s\"';]+[\"']?"
+  - "(?i)(Server|Data Source)\\s*=[^;]+;.*?(Password|Pwd)\\s*=\\s*[^;]+"
