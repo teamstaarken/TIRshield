@@ -87,6 +87,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self';",
         )
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store, max-age=0"
         return response
 
     if STATIC_DIR.exists():
