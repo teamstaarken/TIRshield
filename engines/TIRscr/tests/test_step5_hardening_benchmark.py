@@ -33,7 +33,7 @@ def test_at04_at07_at08_benchmark_phase1_true_positives_and_zero_false_positives
     for f in vuln_findings:
         assert f.line_start >= 1
         assert f.cwe.startswith("CWE-")
-        assert "2021" in f.owasp_mapping
+        assert "2025" in f.owasp_mapping
         assert len(f.code_snippet.strip()) > 0
 
 

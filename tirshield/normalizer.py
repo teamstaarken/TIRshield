@@ -41,10 +41,32 @@ _OWASP_2025_BY_CWE: dict[str, str] = {
     "CWE-319": "A04:2025 Cryptographic Failures",
     "CWE-326": "A04:2025 Cryptographic Failures",
     "CWE-327": "A04:2025 Cryptographic Failures",
+    "CWE-328": "A04:2025 Cryptographic Failures",
+    "CWE-321": "A04:2025 Cryptographic Failures",
     "CWE-329": "A04:2025 Cryptographic Failures",
+    "CWE-295": "A04:2025 Cryptographic Failures",
+    "CWE-330": "A04:2025 Cryptographic Failures",
     "CWE-922": "A04:2025 Cryptographic Failures",
+    "CWE-78": "A05:2025 Injection",
     "CWE-79": "A05:2025 Injection",
     "CWE-89": "A05:2025 Injection",
+    "CWE-95": "A05:2025 Injection",
+    "CWE-113": "A05:2025 Injection",
+    "CWE-943": "A05:2025 Injection",
+    "CWE-1321": "A05:2025 Injection",
+    "CWE-1336": "A05:2025 Injection",
+    "CWE-22": "A01:2025 Broken Access Control",
+    "CWE-250": "A01:2025 Broken Access Control",
+    "CWE-611": "A02:2025 Security Misconfiguration",
+    "CWE-489": "A02:2025 Security Misconfiguration",
+    "CWE-525": "A02:2025 Security Misconfiguration",
+    "CWE-732": "A02:2025 Security Misconfiguration",
+    "CWE-502": "A08:2025 Software or Data Integrity Failures",
+    "CWE-470": "A08:2025 Software or Data Integrity Failures",
+    "CWE-916": "A07:2025 Authentication Failures",
+    "CWE-918": "A01:2025 Broken Access Control",
+    "CWE-120": "A06:2025 Insecure Design",
+    "CWE-134": "A05:2025 Injection",
     "CWE-190": "A06:2025 Insecure Design",
     "CWE-352": "A01:2025 Broken Access Control",
     "CWE-548": "A02:2025 Security Misconfiguration",
@@ -480,54 +502,104 @@ def _normalize_tirweb(
     return out
 
 
+def _flatten_compliance_refs(raw: Any) -> list[str]:
+    out: list[str] = []
+    if isinstance(raw, list):
+        for elem in raw:
+            out.extend(_flatten_compliance_refs(elem))
+    elif isinstance(raw, dict):
+        for k, v in raw.items():
+            label = str(k).replace("_", " ").upper()
+            if isinstance(v, list):
+                for item in v:
+                    s = str(item).strip()
+                    if s:
+                        out.append(f"{label}: {s}")
+            elif v:
+                out.append(f"{label}: {v}")
+    elif raw:
+        s = str(raw).strip()
+        if s:
+            out.append(s)
+    return out
+
+
 def _normalize_tirscr(
     engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
 ) -> list[UnifiedFinding]:
     if not isinstance(payload, dict):
         return []
     proj = payload.get("project") if isinstance(payload.get("project"), dict) else {}
-    asset = str(proj.get("name") or proj.get("root_path") or "")
+    raw_name = str(proj.get("project_name") or proj.get("name") or "").strip()
+    if not raw_name or raw_name == "_src_extracted":
+        raw_root = str(proj.get("root_path") or "").strip()
+        raw_name = Path(raw_root).name if (raw_root and Path(raw_root).name != "_src_extracted") else "Source Archive"
+    asset = raw_name
     out: list[UnifiedFinding] = []
     for item in payload.get("findings") or []:
         if not isinstance(item, dict):
             continue
-        loc = str(item.get("affected_file") or item.get("file") or "")
-        line = item.get("line_number") or item.get("line")
-        if line:
-            loc = f"{loc}:{line}"
+        file_rel = str(item.get("affected_file") or item.get("file") or "").replace("\\", "/")
+        line_start = item.get("line_start") or item.get("line_number") or item.get("line")
+        line_end = item.get("line_end")
+        if line_start and line_end and str(line_end) != str(line_start):
+            loc = f"{file_rel}:{line_start}-{line_end}"
+        elif line_start:
+            loc = f"{file_rel}:{line_start}"
+        else:
+            loc = file_rel
+        # Derive clean project name from first path segment if asset was generic
+        item_asset = asset
+        if item_asset == "Source Archive" and "/" in file_rel:
+            item_asset = file_rel.split("/", 1)[0]
         refs: list[str] = []
-        for rk in ("owasp", "owasp_category", "compliance", "pci_dss", "iso_27001"):
-            val = item.get(rk)
-            if isinstance(val, list):
-                refs.extend(str(v) for v in val)
-            elif val:
-                refs.append(str(val))
+        for rk in ("owasp_mapping", "owasp", "owasp_category", "compliance", "pci_dss", "iso_27001"):
+            for entry in _flatten_compliance_refs(item.get(rk)):
+                if entry not in refs:
+                    refs.append(entry)
+        rem_raw = str(item.get("remediation") or item.get("recommendation") or "")
+        # Strip accidental Markdown links emitted by older rules: [url](url) -> url
+        rem_clean = re.sub(r"\[(https?://[^\]]+)\]\(\1\)", r"\1", rem_raw)
+        desc = str(item.get("description") or item.get("impact") or "")
+        scenario = str(item.get("attack_scenario") or "").strip()
+        if scenario and scenario not in desc:
+            desc = f"{desc} Attack scenario: {scenario}".strip()
+        poc_cmd = str(item.get("poc_command") or "").strip()
+        if not poc_cmd and file_rel:
+            ln_arg = int(line_start) if str(line_start or "").isdigit() else 1
+            start_ln = max(1, ln_arg - 3)
+            end_ln = ln_arg + 5
+            poc_cmd = f'sed -n "{start_ln},{end_ln}p" "{file_rel}"  # Inspect flagged sink safely (read-only)'
+        poc_pre = str(item.get("poc_preconditions") or "Read-only access to the source code repository (no runtime exploitation performed).")
+        poc_exp = str(item.get("poc_expected") or "Flagged sink is replaced with a safe parameterized/encoded/hardened alternative or strict allowlist.")
+        poc_obs = str(item.get("poc_observed") or item.get("impact") or f"Matched rule {item.get('rule_id') or item.get('finding_id') or ''} at {loc}.")
+        retest = str(item.get("retest_procedure") or "Apply the remediation, then re-run TIRscr with --baseline <prior_tirscr_report.json> and confirm status transitions to Fixed.")
         out.append(
             _make_finding(
                 engagement_id=engagement_id,
                 run_id=run_id,
                 job_id=job_id,
                 engine_id=engine_id,
-                engine_finding_id=str(item.get("rule_id") or item.get("id") or ""),
+                engine_finding_id=str(item.get("rule_id") or item.get("finding_id") or item.get("id") or ""),
                 title=str(item.get("vulnerability_name") or item.get("title") or "Source Code Finding"),
                 severity=item.get("severity"),
                 cvss_score=item.get("cvss_score"),
                 status=item.get("status"),
-                category=str(item.get("engine") or item.get("category") or "SAST/SCA/Secrets"),
-                asset=asset,
+                category=str(item.get("source_engine") or item.get("engine") or item.get("category") or "SAST/SCA/Secrets"),
+                asset=item_asset,
                 location=loc,
-                description=str(item.get("description") or item.get("impact") or ""),
+                description=desc,
                 evidence=item.get("code_snippet") or item.get("evidence") or "",
-                remediation=str(item.get("remediation") or item.get("recommendation") or ""),
+                remediation=rem_clean,
                 cwe_ids=_extract_cwes(item),
                 compliance_refs=refs,
                 raw_source_file=src,
-                poc_preconditions=str(item.get("poc_preconditions") or ""),
-                poc_command=str(item.get("poc_command") or ""),
-                poc_expected=str(item.get("poc_expected") or ""),
-                poc_observed=str(item.get("poc_observed") or ""),
-                reproduction_sequence=item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else [],
-                retest_procedure=str(item.get("retest_procedure") or ""),
+                poc_preconditions=poc_pre,
+                poc_command=poc_cmd,
+                poc_expected=poc_exp,
+                poc_observed=poc_obs,
+                reproduction_sequence=item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else ([poc_cmd] if poc_cmd else []),
+                retest_procedure=retest,
                 remediation_example=str(item.get("remediation_example") or ""),
             )
         )

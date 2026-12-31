@@ -262,7 +262,7 @@ def test_upgraded_tir_tirweb_siig_adapters_emit_html_pdf_and_actions(tmp_path: P
 
         html_idx = (WORKSPACE_ROOT / "tirshield" / "web" / "templates" / "index.html").read_text(encoding="utf-8")
         assert "14-Engine Workbench" in html_idx
-        assert "styles.css?v=1.4.0" in html_idx and "app.js?v=1.4.0" in html_idx
+        assert "styles.css?v=1.5.0" in html_idx and "app.js?v=1.5.0" in html_idx
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parent.parent

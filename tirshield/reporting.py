@@ -2,13 +2,32 @@
 
 from __future__ import annotations
 
+import base64
 import csv
+import functools
 import html
 import io
 import json
 import re
 from pathlib import Path
 from typing import Any
+
+BRAND_NAME = "Staarken InfoSec"
+BRAND_TAGLINE = "Powered by Staarken InfoSec"
+
+
+@functools.lru_cache(maxsize=1)
+def _brand_logo_data_uri() -> str:
+    """Return offline base64 data URI for Logo_Staarken.webp so HTML/PDF reports are self-contained."""
+    here = Path(__file__).resolve().parent
+    for candidate in (
+        here / "web" / "static" / "Logo_Staarken.webp",
+        here.parent / "Logo_Staarken.webp",
+    ):
+        if candidate.is_file():
+            encoded = base64.b64encode(candidate.read_bytes()).decode("ascii")
+            return f"data:image/webp;base64,{encoded}"
+    return ""
 
 from tirshield import APP_NAME, APP_VERSION
 from tirshield.models import (
@@ -183,7 +202,7 @@ def build_report_bundle(
         "generator": f"{APP_NAME} v{APP_VERSION}",
         "timezone": "IST (UTC+05:30)",
         "generated_at": ist_now_iso(),
-        "engagement": engagement.model_dump(),
+        "engagement": engagement.model_dump(mode="json"),
         "summary": {
             "total_findings": len(ordered_findings),
             "raw_finding_count": raw_count,
@@ -197,9 +216,9 @@ def build_report_bundle(
             "workflow_plan": latest_workflow,
             "qa_warnings": qa_warnings,
         },
-        "runs": [r.model_dump() for r in runs],
-        "jobs": [j.model_dump() for j in jobs],
-        "findings": [f.model_dump() for f in ordered_findings],
+        "runs": [r.model_dump(mode="json") for r in runs],
+        "jobs": [j.model_dump(mode="json") for j in jobs],
+        "findings": [f.model_dump(mode="json") for f in ordered_findings],
     }
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     payload["provenance_sha256"] = sha256_text(canonical)
@@ -269,7 +288,7 @@ def render_html_report(bundle: dict[str, Any]) -> str:
     jobs_rows = "".join(
         f"<tr><td>{esc(str(j.get('phase_label') or f'Phase {j.get('phase', 3)}'))}</td>"
         f"<td><strong>{esc(str(j['display_name']))}</strong><br><span class='muted'>{esc(str(j['engine_id']))}</span></td>"
-        f"<td><span class='pill pill-{esc(str(j['status']))}'>{esc(str(j['status']))}</span></td>"
+        f"<td><span class='pill pill-{esc(str(j['status']).lower())}'>{esc(str(j['status']))}</span></td>"
         f"<td>{esc(str(j['worker_node']))}</td>"
         f"<td>{int(j.get('duration_ms', 0))} ms</td>"
         f"<td>{int(j.get('finding_count', 0))}</td>"
@@ -364,6 +383,16 @@ def render_html_report(bundle: dict[str, Any]) -> str:
         </section>
         """
 
+    logo_uri = _brand_logo_data_uri()
+    logo_header_html = (
+        f'<div class="brand-plate"><img src="{logo_uri}" alt="{esc(BRAND_NAME)}" class="report-logo"></div>'
+        if logo_uri else ""
+    )
+    logo_footer_html = (
+        f'<img src="{logo_uri}" alt="{esc(BRAND_NAME)}" style="height:22px;vertical-align:middle;margin-right:8px">'
+        if logo_uri else ""
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -374,12 +403,17 @@ def render_html_report(bundle: dict[str, Any]) -> str:
     size: A4;
     margin: 16mm 14mm 18mm 14mm;
     @top-right {{ content: "{esc(APP_NAME)} · {esc(eng['id'])}"; font-size: 8pt; color: #64748b; font-family: 'Segoe UI', system-ui, sans-serif; }}
-    @bottom-left {{ content: "Confidential — {esc(eng['client'])}"; font-size: 8pt; color: #64748b; font-family: 'Segoe UI', system-ui, sans-serif; }}
+    @bottom-left {{ content: "Confidential — {esc(eng['client'])} · {esc(BRAND_TAGLINE)}"; font-size: 8pt; color: #64748b; font-family: 'Segoe UI', system-ui, sans-serif; }}
     @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color: #64748b; font-family: 'Segoe UI', system-ui, sans-serif; }}
   }}
   body{{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:28px;line-height:1.5}}
   .wrap{{max-width:1080px;margin:0 auto}}
-  header{{background:#0f172a;color:#f8fafc;padding:26px 30px;border-radius:12px;margin-bottom:20px}}
+  header{{background:#0f172a;color:#f8fafc;padding:24px 28px;border-radius:12px;margin-bottom:20px}}
+  .header-top{{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}}
+  .brand-plate{{background:#ffffff;border-radius:8px;padding:7px 12px;display:inline-flex;align-items:center;flex-shrink:0}}
+  .report-logo{{display:block;height:38px;width:auto}}
+  .tagline{{color:#38bdf8;font-size:11.5px;font-weight:600;letter-spacing:.03em;margin-top:4px}}
+  .report-footer{{text-align:center;font-size:11.5px;color:#64748b;padding:12px 0 4px;border-top:1px solid #e2e8f0;margin-top:10px}}
   header h1{{margin:0 0 6px;font-size:22px;letter-spacing:-0.01em}}
   header .sub{{color:#cbd5e1;font-size:12.5px}}
   .seal{{font-family:Consolas,monospace;font-size:10.5px;color:#94a3b8;margin-top:10px}}
@@ -422,8 +456,14 @@ def render_html_report(bundle: dict[str, Any]) -> str:
 <body>
 <div class="wrap">
   <header>
-    <h1>{esc(APP_NAME)} Unified Security Assessment Report</h1>
-    <div class="sub">
+    <div class="header-top">
+      <div>
+        <h1>{esc(APP_NAME)} Unified Security Assessment Report</h1>
+        <div class="tagline">{esc(BRAND_TAGLINE)}</div>
+      </div>
+      {logo_header_html}
+    </div>
+    <div class="sub" style="margin-top:10px">
       <strong>Engagement:</strong> {esc(eng['name'])} ({esc(eng['id'])}) &nbsp;·&nbsp;
       <strong>Client:</strong> {esc(eng['client'])} &nbsp;·&nbsp;
       <strong>Mode:</strong> {'Offline / Air-Gapped' if eng.get('offline_mode') else 'Online'} &nbsp;·&nbsp;
@@ -457,6 +497,10 @@ def render_html_report(bundle: dict[str, Any]) -> str:
     <h2>Consolidated Findings ({len(findings)})</h2>
     {findings_html}
   </section>
+
+  <footer class="report-footer">
+    {logo_footer_html}<strong>{esc(BRAND_TAGLINE)}</strong> &nbsp;·&nbsp; {esc(APP_NAME)} v{esc(APP_VERSION)}
+  </footer>
 </div>
 </body>
 </html>"""
@@ -524,6 +568,7 @@ def render_markdown_report(bundle: dict[str, Any]) -> str:
     sev = summary["severity_counts"]
     lines = [
         f"# {APP_NAME} Unified Security Assessment Report",
+        f"*{BRAND_TAGLINE}*",
         "",
         f"- **Engagement:** {eng['name']} (`{eng['id']}`)",
         f"- **Client:** {eng['client']}",
@@ -561,6 +606,7 @@ def render_markdown_report(bundle: dict[str, Any]) -> str:
         if f.get("retest_procedure"):
             lines.append(f"- **Retest:** {f['retest_procedure']}")
         lines.append("")
+    lines.extend(["---", f"*{BRAND_TAGLINE} · {APP_NAME} v{APP_VERSION}*"])
     return "\n".join(lines)
 
 

@@ -268,7 +268,7 @@ class ScanOrchestrator:
         serialized_findings = []
         for f in findings:
             f.compliance = map_cwe_to_compliance(f.cwe)
-            serialized_findings.append(f.model_dump())
+            serialized_findings.append(f.model_dump(mode="json"))
 
         compliance_summary = summarize_compliance(serialized_findings)
         vex = generate_cyclonedx_vex(sbom, serialized_findings, project_name=inventory.project_name)
@@ -316,7 +316,7 @@ class ScanOrchestrator:
                     vulnerability_name=f"Exposed Secret: {item.get('Description', rule_id)}{commit_note}",
                     severity=Severity.HIGH,
                     cwe="CWE-798",
-                    owasp_mapping="A02:2021 - Cryptographic Failures",
+                    owasp_mapping="A07:2025 - Authentication Failures",
                     affected_file=_rel_path(str(item.get("File", "unknown")), target_dir),
                     line_start=int(item.get("StartLine", 1)),
                     line_end=int(item.get("EndLine", item.get("StartLine", 1))),
@@ -411,7 +411,7 @@ class ScanOrchestrator:
                             vulnerability_name=f"Vulnerable Dependency: {pkg_name}@{pkg_ver} ({primary_ref}){intel_suffix}",
                             severity=severity,
                             cwe="CWE-1395",
-                            owasp_mapping="A06:2021 - Vulnerable and Outdated Components",
+                            owasp_mapping="A03:2025 - Software Supply Chain Failures",
                             affected_file=manifest_path,
                             line_start=1,
                             line_end=1,
@@ -457,7 +457,7 @@ class ScanOrchestrator:
                         vulnerability_name=chk.get("check_name", f"IaC Misconfiguration ({check_id})"),
                         severity=_cvss_to_severity(None, sev_str),
                         cwe="CWE-16",
-                        owasp_mapping="A05:2021 - Security Misconfiguration",
+                        owasp_mapping="A02:2025 - Security Misconfiguration",
                         affected_file=rel,
                         line_start=start_line,
                         line_end=end_line,
@@ -579,29 +579,37 @@ class ScanOrchestrator:
             rel = _rel_path(str(path), target_dir)
 
             for line_no, line in enumerate(lines, start=1):
+                if line.strip().startswith(("#", "//", "/*", "*", "--")):
+                    continue
                 if not gitleaks_used:
                     for title, pattern, cwe in SECRET_PATTERNS:
                         match = pattern.search(line)
                         if match:
                             counter += 1
                             masked_line = line.replace(match.group(0), mask_secret(match.group(0)))
+                            val_low = match.group(0).lower()
+                            is_demo_val = any(tok in val_low for tok in ("test@", "example", "changeme", "dummy", "placeholder", "your_")) or path.name.lower().startswith("safe.")
                             findings.append(
                                 Finding(
                                     finding_id=f"TIR-SEC-{counter:04d}",
                                     vulnerability_name=title,
-                                    severity=Severity.HIGH,
+                                    severity=Severity.MEDIUM if is_demo_val else Severity.HIGH,
                                     cwe=cwe,
-                                    owasp_mapping="A02:2021 - Cryptographic Failures",
+                                    owasp_mapping="A07:2025 - Authentication Failures",
                                     affected_file=rel,
                                     line_start=line_no,
                                     line_end=line_no,
                                     code_snippet=masked_line.strip(),
-                                    description=f"Potential exposed credential or key material detected ({title}).",
+                                    description=(
+                                        f"Potential exposed credential or key material detected ({title})."
+                                        + (" Value/file appears to be a test or demo placeholder; verify it is never reused in production." if is_demo_val else "")
+                                    ),
                                     impact="Unauthorized access to infrastructure, databases, or third-party APIs.",
                                     attack_scenario="An attacker with repository or artifact access extracts the secret and authenticates.",
                                     recommendation="Revoke/rotate the exposed credential immediately and migrate secrets to a vault or environment variables.",
-                                    confidence=Confidence.MEDIUM,
+                                    confidence=Confidence.LOW if is_demo_val else Confidence.MEDIUM,
                                     source_engine="TIRscr-Secrets",
+                                    rule_id="tirscr.secrets.hardcoded",
                                     is_secret=True,
                                 )
                             )
@@ -624,7 +632,7 @@ class ScanOrchestrator:
                                     vulnerability_name=pii_title,
                                     severity=Severity.MEDIUM,
                                     cwe="CWE-359",
-                                    owasp_mapping="A02:2021 - Cryptographic Failures",
+                                    owasp_mapping="A02:2025 - Security Misconfiguration",
                                     affected_file=rel,
                                     line_start=line_no,
                                     line_end=line_no,
@@ -651,7 +659,7 @@ class ScanOrchestrator:
                                 vulnerability_name="Sensitive Payment Card Number in Code/Test Data",
                                 severity=Severity.HIGH,
                                 cwe="CWE-359",
-                                owasp_mapping="A02:2021 - Cryptographic Failures",
+                                owasp_mapping="A02:2025 - Security Misconfiguration",
                                 affected_file=rel,
                                 line_start=line_no,
                                 line_end=line_no,

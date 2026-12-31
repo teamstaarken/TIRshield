@@ -323,18 +323,51 @@ class EngineAdapter(ABC):
                             pdf_stems.add(cand_pdf.stem.lower())
                     except Exception:
                         pass
+        _NON_FINDING_JSON_NAMES = {
+            "dynamic_targets.json",
+            "discovered_openapi.json",
+            "draft_api_test_config.json",
+            "attack_surface.json",
+            "compliance_summary.json",
+            "sbom.cdx.json",
+            "sbom.spdx.json",
+            "vex.cdx.json",
+            "coverage_report.json",
+            "consistency_report.json",
+            "scope_assurance_report.json",
+            "remediation_simulation.json",
+            "attack_paths.json",
+            "tirad_guardrails.json",
+            "seal_manifest.json",
+        }
         findings = []
-        for rp in discovered:
-            if rp.suffix.lower() in {".json", ".sarif"}:
-                findings.extend(
-                    normalize_report_file(
-                        self.engine_id,
-                        rp,
-                        engagement_id=spec.engagement_id,
-                        run_id=spec.run_id,
-                        job_id=spec.job_id,
-                    )
+        json_reports = [
+            rp for rp in discovered
+            if rp.suffix.lower() == ".json" and rp.name.lower() not in _NON_FINDING_JSON_NAMES
+        ]
+        for rp in json_reports:
+            findings.extend(
+                normalize_report_file(
+                    self.engine_id,
+                    rp,
+                    engagement_id=spec.engagement_id,
+                    run_id=spec.run_id,
+                    job_id=spec.job_id,
                 )
+            )
+        # Only fall back to SARIF when no primary JSON report produced findings (avoids duplicate lossy SARIF cards)
+        if not findings:
+            for rp in discovered:
+                if rp.suffix.lower() == ".sarif":
+                    findings.extend(
+                        normalize_report_file(
+                            self.engine_id,
+                            rp,
+                            engagement_id=spec.engagement_id,
+                            run_id=spec.run_id,
+                            job_id=spec.job_id,
+                        )
+                    )
 
         # Some CLIs exit with code 2 to signal CI severity gates even though reports succeeded
         ok_status = rc == 0 or (discovered and rc == 2)
