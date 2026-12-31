@@ -1,0 +1,9 @@
+{
+  "name": "tirai-promptfoo-worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Isolated Promptfoo CLI runtime for TIRai (never bundled into core Python package).",
+  "dependencies": {
+    "promptfoo": "latest"
+  }
+}

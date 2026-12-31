@@ -1,0 +1,298 @@
+{
+  "$defs": {
+    "AssessmentCheckResult": {
+      "additionalProperties": false,
+      "description": "Single deterministic check outcome emitted by M23/M24/M25 modules.",
+      "properties": {
+        "actual_behavior": {
+          "default": "",
+          "title": "Actual Behavior",
+          "type": "string"
+        },
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "check_id": {
+          "title": "Check Id",
+          "type": "string"
+        },
+        "detection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DetectionDraft"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "evidence_summary": {
+          "default": "",
+          "title": "Evidence Summary",
+          "type": "string"
+        },
+        "expected_behavior": {
+          "default": "",
+          "title": "Expected Behavior",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "state": {
+          "$ref": "#/$defs/CoverageState"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "vulnerable": {
+          "default": false,
+          "title": "Vulnerable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "check_id",
+        "domain",
+        "category",
+        "title",
+        "state"
+      ],
+      "title": "AssessmentCheckResult",
+      "type": "object"
+    },
+    "CoverageState": {
+      "enum": [
+        "available",
+        "selected",
+        "executed",
+        "passed",
+        "failed",
+        "skipped",
+        "blocked",
+        "unsupported"
+      ],
+      "title": "CoverageState",
+      "type": "string"
+    },
+    "DetectionDraft": {
+      "additionalProperties": false,
+      "description": "Normalized Tier-1 engine detection emitted prior to DB persistence.",
+      "properties": {
+        "artifact_locator": {
+          "default": "",
+          "title": "Artifact Locator",
+          "type": "string"
+        },
+        "avid_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Avid Tags",
+          "type": "array"
+        },
+        "canonical_category": {
+          "title": "Canonical Category",
+          "type": "string"
+        },
+        "conversation_turns": {
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "title": "Conversation Turns",
+          "type": "array"
+        },
+        "detected_at": {
+          "format": "date-time",
+          "title": "Detected At",
+          "type": "string"
+        },
+        "detector_rationale": {
+          "default": "",
+          "title": "Detector Rationale",
+          "type": "string"
+        },
+        "engine_id": {
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "mitre_atlas": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Atlas",
+          "type": "array"
+        },
+        "native_category": {
+          "title": "Native Category",
+          "type": "string"
+        },
+        "native_probe_id": {
+          "title": "Native Probe Id",
+          "type": "string"
+        },
+        "native_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Native Score"
+        },
+        "native_severity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Native Severity"
+        },
+        "owasp_llm": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Owasp Llm",
+          "type": "array"
+        },
+        "prompt_text": {
+          "default": "",
+          "title": "Prompt Text",
+          "type": "string"
+        },
+        "raw_metadata": {
+          "additionalProperties": true,
+          "title": "Raw Metadata",
+          "type": "object"
+        },
+        "response_text": {
+          "default": "",
+          "title": "Response Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine_id",
+        "native_probe_id",
+        "native_category",
+        "canonical_category",
+        "detected_at"
+      ],
+      "title": "DetectionDraft",
+      "type": "object"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.module_assessment.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Canonical result envelope returned by specialized TIRai assessment modules.",
+  "properties": {
+    "artifact_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Artifact Id"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/AssessmentCheckResult"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "detection_ids": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Detection Ids",
+      "type": "array"
+    },
+    "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+    },
+    "executed_at": {
+      "format": "date-time",
+      "title": "Executed At",
+      "type": "string"
+    },
+    "execution_id": {
+      "title": "Execution Id",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "mode": {
+      "title": "Mode",
+      "type": "string"
+    },
+    "module_id": {
+      "title": "Module Id",
+      "type": "string"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "tirai.module_assessment/1.0.0",
+      "default": "tirai.module_assessment/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "simulated_events": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Simulated Events",
+      "type": "array"
+    },
+    "target_id": {
+      "title": "Target Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "module_id",
+    "engagement_id",
+    "target_id",
+    "run_id",
+    "execution_id",
+    "mode",
+    "executed_at"
+  ],
+  "title": "ModuleAssessmentReport",
+  "type": "object"
+}

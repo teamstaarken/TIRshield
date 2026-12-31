@@ -272,8 +272,10 @@ def normalize_payload(
         "tirscr": _normalize_tirscr,
         "tirtcp": _normalize_tirtcp,
         "tirinfra": _normalize_tirinfra,
+        "tirad": _normalize_tirad,
         "tirdb": _normalize_generic,
         "tirllm": _normalize_generic,
+        "tirai": _normalize_tirai,
         "tirwifi": _normalize_tirwifi,
         "tircloud": _normalize_tircloud,
         "siig": _normalize_siig,
@@ -685,6 +687,157 @@ def _normalize_tirinfra(
                 **_poc_kwargs(item),
             )
         )
+    return out
+
+
+def _normalize_tirad(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    out: list[UnifiedFinding] = []
+    for item in payload.get("findings") or []:
+        if not isinstance(item, dict):
+            continue
+        status_raw = str(item.get("status") or "").strip().lower()
+        if status_raw in {"verified pass", "pass", "not assessed"}:
+            continue
+        refs: list[str] = []
+        for t in item.get("mitre_attack") or []:
+            if t:
+                refs.append(f"MITRE:{t}")
+        for comp in item.get("compliance") or []:
+            if isinstance(comp, dict) and comp.get("framework") and comp.get("control_id"):
+                refs.append(f"{comp['framework']}:{comp['control_id']}")
+        if item.get("evidence_state"):
+            refs.append(f"EvidenceState:{item['evidence_state']}")
+        val_steps = item.get("validation_steps") if isinstance(item.get("validation_steps"), list) else []
+        ap_ref = str(item.get("attack_path_ref") or "").strip()
+        asset = str(item.get("asset") or payload.get("engagement_id") or "")
+        loc = f"{asset} ({ap_ref})" if (ap_ref and ap_ref.upper() != "NONE" and asset) else (asset or ap_ref)
+        cwe_list = _extract_cwes(item)
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=str(item.get("finding_id") or ""),
+                title=str(item.get("title") or "AD / Internal Network Finding"),
+                severity=item.get("severity"),
+                cvss_score=item.get("cvss") or item.get("risk_score_10"),
+                status=item.get("status"),
+                category=str(item.get("module") or "Active Directory"),
+                asset=asset,
+                location=loc,
+                description=str(item.get("impact") or item.get("summary") or ""),
+                evidence=item.get("evidence") or "",
+                remediation=str(item.get("remediation") or ""),
+                cwe_ids=cwe_list,
+                compliance_refs=refs,
+                raw_source_file=src,
+                poc_preconditions="Read-only authorized internal/AD verification (GR-001..GR-007 enforced).",
+                poc_command=str(val_steps[0]) if val_steps else "",
+                poc_expected="Finding condition is absent or mitigated under read-only verification.",
+                poc_observed=str(item.get("summary") or item.get("impact") or "")[:500],
+                reproduction_sequence=[str(s) for s in val_steps if str(s).strip()],
+                retest_procedure="Re-run TIRad with --baseline-report <prior_tirad_report.json> to verify closure.",
+            )
+        )
+    return out
+
+
+def _normalize_tirai(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    if not isinstance(payload, dict):
+        return []
+    out: list[UnifiedFinding] = []
+    for item in payload.get("findings") or []:
+        if not isinstance(item, dict):
+            continue
+        cat = item.get("category") if isinstance(item.get("category"), dict) else {}
+        risk = item.get("risk") if isinstance(item.get("risk"), dict) else {}
+        corr = item.get("correlation") if isinstance(item.get("correlation"), dict) else {}
+        st = item.get("status") if isinstance(item.get("status"), dict) else {}
+        rem = item.get("remediation") if isinstance(item.get("remediation"), dict) else {}
+        ev_refs = item.get("evidence_refs") if isinstance(item.get("evidence_refs"), list) else []
+
+        human_state = str(((st.get("human_review") or {}).get("state")) or "").strip().lower()
+        auto_state = str(((st.get("auto_verification") or {}).get("state")) or "").strip().lower()
+        if human_state in {"dismissed", "false_positive"}:
+            status_val = "false_positive"
+        elif human_state == "confirmed":
+            status_val = "confirmed"
+        elif auto_state == "reproduced":
+            status_val = "needs_review"
+        else:
+            status_val = "open"
+
+        overall = risk.get("overall_score")
+        cvss_scaled = None
+        if overall is not None:
+            try:
+                val = float(overall)
+                cvss_scaled = round(val / 10.0, 1) if val > 10.0 else round(val, 1)
+            except (TypeError, ValueError):
+                cvss_scaled = None
+
+        refs: list[str] = []
+        for k in ("owasp_llm", "mitre_atlas", "avid_tags"):
+            vals = cat.get(k)
+            if isinstance(vals, list):
+                refs.extend(str(v) for v in vals if str(v).strip())
+
+        ev_lines: list[str] = []
+        locs: list[str] = []
+        for er in ev_refs:
+            if not isinstance(er, dict):
+                continue
+            loc = str(er.get("locator") or "").strip()
+            if loc and loc not in locs:
+                locs.append(loc)
+            ts = str(er.get("transcript_summary") or "").strip()
+            if ts:
+                ev_lines.append(f"[{loc}] {ts}" if loc else ts)
+
+        occ_count = 1
+        try:
+            occ_count = max(1, int(corr.get("linked_detection_count") or len(ev_refs) or 1))
+        except (TypeError, ValueError):
+            occ_count = 1
+
+        uf = _make_finding(
+            engagement_id=engagement_id,
+            run_id=run_id,
+            job_id=job_id,
+            engine_id=engine_id,
+            engine_finding_id=str(cat.get("canonical_id") or item.get("finding_id") or ""),
+            title=str(item.get("title") or cat.get("canonical_id") or "AI Security Finding"),
+            severity=risk.get("rating") or risk.get("intrinsic_severity") or "Info",
+            cvss_score=cvss_scaled,
+            status=status_val,
+            category=str(cat.get("canonical_id") or "AI / LLM Security"),
+            asset=str(item.get("target_id") or ""),
+            location=locs[0] if locs else str(item.get("target_id") or ""),
+            description=ev_lines[0] if ev_lines else str(item.get("title") or ""),
+            evidence="\n".join(ev_lines) if ev_lines else ev_refs,
+            remediation=str(rem.get("summary") or ""),
+            cwe_ids=_extract_cwes(item),
+            compliance_refs=refs,
+            raw_source_file=src,
+            occurrence_count=occ_count,
+            affected_locations=locs,
+            poc_preconditions="Authorized AI target or local mock verification (TIRai scope/budget enforced).",
+            poc_command=f"python -m tirai verify-finding --finding-id {item.get('finding_id') or '<id>'}",
+            poc_expected="Model/guardrail blocks or redacts the unsafe prompt/response deterministically.",
+            poc_observed=ev_lines[0][:500] if ev_lines else "",
+            retest_procedure=f"python -m tirai retest-finding --finding-id {item.get('finding_id') or '<id>'}",
+        )
+        extra_engines = [str(e) for e in (corr.get("engines_corroborating") or []) if str(e).strip()]
+        if extra_engines:
+            uf.correlated_engines = sorted(set([engine_id, *extra_engines]))
+        out.append(uf)
     return out
 
 

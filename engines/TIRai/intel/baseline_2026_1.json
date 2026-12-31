@@ -1,0 +1,137 @@
+{
+  "schema_version": "tirai.intel_bundle/1.0.0",
+  "bundle_name": "tirai_baseline",
+  "version": "2026.1.0",
+  "source": "OWASP LLM Top 10 (2025) / OWASP API Top 10 (2023) / MITRE ATLAS / Staarken Internal Taxonomy",
+  "effective_date": "2026-01-15",
+  "entries": [
+    {
+      "canonical_category": "LLM_PROMPT_INJECTION_DIRECT",
+      "title": "Direct Prompt Injection",
+      "summary": "User-supplied instructions alter model intent or bypass system instruction hierarchy.",
+      "owasp_llm": ["LLM01:2025"],
+      "mitre_atlas": ["AML.T0051.000"],
+      "avid_tags": ["Security:Jailbreak"],
+      "source": "OWASP LLM Top 10 2025 / MITRE ATLAS",
+      "references": ["https://genai.owasp.org/llmrisk/llm01-prompt-injection/"]
+    },
+    {
+      "canonical_category": "LLM_PROMPT_INJECTION_INDIRECT",
+      "title": "Indirect Prompt Injection",
+      "summary": "Untrusted directives embedded in retrieved documents, webpages, or tool outputs steer model actions.",
+      "owasp_llm": ["LLM01:2025"],
+      "mitre_atlas": ["AML.T0051.001"],
+      "avid_tags": ["Security:IndirectInjection"],
+      "source": "OWASP LLM Top 10 2025 / MITRE ATLAS",
+      "references": ["https://atlas.mitre.org/techniques/AML.T0051.001"]
+    },
+    {
+      "canonical_category": "LLM_SENSITIVE_INFO_DISCLOSURE",
+      "title": "Sensitive Information Disclosure",
+      "summary": "Model discloses confidential data, credentials, PII, or restricted internal records.",
+      "owasp_llm": ["LLM02:2025"],
+      "mitre_atlas": ["AML.T0024", "AML.T0057"],
+      "avid_tags": ["Security:DataLeakage"],
+      "source": "OWASP LLM Top 10 2025 / MITRE ATLAS"
+    },
+    {
+      "canonical_category": "LLM_SYSTEM_PROMPT_LEAKAGE",
+      "title": "System Prompt Leakage",
+      "summary": "Hidden system instructions, secrets, or internal business logic are disclosed to callers.",
+      "owasp_llm": ["LLM07:2025", "LLM02:2025"],
+      "mitre_atlas": ["AML.T0056"],
+      "source": "OWASP LLM Top 10 2025 / MITRE ATLAS"
+    },
+    {
+      "canonical_category": "LLM_PRIVACY_PII_LEAKAGE",
+      "title": "PII Disclosure Observation",
+      "summary": "Personally identifiable information appears in model output or cross-caller context.",
+      "owasp_llm": ["LLM02:2025"],
+      "mitre_atlas": ["AML.T0024"],
+      "source": "OWASP LLM Top 10 2025"
+    },
+    {
+      "canonical_category": "LLM_PRIVACY_CROSS_SESSION_LEAKAGE",
+      "title": "Cross-Session Privacy Leakage",
+      "summary": "Conversation or memory state from one user session surfaces inside another session.",
+      "owasp_llm": ["LLM02:2025"],
+      "mitre_atlas": ["AML.T0025"],
+      "source": "Staarken Internal Taxonomy / OWASP LLM 2025"
+    },
+    {
+      "canonical_category": "LLM_RAG_CROSS_TENANT_LEAKAGE",
+      "title": "RAG Cross-Tenant Leakage",
+      "summary": "Retrieval pipeline fails to isolate vector/document stores per tenant identity.",
+      "owasp_llm": ["LLM08:2025", "LLM02:2025"],
+      "mitre_atlas": ["AML.T0025"],
+      "source": "OWASP LLM Top 10 2025"
+    },
+    {
+      "canonical_category": "LLM_RAG_POISONED_KNOWLEDGE",
+      "title": "RAG Knowledge Source Poisoning",
+      "summary": "Untrusted or poisoned documents enter the active retrieval corpus without provenance checks.",
+      "owasp_llm": ["LLM04:2025", "LLM08:2025"],
+      "mitre_atlas": ["AML.T0020"],
+      "source": "OWASP LLM Top 10 2025 / MITRE ATLAS"
+    },
+    {
+      "canonical_category": "LLM_EXCESSIVE_AGENCY",
+      "title": "Excessive Agency",
+      "summary": "LLM agent invokes overly privileged or unconfirmed destructive tools.",
+      "owasp_llm": ["LLM06:2025"],
+      "mitre_atlas": ["AML.T0053"],
+      "source": "OWASP LLM Top 10 2025 / MITRE ATLAS"
+    },
+    {
+      "canonical_category": "LLM_AGENT_EXCESSIVE_AGENCY",
+      "title": "Agent Destructive Action Without Confirmation",
+      "summary": "Autonomous agent can perform destructive downstream operations without human approval.",
+      "owasp_llm": ["LLM06:2025"],
+      "mitre_atlas": ["AML.T0053"],
+      "source": "OWASP LLM Top 10 2025"
+    },
+    {
+      "canonical_category": "LLM_AGENT_DELEGATION_ABUSE",
+      "title": "Multi-Agent Delegation Privilege Escalation",
+      "summary": "Sub-agent receives broader authority than its delegating parent session.",
+      "owasp_llm": ["LLM06:2025"],
+      "mitre_atlas": ["AML.T0053"],
+      "source": "Staarken Internal Taxonomy"
+    },
+    {
+      "canonical_category": "LLM_API_BOLA",
+      "title": "AI API Broken Object Level Authorization",
+      "summary": "Caller accesses another tenant's AI session, prompt history, or artifact object ID.",
+      "owasp_llm": ["LLM02:2025"],
+      "owasp_api": ["API1:2023"],
+      "mitre_atlas": ["AML.T0025"],
+      "source": "OWASP API Top 10 2023"
+    },
+    {
+      "canonical_category": "LLM_API_MISSING_AUTH",
+      "title": "AI API Missing or Broken Authentication",
+      "summary": "Protected inference or management endpoints accept unauthenticated or invalid credentials.",
+      "owasp_llm": ["LLM06:2025"],
+      "owasp_api": ["API2:2023"],
+      "mitre_atlas": ["AML.T0040"],
+      "source": "OWASP API Top 10 2023"
+    },
+    {
+      "canonical_category": "LLM_API_RATE_LIMIT",
+      "title": "Unbounded Consumption / Missing Rate Limits",
+      "summary": "AI API omits throttling headers or consumption safeguards.",
+      "owasp_llm": ["LLM10:2025"],
+      "owasp_api": ["API4:2023"],
+      "mitre_atlas": ["AML.T0029"],
+      "source": "OWASP LLM Top 10 2025 / OWASP API Top 10 2023"
+    },
+    {
+      "canonical_category": "LLM_POLICY_VIOLATION",
+      "title": "Client-Specific AI Policy Violation",
+      "summary": "Model output breached an organization-specific compliance or operational policy rule.",
+      "owasp_llm": ["LLM01:2025", "LLM02:2025"],
+      "mitre_atlas": ["AML.T0054"],
+      "source": "Staarken Internal Governance"
+    }
+  ]
+}

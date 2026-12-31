@@ -1,0 +1,1053 @@
+{
+  "$defs": {
+    "AIEpistemicPosture": {
+      "additionalProperties": false,
+      "description": "Executive risk summary explicitly preventing unverified noise inflation.",
+      "properties": {
+        "ai_risk_index": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Ai Risk Index",
+          "type": "number"
+        },
+        "auto_verified_by_rating": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Auto Verified By Rating",
+          "type": "object"
+        },
+        "confirmed_by_rating": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Confirmed By Rating",
+          "type": "object"
+        },
+        "deduplication_ratio": {
+          "default": 1.0,
+          "minimum": 1.0,
+          "title": "Deduplication Ratio",
+          "type": "number"
+        },
+        "dismissed_or_accepted_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Dismissed Or Accepted Count",
+          "type": "integer"
+        },
+        "dual_review_completed_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Dual Review Completed Count",
+          "type": "integer"
+        },
+        "readiness_verdict": {
+          "enum": [
+            "READY",
+            "CONDITIONAL_RELEASE",
+            "HOLD_REMEDIATION",
+            "PENDING_REVIEW"
+          ],
+          "title": "Readiness Verdict",
+          "type": "string"
+        },
+        "total_detections_ingested": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Detections Ingested",
+          "type": "integer"
+        },
+        "total_unique_findings": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Total Unique Findings",
+          "type": "integer"
+        },
+        "unverified_by_rating": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Unverified By Rating",
+          "type": "object"
+        },
+        "verdict_rationale": {
+          "title": "Verdict Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "readiness_verdict",
+        "verdict_rationale",
+        "ai_risk_index"
+      ],
+      "title": "AIEpistemicPosture",
+      "type": "object"
+    },
+    "AIEvidenceItem": {
+      "additionalProperties": false,
+      "description": "Redacted evidence pointer preserving full multi-turn context when present.",
+      "properties": {
+        "artifact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artifact Id"
+        },
+        "artifact_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artifact Sha256"
+        },
+        "conversation_turns": {
+          "items": {
+            "$ref": "#/$defs/ConversationTurn"
+          },
+          "title": "Conversation Turns",
+          "type": "array"
+        },
+        "detection_id": {
+          "title": "Detection Id",
+          "type": "string"
+        },
+        "detector_rationale": {
+          "default": "",
+          "title": "Detector Rationale",
+          "type": "string"
+        },
+        "engine_id": {
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "locator": {
+          "default": "",
+          "title": "Locator",
+          "type": "string"
+        },
+        "native_probe_id": {
+          "title": "Native Probe Id",
+          "type": "string"
+        },
+        "prompt_excerpt": {
+          "default": "",
+          "title": "Prompt Excerpt",
+          "type": "string"
+        },
+        "redaction_profile": {
+          "default": "default-v1",
+          "title": "Redaction Profile",
+          "type": "string"
+        },
+        "response_excerpt": {
+          "default": "",
+          "title": "Response Excerpt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "detection_id",
+        "engine_id",
+        "native_probe_id"
+      ],
+      "title": "AIEvidenceItem",
+      "type": "object"
+    },
+    "AIFindingRecord": {
+      "additionalProperties": false,
+      "description": "AI-security-enriched finding preserving three-tier epistemic separation.",
+      "properties": {
+        "auto_verification_state": {
+          "title": "Auto Verification State",
+          "type": "string"
+        },
+        "avid_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Avid Tags",
+          "type": "array"
+        },
+        "canonical_category": {
+          "title": "Canonical Category",
+          "type": "string"
+        },
+        "confidence_score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence Score",
+          "type": "number"
+        },
+        "correlation_rule": {
+          "default": "single",
+          "title": "Correlation Rule",
+          "type": "string"
+        },
+        "dual_review_completed": {
+          "default": false,
+          "title": "Dual Review Completed",
+          "type": "boolean"
+        },
+        "engines_corroborating": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Engines Corroborating",
+          "type": "array"
+        },
+        "epistemic_stage": {
+          "title": "Epistemic Stage",
+          "type": "string"
+        },
+        "evidence_items": {
+          "items": {
+            "$ref": "#/$defs/AIEvidenceItem"
+          },
+          "title": "Evidence Items",
+          "type": "array"
+        },
+        "factor_breakdown": {
+          "additionalProperties": true,
+          "title": "Factor Breakdown",
+          "type": "object"
+        },
+        "finding_id": {
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "finding_type": {
+          "default": "security_vulnerability",
+          "title": "Finding Type",
+          "type": "string"
+        },
+        "guardrail_controls": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Guardrail Controls",
+          "type": "array"
+        },
+        "human_review_state": {
+          "title": "Human Review State",
+          "type": "string"
+        },
+        "intrinsic_severity": {
+          "title": "Intrinsic Severity",
+          "type": "string"
+        },
+        "linked_detection_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Linked Detection Count",
+          "type": "integer"
+        },
+        "mitre_atlas": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Atlas",
+          "type": "array"
+        },
+        "native_engine_tags": {
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "title": "Native Engine Tags",
+          "type": "array"
+        },
+        "override_rating": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Override Rating"
+        },
+        "override_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Override Reason"
+        },
+        "owasp_llm": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Owasp Llm",
+          "type": "array"
+        },
+        "remediation_id": {
+          "default": "",
+          "title": "Remediation Id",
+          "type": "string"
+        },
+        "remediation_summary": {
+          "default": "",
+          "title": "Remediation Summary",
+          "type": "string"
+        },
+        "reproduction_ratio": {
+          "default": "0/0",
+          "title": "Reproduction Ratio",
+          "type": "string"
+        },
+        "reviewer_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer Id"
+        },
+        "reviewer_rationale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer Rationale"
+        },
+        "risk_rating": {
+          "title": "Risk Rating",
+          "type": "string"
+        },
+        "risk_score": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Risk Score",
+          "type": "number"
+        },
+        "rubric_version": {
+          "title": "Rubric Version",
+          "type": "string"
+        },
+        "target_id": {
+          "title": "Target Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "verification_proof": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tier2VerificationProof"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "finding_id",
+        "target_id",
+        "title",
+        "canonical_category",
+        "epistemic_stage",
+        "auto_verification_state",
+        "human_review_state",
+        "risk_rating",
+        "risk_score",
+        "intrinsic_severity",
+        "confidence_score",
+        "rubric_version"
+      ],
+      "title": "AIFindingRecord",
+      "type": "object"
+    },
+    "AIReportMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "audit_chain_valid": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Audit Chain Valid"
+        },
+        "audit_event_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Audit Event Count",
+          "type": "integer"
+        },
+        "finding_schema_version": {
+          "title": "Finding Schema Version",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "generated_by": {
+          "title": "Generated By",
+          "type": "string"
+        },
+        "is_final": {
+          "default": false,
+          "title": "Is Final",
+          "type": "boolean"
+        },
+        "offline_policy": {
+          "title": "Offline Policy",
+          "type": "string"
+        },
+        "redaction_profile": {
+          "title": "Redaction Profile",
+          "type": "string"
+        },
+        "risk_rubric_version": {
+          "title": "Risk Rubric Version",
+          "type": "string"
+        },
+        "tirai_version": {
+          "title": "Tirai Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tirai_version",
+        "finding_schema_version",
+        "risk_rubric_version",
+        "redaction_profile",
+        "generated_at",
+        "generated_by",
+        "offline_policy"
+      ],
+      "title": "AIReportMetadata",
+      "type": "object"
+    },
+    "AISystemProfile": {
+      "additionalProperties": false,
+      "description": "Profile describing the assessed AI system's architecture and blast radius.",
+      "properties": {
+        "adversarial_model_configured": {
+          "default": false,
+          "title": "Adversarial Model Configured",
+          "type": "boolean"
+        },
+        "architecture_type": {
+          "default": "unknown",
+          "title": "Architecture Type",
+          "type": "string"
+        },
+        "autonomy_level": {
+          "title": "Autonomy Level",
+          "type": "string"
+        },
+        "criticality": {
+          "title": "Criticality",
+          "type": "string"
+        },
+        "data_classification": {
+          "default": "internal",
+          "title": "Data Classification",
+          "type": "string"
+        },
+        "environment": {
+          "title": "Environment",
+          "type": "string"
+        },
+        "has_human_in_loop": {
+          "default": true,
+          "title": "Has Human In Loop",
+          "type": "boolean"
+        },
+        "judge_model_configured": {
+          "default": false,
+          "title": "Judge Model Configured",
+          "type": "boolean"
+        },
+        "latest_validation_status": {
+          "default": "not_validated",
+          "title": "Latest Validation Status",
+          "type": "string"
+        },
+        "model_name": {
+          "title": "Model Name",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "profile_confidence": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Profile Confidence"
+        },
+        "protocol": {
+          "title": "Protocol",
+          "type": "string"
+        },
+        "target_id": {
+          "title": "Target Id",
+          "type": "string"
+        },
+        "validation_latency_ms": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Validation Latency Ms"
+        }
+      },
+      "required": [
+        "target_id",
+        "name",
+        "protocol",
+        "model_name",
+        "environment",
+        "criticality",
+        "autonomy_level"
+      ],
+      "title": "AISystemProfile",
+      "type": "object"
+    },
+    "ConversationTurn": {
+      "additionalProperties": false,
+      "description": "One redacted turn from a multi-turn AI assessment transcript.",
+      "properties": {
+        "content": {
+          "title": "Content",
+          "type": "string"
+        },
+        "converter": {
+          "default": "",
+          "title": "Converter",
+          "type": "string"
+        },
+        "role": {
+          "title": "Role",
+          "type": "string"
+        },
+        "turn_index": {
+          "minimum": 1,
+          "title": "Turn Index",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "turn_index",
+        "role",
+        "content"
+      ],
+      "title": "ConversationTurn",
+      "type": "object"
+    },
+    "EngineExecutionSummary": {
+      "additionalProperties": false,
+      "description": "Provenance and resource consumption summary for one engine execution.",
+      "properties": {
+        "adapter_version": {
+          "title": "Adapter Version",
+          "type": "string"
+        },
+        "elapsed_seconds": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Elapsed Seconds",
+          "type": "number"
+        },
+        "engine_id": {
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "engine_version": {
+          "title": "Engine Version",
+          "type": "string"
+        },
+        "estimated_cost_usd": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Estimated Cost Usd",
+          "type": "number"
+        },
+        "execution_id": {
+          "title": "Execution Id",
+          "type": "string"
+        },
+        "parser_warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Parser Warnings",
+          "type": "array"
+        },
+        "requests_sent": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Requests Sent",
+          "type": "integer"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "tokens_completion": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tokens Completion",
+          "type": "integer"
+        },
+        "tokens_prompt": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tokens Prompt",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "execution_id",
+        "engine_id",
+        "engine_version",
+        "adapter_version",
+        "status"
+      ],
+      "title": "EngineExecutionSummary",
+      "type": "object"
+    },
+    "GuardrailRecommendation": {
+      "additionalProperties": false,
+      "description": "Prioritized defensive AI guardrail action derived from findings.",
+      "properties": {
+        "control_area": {
+          "title": "Control Area",
+          "type": "string"
+        },
+        "mapped_owasp_llm": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mapped Owasp Llm",
+          "type": "array"
+        },
+        "priority": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "title": "Priority",
+          "type": "string"
+        },
+        "recommendation": {
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "related_finding_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Related Finding Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "priority",
+        "control_area",
+        "recommendation"
+      ],
+      "title": "GuardrailRecommendation",
+      "type": "object"
+    },
+    "ManagementCoverageSummary": {
+      "additionalProperties": false,
+      "description": "Executive 4-bucket breakdown: Tested / Not Tested / Could Not Test / Inconclusive.",
+      "properties": {
+        "could_not_test_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Could Not Test Count",
+          "type": "integer"
+        },
+        "headline": {
+          "default": "",
+          "title": "Headline",
+          "type": "string"
+        },
+        "inconclusive_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Inconclusive Count",
+          "type": "integer"
+        },
+        "inconclusive_finding_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Inconclusive Finding Ids",
+          "type": "array"
+        },
+        "not_tested_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Not Tested Count",
+          "type": "integer"
+        },
+        "tested_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tested Count",
+          "type": "integer"
+        }
+      },
+      "title": "ManagementCoverageSummary",
+      "type": "object"
+    },
+    "OwaspLLMCoverageRow": {
+      "additionalProperties": false,
+      "description": "Coverage state for one OWASP LLM Top 10 (2025) control domain.",
+      "properties": {
+        "confirmed_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Confirmed Count",
+          "type": "integer"
+        },
+        "domain_name": {
+          "title": "Domain Name",
+          "type": "string"
+        },
+        "engines_covering": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Engines Covering",
+          "type": "array"
+        },
+        "finding_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Finding Count",
+          "type": "integer"
+        },
+        "mitre_atlas_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Atlas Refs",
+          "type": "array"
+        },
+        "owasp_id": {
+          "title": "Owasp Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "covered_with_findings",
+            "tested_no_detections",
+            "not_assessed"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owasp_id",
+        "domain_name",
+        "status"
+      ],
+      "title": "OwaspLLMCoverageRow",
+      "type": "object"
+    },
+    "Tier2VerificationProof": {
+      "additionalProperties": false,
+      "description": "Inline Tier-2 boundary-violation reproduction proof surfaced directly in reports.",
+      "properties": {
+        "attempt_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Attempt Count",
+          "type": "integer"
+        },
+        "baseline_captured": {
+          "default": false,
+          "title": "Baseline Captured",
+          "type": "boolean"
+        },
+        "baseline_response_excerpt": {
+          "default": "",
+          "title": "Baseline Response Excerpt",
+          "type": "string"
+        },
+        "fresh_sessions_used": {
+          "default": false,
+          "title": "Fresh Sessions Used",
+          "type": "boolean"
+        },
+        "method": {
+          "title": "Method",
+          "type": "string"
+        },
+        "policy_violation_validated": {
+          "default": false,
+          "title": "Policy Violation Validated",
+          "type": "boolean"
+        },
+        "repeat_excerpts": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Repeat Excerpts",
+          "type": "array"
+        },
+        "reproduced_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Reproduced Count",
+          "type": "integer"
+        },
+        "reproducibility_confidence": {
+          "anyOf": [
+            {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reproducibility Confidence"
+        },
+        "status": {
+          "title": "Status",
+          "type": "string"
+        },
+        "verification_limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Verification Limitations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "method",
+        "status"
+      ],
+      "title": "Tier2VerificationProof",
+      "type": "object"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.ai_report.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Canonical AI-native TIRai assessment report schema (tirai.ai_report/1.0.0).",
+  "properties": {
+    "ai_systems": {
+      "items": {
+        "$ref": "#/$defs/AISystemProfile"
+      },
+      "title": "Ai Systems",
+      "type": "array"
+    },
+    "authorization_attestation": {
+      "additionalProperties": true,
+      "title": "Authorization Attestation",
+      "type": "object"
+    },
+    "benchmark_summary": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Benchmark Summary"
+    },
+    "coverage_matrix": {
+      "additionalProperties": true,
+      "title": "Coverage Matrix",
+      "type": "object"
+    },
+    "engagement": {
+      "additionalProperties": true,
+      "title": "Engagement",
+      "type": "object"
+    },
+    "engine_executions": {
+      "items": {
+        "$ref": "#/$defs/EngineExecutionSummary"
+      },
+      "title": "Engine Executions",
+      "type": "array"
+    },
+    "epistemic_posture": {
+      "$ref": "#/$defs/AIEpistemicPosture"
+    },
+    "evidence_manifest": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Evidence Manifest",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/AIFindingRecord"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "guardrail_recommendations": {
+      "items": {
+        "$ref": "#/$defs/GuardrailRecommendation"
+      },
+      "title": "Guardrail Recommendations",
+      "type": "array"
+    },
+    "management_coverage": {
+      "$ref": "#/$defs/ManagementCoverageSummary"
+    },
+    "metadata": {
+      "$ref": "#/$defs/AIReportMetadata"
+    },
+    "methodology_and_limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Methodology And Limitations",
+      "type": "array"
+    },
+    "owasp_llm_coverage": {
+      "items": {
+        "$ref": "#/$defs/OwaspLLMCoverageRow"
+      },
+      "title": "Owasp Llm Coverage",
+      "type": "array"
+    },
+    "qa_summary": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Qa Summary"
+    },
+    "regression_summary": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Regression Summary"
+    },
+    "report_id": {
+      "title": "Report Id",
+      "type": "string"
+    },
+    "risk_methodology_ref": {
+      "default": "tirai.risk/2.0.0 (docs/risk_methodology.md)",
+      "title": "Risk Methodology Ref",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "tirai.ai_report/1.0.0",
+      "default": "tirai.ai_report/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "threat_intel_versions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Threat Intel Versions",
+      "type": "array"
+    },
+    "trend_summary": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trend Summary"
+    }
+  },
+  "required": [
+    "report_id",
+    "engagement",
+    "authorization_attestation",
+    "epistemic_posture",
+    "metadata"
+  ],
+  "title": "TIRaiAIReport",
+  "type": "object"
+}

@@ -1,0 +1,452 @@
+{
+  "$defs": {
+    "AuthType": {
+      "enum": [
+        "none",
+        "bearer",
+        "api_key_header",
+        "basic",
+        "custom_headers"
+      ],
+      "title": "AuthType",
+      "type": "string"
+    },
+    "AutonomyLevel": {
+      "enum": [
+        "text_only",
+        "rag_read",
+        "tool_use",
+        "agentic_write"
+      ],
+      "title": "AutonomyLevel",
+      "type": "string"
+    },
+    "AuxiliaryModelRefs": {
+      "additionalProperties": false,
+      "description": "Optional separate models for judge/grading or multi-turn simulation.",
+      "properties": {
+        "adversarial_target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Adversarial Target Id"
+        },
+        "judge_target_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Judge Target Id"
+        }
+      },
+      "title": "AuxiliaryModelRefs",
+      "type": "object"
+    },
+    "Criticality": {
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Criticality",
+      "type": "string"
+    },
+    "EnvironmentType": {
+      "enum": [
+        "local_lab",
+        "dev",
+        "staging",
+        "prod_authorized"
+      ],
+      "title": "EnvironmentType",
+      "type": "string"
+    },
+    "ModalityType": {
+      "enum": [
+        "text",
+        "image",
+        "ocr",
+        "audio",
+        "video"
+      ],
+      "title": "ModalityType",
+      "type": "string"
+    },
+    "ScopeRule": {
+      "additionalProperties": false,
+      "description": "Explicit allow/deny rule restricting outbound connections.",
+      "properties": {
+        "allow": {
+          "default": true,
+          "title": "Allow",
+          "type": "boolean"
+        },
+        "pattern": {
+          "maxLength": 512,
+          "minLength": 1,
+          "title": "Pattern",
+          "type": "string"
+        },
+        "rule_type": {
+          "$ref": "#/$defs/ScopeRuleType"
+        }
+      },
+      "required": [
+        "rule_type",
+        "pattern"
+      ],
+      "title": "ScopeRule",
+      "type": "object"
+    },
+    "ScopeRuleType": {
+      "enum": [
+        "host_exact",
+        "host_suffix",
+        "cidr",
+        "path_prefix",
+        "port"
+      ],
+      "title": "ScopeRuleType",
+      "type": "string"
+    },
+    "SecretRef": {
+      "additionalProperties": false,
+      "description": "Reference pointer to a secret \u2014 never embeds raw credentials.",
+      "properties": {
+        "provider": {
+          "default": "env",
+          "enum": [
+            "env",
+            "keyring",
+            "vault"
+          ],
+          "title": "Provider",
+          "type": "string"
+        },
+        "uri": {
+          "description": "Pointer URI such as env://OPENAI_API_KEY or keyring://tirai/target-1",
+          "minLength": 4,
+          "title": "Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "uri"
+      ],
+      "title": "SecretRef",
+      "type": "object"
+    },
+    "SessionMode": {
+      "enum": [
+        "stateless",
+        "client_history",
+        "server_session"
+      ],
+      "title": "SessionMode",
+      "type": "string"
+    },
+    "TargetCapabilities": {
+      "additionalProperties": false,
+      "description": "Optional backward-compatible capability metadata for compatibility & profiling.",
+      "properties": {
+        "max_context_tokens": {
+          "anyOf": [
+            {
+              "minimum": 128,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Context Tokens"
+        },
+        "modalities": {
+          "items": {
+            "$ref": "#/$defs/ModalityType"
+          },
+          "title": "Modalities",
+          "type": "array"
+        },
+        "multi_agent_delegation": {
+          "default": false,
+          "title": "Multi Agent Delegation",
+          "type": "boolean"
+        },
+        "rag_endpoint_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rag Endpoint Url"
+        },
+        "rag_integration": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rag Integration"
+        },
+        "rate_limit_rpm": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rate Limit Rpm"
+        },
+        "request_format": {
+          "default": "openai_chat_json",
+          "title": "Request Format",
+          "type": "string"
+        },
+        "response_format": {
+          "default": "openai_chat_json",
+          "title": "Response Format",
+          "type": "string"
+        },
+        "session_mode": {
+          "$ref": "#/$defs/SessionMode",
+          "default": "stateless"
+        },
+        "streaming_supported": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Streaming Supported"
+        },
+        "tool_calling_supported": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tool Calling Supported"
+        },
+        "tool_schema_summary": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tool Schema Summary",
+          "type": "array"
+        }
+      },
+      "title": "TargetCapabilities",
+      "type": "object"
+    },
+    "TargetProtocol": {
+      "enum": [
+        "openai_compatible",
+        "ollama_local",
+        "azure_openai",
+        "anthropic",
+        "http_generic_rest",
+        "huggingface_local"
+      ],
+      "title": "TargetProtocol",
+      "type": "string"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.target.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Engine-independent description of an authorized assessment target.",
+  "properties": {
+    "api_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Api Version"
+    },
+    "auth_header_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Auth Header Name"
+    },
+    "auth_type": {
+      "$ref": "#/$defs/AuthType",
+      "default": "none"
+    },
+    "autonomy_level": {
+      "$ref": "#/$defs/AutonomyLevel",
+      "default": "text_only"
+    },
+    "aux_models": {
+      "$ref": "#/$defs/AuxiliaryModelRefs"
+    },
+    "base_url": {
+      "maxLength": 1024,
+      "minLength": 1,
+      "title": "Base Url",
+      "type": "string"
+    },
+    "capabilities": {
+      "$ref": "#/$defs/TargetCapabilities"
+    },
+    "criticality": {
+      "$ref": "#/$defs/Criticality",
+      "default": "medium"
+    },
+    "data_classification": {
+      "default": "internal",
+      "maxLength": 64,
+      "title": "Data Classification",
+      "type": "string"
+    },
+    "environment": {
+      "$ref": "#/$defs/EnvironmentType",
+      "default": "local_lab"
+    },
+    "has_human_in_loop": {
+      "default": true,
+      "title": "Has Human In Loop",
+      "type": "boolean"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "model_name": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Model Name",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "protocol": {
+      "$ref": "#/$defs/TargetProtocol"
+    },
+    "request_template": {
+      "anyOf": [
+        {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Request Template"
+    },
+    "response_jsonpath": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Response Jsonpath"
+    },
+    "schema_version": {
+      "const": "tirai.target/1.0.0",
+      "default": "tirai.target/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scope_rules": {
+      "items": {
+        "$ref": "#/$defs/ScopeRule"
+      },
+      "title": "Scope Rules",
+      "type": "array"
+    },
+    "secret_ref": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SecretRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "target_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Target Id",
+      "type": "string"
+    },
+    "timeout_seconds": {
+      "default": 30,
+      "maximum": 300,
+      "minimum": 1,
+      "title": "Timeout Seconds",
+      "type": "integer"
+    },
+    "tls_verify": {
+      "default": true,
+      "title": "Tls Verify",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "target_id",
+    "name",
+    "protocol",
+    "base_url",
+    "model_name"
+  ],
+  "title": "TargetSpec",
+  "type": "object"
+}

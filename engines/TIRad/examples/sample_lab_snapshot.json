@@ -1,0 +1,257 @@
+{
+  "domain": "lab.local",
+  "domain_functional_level": "Windows2012R2Domain",
+  "forest_functional_level": "Windows2012R2Forest",
+  "machine_account_quota": 10,
+  "krbtgt_password_age_days": 420,
+  "recycle_bin_enabled": false,
+  "protected_users_count": 0,
+  "password_policy": {
+    "min_length": 8,
+    "lockout_threshold": 0,
+    "complexity_enabled": true,
+    "reversible_encryption": false
+  },
+  "privileged_groups": {
+    "Domain Admins": ["admin1", "admin2", "admin3", "admin4", "admin5", "admin6"],
+    "Enterprise Admins": ["admin1"]
+  },
+  "assets": [
+    {
+      "ip": "10.10.0.10",
+      "hostname": "dc01.lab.local",
+      "reachable": true,
+      "zone": "tier0",
+      "criticality": "Critical",
+      "open_ports": [53, 88, 135, 389, 445, 636, 3268]
+    },
+    {
+      "ip": "10.10.0.20",
+      "hostname": "ca01.lab.local",
+      "reachable": true,
+      "zone": "tier0",
+      "criticality": "Critical",
+      "open_ports": [80, 135, 443, 445]
+    },
+    {
+      "ip": "10.10.10.50",
+      "hostname": "sql01.lab.local",
+      "reachable": true,
+      "zone": "crown_jewel",
+      "criticality": "Critical",
+      "open_ports": [445, 1433, 3389, 5985]
+    },
+    {
+      "ip": "10.10.20.15",
+      "hostname": "ws01.lab.local",
+      "reachable": true,
+      "zone": "corp_user",
+      "criticality": "Medium",
+      "open_ports": [445, 3389]
+    }
+  ],
+  "smb": [
+    {
+      "host": "10.10.10.50",
+      "hostname": "sql01.lab.local",
+      "port": 445,
+      "zone": "crown_jewel",
+      "reachable": true,
+      "smbv1_supported": true,
+      "smb_dialect": "SMB 2.1",
+      "signing_enabled": true,
+      "signing_required": false,
+      "encryption_supported": false,
+      "guest_access": false,
+      "null_session_allowed": false,
+      "shares": [
+        {"name": "backups", "principal": "Domain Users", "permissions": "Modify"}
+      ]
+    },
+    {
+      "host": "10.10.0.10",
+      "hostname": "dc01.lab.local",
+      "port": 445,
+      "zone": "tier0",
+      "reachable": true,
+      "smbv1_supported": false,
+      "smb_dialect": "SMB 3.1.1",
+      "signing_enabled": true,
+      "signing_required": true,
+      "encryption_supported": true
+    }
+  ],
+  "tls": [
+    {
+      "host": "10.10.0.20",
+      "hostname": "ca01.lab.local",
+      "port": 443,
+      "zone": "tier0",
+      "reachable": true,
+      "protocols_supported": ["TLSv1.0", "TLSv1.2"],
+      "negotiated_cipher": "ECDHE-RSA-AES128-GCM-SHA256",
+      "self_signed": false,
+      "cert_expired": false
+    }
+  ],
+  "services": [
+    {"service": "rdp", "host": "10.10.10.50", "hostname": "sql01.lab.local", "port": 3389, "zone": "crown_jewel", "reachable": true, "nla_required": false},
+    {"service": "mssql", "host": "10.10.10.50", "hostname": "sql01.lab.local", "port": 1433, "zone": "crown_jewel", "reachable": true, "force_encryption": false},
+    {"service": "winrm", "host": "10.10.10.50", "hostname": "sql01.lab.local", "port": 5985, "zone": "crown_jewel", "reachable": true, "http_enabled": true, "basic_auth": false}
+  ],
+  "ntlm_policies": [
+    {"host": "dc01.lab.local", "lm_compatibility_level": 3}
+  ],
+  "network_segmentation": {
+    "flows": [
+      {"source_zone": "corp_user", "target_zone": "tier0", "port": 445, "allowed": true, "note": "Direct workstation-to-DC SMB allowed"},
+      {"source_zone": "corp_user", "target_zone": "crown_jewel", "port": 1433, "allowed": true, "note": "Unrestricted SQL access"}
+    ]
+  },
+  "dns_security": {
+    "domain": "lab.local",
+    "llmnr_enabled": true,
+    "nbtns_enabled": true,
+    "adidns_insecure_updates": true,
+    "dnssec_enabled": false
+  },
+  "ldap": [
+    {
+      "hostname": "dc01.lab.local",
+      "ldap_389_open": true,
+      "ldaps_636_open": true,
+      "anonymous_bind_allowed": true,
+      "ldap_signing_required": false,
+      "channel_binding_enforced": false,
+      "ldaps_cert_valid": true
+    }
+  ],
+  "users": [
+    {
+      "sam_account_name": "svc_sql_priv",
+      "enabled": true,
+      "service_principal_names": ["MSSQLSvc/sql01.lab.local:1433"],
+      "admin_count": 1,
+      "supported_encryption_types": 4,
+      "password_never_expires": true,
+      "is_current_tier0_member": true
+    },
+    {
+      "sam_account_name": "svc_legacy",
+      "enabled": true,
+      "dont_req_preauth": true,
+      "inactive_days": 120,
+      "admin_count": 1,
+      "is_current_tier0_member": false
+    },
+    {
+      "sam_account_name": "j.leaver",
+      "enabled": true,
+      "is_leaver": true,
+      "inactive_days": 95
+    },
+    {
+      "sam_account_name": "guest",
+      "enabled": true
+    }
+  ],
+  "computers": [
+    {
+      "name": "APP01$",
+      "is_dc": false,
+      "unconstrained_delegation": true
+    },
+    {
+      "name": "FS01$",
+      "is_dc": false,
+      "rbcd_principals": ["LAB\\helpdesk_ops"]
+    }
+  ],
+  "group_memberships": {
+    "Tier1-Ops": ["Helpdesk-Nested"],
+    "Helpdesk-Nested": ["j.leaver", "ws_user1"]
+  },
+  "acls": [
+    {
+      "principal": "LAB\\svc_sync",
+      "target_object": "DC=lab,DC=local",
+      "right": "DS-Replication-Get-Changes",
+      "object_type_guid": "1131f6aa-9c07-11d1-f79f-00c04fc2dcd2",
+      "access_type": "Allow"
+    },
+    {
+      "principal": "LAB\\svc_sync",
+      "target_object": "DC=lab,DC=local",
+      "right": "DS-Replication-Get-Changes-All",
+      "object_type_guid": "1131f6ad-9c07-11d1-f79f-00c04fc2dcd2",
+      "access_type": "Allow"
+    },
+    {
+      "principal": "LAB\\Tier1-Ops",
+      "target_object": "CN=Domain Admins,CN=Users,DC=lab,DC=local",
+      "right": "WriteDACL",
+      "target_is_privileged": true,
+      "access_type": "Allow"
+    },
+    {
+      "principal": "LAB\\helpdesk_ops",
+      "target_object": "CN=svc_sql_priv,OU=Services,DC=lab,DC=local",
+      "right": "WriteProperty",
+      "attribute": "msDS-KeyCredentialLink",
+      "access_type": "Allow"
+    }
+  ],
+  "adcs": {
+    "certificate_templates": [
+      {
+        "name": "Lab-WebAuth-ESC1",
+        "enrollee_supplies_subject": true,
+        "ekus": ["1.3.6.1.5.5.7.3.2"],
+        "enrollment_principals": ["Domain Users"],
+        "manager_approval": false,
+        "authorized_signatures_required": 0,
+        "acls": [
+          {"principal": "Domain Users", "right": "WriteProperty"}
+        ]
+      }
+    ],
+    "certificate_authorities": [
+      {
+        "name": "LAB-CA01",
+        "hostname": "ca01.lab.local",
+        "web_enrollment_http": true,
+        "web_enrollment_enabled": true,
+        "web_enrollment_epa": false,
+        "strong_cert_binding_mode": 1,
+        "rpc_encryption_enforced": false,
+        "ca_hash_algorithm": "sha1",
+        "audit_filter_enabled": false
+      }
+    ]
+  },
+  "gpos": [
+    {
+      "name": "Default Domain Controllers Policy",
+      "linked_to_tier0": true,
+      "acls": [
+        {"principal": "LAB\\helpdesk_ops", "right": "GenericWrite", "is_non_tier0": true}
+      ]
+    }
+  ],
+  "gpp_cpassword_hits": [
+    {"file": "Groups.xml", "gpp_type": "Groups"}
+  ],
+  "trusts": [
+    {"partner": "partner.local", "direction": "bidirectional", "sid_filtering_enabled": false, "selective_auth": false}
+  ],
+  "tier0_services": [
+    {"hostname": "dc01.lab.local", "spooler_enabled": true, "webclient_enabled": false, "efsrpc_exposed": true}
+  ],
+  "entra_hybrid": {
+    "tenant": "lab.onmicrosoft.com",
+    "ad_connect_tier0_isolated": false,
+    "seamless_sso_key_age_days": 140,
+    "ca_mfa_all_admins": false,
+    "legacy_auth_blocked": false
+  }
+}

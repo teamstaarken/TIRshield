@@ -58,6 +58,8 @@ def detect_artifact_kind(file_path: Path) -> str:
         except OSError:
             pass
     if ext == ".zip":
+        if "bloodhound" in file_path.name.lower() or "sharphound" in file_path.name.lower():
+            return "bloodhound_zip"
         return "source_archive"
     if ext in _CONFIG_EXTS:
         sniff = _sniff_structured_kind(file_path)
@@ -184,7 +186,10 @@ def build_routing_plan(
         elif kind == "thick_client_artifact":
             add_signal("tirtcp", 0.95, f"Thick-client/network capture artifact ({art.original_name})", artifact_name=art.original_name)
         elif kind == "thick_client_snapshot":
-            add_signal("tirtcp", 0.92, f"TIRnet/TIRad snapshot artifact ({art.original_name})", artifact_name=art.original_name)
+            add_signal("tirad", 0.94, f"AD / internal network snapshot artifact ({art.original_name})", artifact_name=art.original_name)
+            add_signal("tirtcp", 0.85, f"TIRnet/TIRad snapshot artifact ({art.original_name})", artifact_name=art.original_name)
+        elif kind == "bloodhound_zip":
+            add_signal("tirad", 0.97, f"BloodHound/SharpHound archive uploaded ({art.original_name})", artifact_name=art.original_name)
         elif kind == "database_file":
             add_signal("tirdb", 0.96, f"SQLite/database artifact uploaded ({art.original_name})", artifact_name=art.original_name, params={"database": "sqlite"})
         elif kind == "api_spec":
@@ -230,7 +235,9 @@ def build_routing_plan(
         ("tirwifi", ("wifi", "wi-fi", "wireless", "bluetooth", "ble ", "ssid", "bssid", "wpa2", "wpa3", "802.1x", "radius", "rogue ap", "evil twin"), 0.90, "Wireless/Bluetooth assessment requested"),
         ("tirtcp", ("thick client", "desktop app", "electron", "asar", "pefile", "authenticode", "dll hijack", "procmon", "pcap", "active directory", "tirad", "tirnet", "kerberos", "smb", "ldap", "internal network", "adcs"), 0.86, "Thick-client / internal network / AD assessment requested"),
         ("tirinfra", ("firewall", "fortigate", "fortios", "cisco ios", "junos", "sophos", "printer", "mfp", "cctv", "nvr", "hikvision", "dahua", "biometric", "zkteco", "essl", "ipmi", "bmc", "ups", "hypervisor", "vlan", "segmentation", "nmap", "ot/ics", "scope.yaml", "infrastructure posture"), 0.88, "Infrastructure / OT / IoT / network device assessment requested"),
+        ("tirad", ("active directory", "tirad", "bloodhound", "sharphound", "adcs", "esc1", "esc8", "kerberos", "kerberoast", "dcsync", "rbcd", "shadow credential", "sysvol", "domain controller", "ntlm relay", "laps", "gmsa", "masscan"), 0.92, "Active Directory / internal network attack-path assessment requested"),
         ("tirllm", ("llm", "rag", "prompt injection", "guardrail", "chatbot", "agentic security", "owasp llm", "mitre atlas", "ai model", "embedding", "vllm", "huggingface", "ollama security"), 0.88, "LLM/AI security assessment requested"),
+        ("tirai", ("tirai", "garak", "pyrit", "promptfoo", "ai security", "ai assessment", "llm pentest", "ai guardrail", "owasp llm top 10"), 0.92, "TIRai centralized AI security assessment requested"),
         ("tirdb", ("database", "postgres", "postgresql", "mysql", "mariadb", "mssql", "sql server", "oracle db", "mongodb", "sqlite", "redis", "nosql", "sqli", "db pentest"), 0.85, "Database security assessment requested"),
         ("tircloud", ("cloud", "aws", "azure", "gcp", "s3 bucket", "iam", "kubernetes", "k8s", "eks", "aks", "gke", "subscription", "cloud posture", "cspm", "arn:aws"), 0.86, "Cloud & IAM posture assessment requested"),
         ("tirscr", ("source code", "code review", "sast", "sca ", "secrets scan", "sbom", "vex", "repo", "repository", "git diff", "opengrep", "gitleaks", "checkov", "osv"), 0.88, "Source code / SAST / SCA / secrets review requested"),
@@ -275,7 +282,9 @@ def build_routing_plan(
         "tirwifi": ("tirwifi",),
         "tirtcp": ("tirtcp",),
         "tirinfra": ("tirinfra",),
+        "tirad": ("tirad",),
         "tirllm": ("tirllm",),
+        "tirai": ("tirai",),
         "tirdb": ("tirdb",),
         "tircloud": ("tircloud",),
         "tirscr": ("tirscr",),

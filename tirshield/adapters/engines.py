@@ -1520,6 +1520,350 @@ class TIRinfraAdapter(EngineAdapter):
         )
 
 
+# 13. TIRad (Standalone Active Directory & Internal Network)
+class TIRadAdapter(EngineAdapter):
+    engine_id = "tirad"
+    category = "Active Directory & Internal Network"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    setup_hint = "Zero mandatory pip dependencies (Python 3.10+ stdlib). Optional: pip install -e '.[dev]' inside TIRad/"
+
+    def resolve_runtime(self) -> tuple[str | None, str | None, EngineStatus, str]:
+        py, exe, status, detail = super().resolve_runtime()
+        if status == EngineStatus.MISSING_VENV and self.engine_dir.exists() and (self.engine_dir / "tirad").is_dir():
+            import sys as _sys
+
+            ver = f"Python {_sys.version_info.major}.{_sys.version_info.minor}.{_sys.version_info.micro} (stdlib zero-dep)"
+            return _sys.executable, None, EngineStatus.READY, ver
+        return py, exe, status, detail
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirad"] if py else [str(exe)]
+        action = str(spec.parameters.get("action") or "assess").strip().lower()
+
+        if action == "doctor":
+            return [*base, "--doctor", "--json", "--output", str(output_dir)], self.engine_dir, [], None
+
+        if action == "check_guardrails":
+            ev_out = output_dir / "tirad_guardrails.json"
+            return [*base, "--check-guardrails", "--evidence-out", str(ev_out)], self.engine_dir, [ev_out], None
+
+        argv = [*base, "--engagement-id", spec.run_id, "--output", str(output_dir), "--format", "all,pdf"]
+
+        snapshot = _resolve_local_file(spec.parameters.get("snapshot"))
+        if action == "sample_lab" and not snapshot:
+            sample_path = self.engine_dir / "examples" / "sample_lab_snapshot.json"
+            if sample_path.exists():
+                snapshot = sample_path.resolve()
+        snap_art = _first_artifact(spec, {"thick_client_snapshot", "structured_config"}, {".json"})
+        ad_bundle = _resolve_local_path(spec.parameters.get("ad_bundle"))
+        bloodhound = _resolve_local_path(spec.parameters.get("bloodhound"))
+        bh_art = _first_artifact(spec, {"bloodhound_zip"}, {".zip"})
+        nmap_xml = _resolve_local_file(spec.parameters.get("nmap_xml"))
+        nmap_art = _first_artifact(spec, {"nmap_xml"}, {".xml"})
+        masscan = _resolve_local_file(spec.parameters.get("masscan"))
+        sysvol_dir = _resolve_local_path(spec.parameters.get("sysvol_dir"))
+        baseline_ad = _resolve_local_file(spec.parameters.get("baseline_ad"))
+        baseline_rep = _resolve_local_file(spec.parameters.get("baseline_report"))
+        scope_file = _resolve_local_file(spec.parameters.get("scope_file"))
+
+        has_input = False
+        if snapshot:
+            argv.extend(["--snapshot", str(snapshot)])
+            has_input = True
+        elif snap_art and action == "assess" and not (ad_bundle or bloodhound or nmap_xml or masscan):
+            argv.extend(["--snapshot", snap_art.stored_path])
+            has_input = True
+        if ad_bundle:
+            argv.extend(["--ad-bundle", str(ad_bundle)])
+            has_input = True
+        if bloodhound:
+            argv.extend(["--bloodhound", str(bloodhound)])
+            has_input = True
+        elif bh_art:
+            argv.extend(["--bloodhound", bh_art.stored_path])
+            has_input = True
+        if nmap_xml:
+            argv.extend(["--nmap-xml", str(nmap_xml)])
+            has_input = True
+        elif nmap_art:
+            argv.extend(["--nmap-xml", nmap_art.stored_path])
+            has_input = True
+        if masscan:
+            argv.extend(["--masscan", str(masscan)])
+            has_input = True
+        if sysvol_dir and sysvol_dir.is_dir():
+            argv.extend(["--sysvol-dir", str(sysvol_dir)])
+            has_input = True
+        if baseline_ad:
+            argv.extend(["--baseline-ad", str(baseline_ad)])
+        if baseline_rep:
+            argv.extend(["--baseline-report", str(baseline_rep)])
+        if scope_file:
+            argv.extend(["--scope-file", str(scope_file)])
+
+        for raw_allow in str(spec.parameters.get("allow") or "").replace("\n", ",").split(","):
+            val = raw_allow.strip()
+            if val:
+                argv.extend(["--allow", val])
+        for raw_deny in str(spec.parameters.get("deny") or "").replace("\n", ",").split(","):
+            val = raw_deny.strip()
+            if val:
+                argv.extend(["--deny", val])
+
+        domain = str(spec.parameters.get("domain") or "").strip()
+        if domain:
+            argv.extend(["--domain", domain])
+            has_input = True
+
+        # Active/network-touching inputs require online mode + written authorization
+        if not spec.offline_mode and spec.authorized:
+            dc_host = str(spec.parameters.get("dc_host") or "").strip()
+            if dc_host:
+                argv.extend(["--dc-host", dc_host])
+                has_input = True
+            for raw_sub in str(spec.parameters.get("subnet") or "").replace("\n", ",").split(","):
+                sub = raw_sub.strip()
+                if sub:
+                    argv.extend(["--subnet", sub])
+                    has_input = True
+        else:
+            argv.append("--no-live-probes")
+
+        comp_ctrl = str(spec.parameters.get("compensating_control") or "").strip()
+        if comp_ctrl and comp_ctrl != "none":
+            argv.extend(["--compensating-control", comp_ctrl])
+        if spec.parameters.get("export_evidence_zip"):
+            argv.append("--export-evidence-zip")
+        if spec.parameters.get("export_siem"):
+            argv.append("--export-siem")
+        if spec.parameters.get("seal"):
+            argv.append("--seal")
+
+        if not has_input:
+            raise ValueError(
+                "TIRad requires a snapshot JSON, AD bundle, BloodHound JSON/ZIP, Nmap XML, Masscan file, SYSVOL dir, "
+                "or choose 'Sample Lab Snapshot' mode."
+            )
+
+        expected = [
+            output_dir / "tirad_report.json",
+            output_dir / "tirad_report.html",
+            output_dir / "tirad_report.pdf",
+            output_dir / "tirad_report.sarif",
+            output_dir / "tirad_report.csv",
+        ]
+        return argv, self.engine_dir, expected, None
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        res = await super().execute(spec, output_dir, cancel_event=cancel_event)
+        if res.status == JobStatus.COMPLETED and not res.findings and output_dir.exists():
+            # Discover actual tirad report JSON if filename differs from tirad_report.json
+            candidates = sorted(
+                p for p in output_dir.glob("*.json")
+                if "report" in p.name.lower() and "coverage" not in p.name.lower() and "consistency" not in p.name.lower() and "scope" not in p.name.lower()
+            )
+            for cand in candidates:
+                parsed = normalize_report_file(
+                    self.engine_id,
+                    cand,
+                    engagement_id=spec.engagement_id,
+                    run_id=spec.run_id,
+                    job_id=spec.job_id,
+                )
+                if parsed:
+                    res.findings = parsed
+                    if str(cand) not in res.report_paths:
+                        res.report_paths.insert(0, str(cand))
+                    break
+            for extra in sorted(output_dir.iterdir()):
+                if extra.is_file() and extra.suffix.lower() in {".html", ".pdf", ".sarif", ".csv", ".cef"}:
+                    if str(extra) not in res.report_paths:
+                        res.report_paths.append(str(extra))
+        return res
+
+
+# 14. TIRai (Centralized AI Security & LLM Pentesting Platform)
+class TIRaiAdapter(EngineAdapter):
+    engine_id = "tirai"
+    category = "AI / LLM Security Platform"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    setup_hint = "Run: .\\scripts\\install.ps1 inside TIRai/ (optionally add -WithEngines for Garak/PyRIT/Promptfoo)"
+
+    def extra_env(self) -> dict[str, str]:
+        import os
+
+        src_dir = str(self.engine_dir / "src")
+        existing = os.environ.get("PYTHONPATH", "")
+        combined = f"{src_dir}{os.pathsep}{existing}" if existing else src_dir
+        return {"PYTHONPATH": combined}
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirai"] if py else [str(exe)]
+        action = str(spec.parameters.get("action") or "demo_run").strip().lower()
+        db_url = f"sqlite:///{(output_dir / 'tirai.db').as_posix()}"
+        vault_dir = output_dir / "vault"
+        key_file = output_dir / "master.key"
+        work_dir = output_dir / "runs"
+
+        if action == "list_adapters":
+            return [*base, "list-adapters"], self.engine_dir, [], None
+
+        if action == "validate_target":
+            target_url = str(spec.parameters.get("target_url") or "").strip()
+            model = str(spec.parameters.get("model_name") or "tirai-local-mock").strip()
+            policy = str(spec.parameters.get("offline_policy") or "offline_strict").strip()
+            if spec.offline_mode:
+                policy = "offline_strict"
+            argv = [*base, "validate-target", "--model", model, "--offline-policy", policy, "--db-url", db_url]
+            if target_url and not spec.offline_mode and spec.authorized:
+                argv.extend(["--url", target_url])
+            else:
+                argv.append("--use-mock-target")
+            return argv, self.engine_dir, [], None
+
+        if action == "workflow":
+            eng_id = str(spec.parameters.get("engagement_id") or "").strip()
+            auth_id = str(spec.parameters.get("authorization_id") or "").strip()
+            target_id = str(spec.parameters.get("target_id") or "").strip()
+            if not (eng_id and auth_id and target_id):
+                raise ValueError("TIRai workflow mode requires engagement_id, authorization_id, and target_id.")
+            rag_mode = str(spec.parameters.get("rag_mode") or "grey_box").strip()
+            wf_out = output_dir / "workflow_out"
+            argv = [
+                *base, "run-workflow",
+                "--engagement-id", eng_id,
+                "--authorization-id", auth_id,
+                "--target-id", target_id,
+                "--output", str(wf_out),
+                "--rag-mode", rag_mode,
+                "--db-url", db_url,
+            ]
+            return argv, self.engine_dir, [], None
+
+        # Default safe offline assessment: demo-run inside isolated per-run workspace
+        argv = [
+            *base, "demo-run",
+            "--db-url", db_url,
+            "--work-dir", str(work_dir),
+            "--vault-dir", str(vault_dir),
+            "--key-file", str(key_file),
+        ]
+        return argv, self.engine_dir, [], None
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        health = self.doctor()
+        if not health.available:
+            return AdapterExecutionResult(
+                status=JobStatus.UNAVAILABLE,
+                worker_node=health.worker_mode,
+                error_message=f"{self.display_name} is unavailable ({health.status.value}): {health.details}. {health.remediation or ''}".strip(),
+            )
+        action = str(spec.parameters.get("action") or "demo_run").strip().lower()
+        if action in {"list_adapters", "validate_target", "workflow"}:
+            return await super().execute(spec, output_dir, cancel_event=cancel_event)
+
+        from tirshield.adapters.base import run_subprocess_safe
+        from tirshield.security import redact_command_args
+
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirai"] if py else [str(exe)]
+        db_url = f"sqlite:///{(output_dir / 'tirai.db').as_posix()}"
+        reports_dir = output_dir / "reports"
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        steps = [
+            [
+                *base, "demo-run",
+                "--db-url", db_url,
+                "--work-dir", str(output_dir / "runs"),
+                "--vault-dir", str(output_dir / "vault"),
+                "--key-file", str(output_dir / "master.key"),
+            ],
+            [*base, "correlate", "--db-url", db_url],
+            [*base, "generate-report", "--format", "all", "--final", "--output-dir", str(reports_dir), "--db-url", db_url],
+        ]
+        total_ms = 0
+        stdout_logs: list[str] = []
+        stderr_logs: list[str] = []
+        previews: list[str] = []
+        last_rc = 0
+        for cmd in steps:
+            previews.append(redact_command_args(cmd))
+            rc, out_s, err_s, dur_ms, cancelled = await run_subprocess_safe(
+                cmd,
+                cwd=self.engine_dir,
+                timeout_seconds=self.settings.job_timeout_seconds,
+                env_extra=self.extra_env(),
+                cancel_event=cancel_event,
+            )
+            total_ms += dur_ms
+            last_rc = rc
+            if out_s.strip():
+                stdout_logs.append(out_s.strip())
+            if err_s.strip():
+                stderr_logs.append(err_s.strip())
+            if cancelled:
+                return AdapterExecutionResult(
+                    status=JobStatus.CANCELLED,
+                    command_preview=" && ".join(previews),
+                    exit_code=rc,
+                    duration_ms=total_ms,
+                    stdout_tail=tail_text("\n".join(stdout_logs)),
+                    stderr_tail=tail_text("\n".join(stderr_logs)),
+                    error_message="Job cancelled by operator.",
+                )
+            if rc != 0:
+                return AdapterExecutionResult(
+                    status=JobStatus.FAILED,
+                    command_preview=" && ".join(previews),
+                    exit_code=rc,
+                    duration_ms=total_ms,
+                    stdout_tail=tail_text("\n".join(stdout_logs)),
+                    stderr_tail=tail_text("\n".join(stderr_logs)),
+                    error_message=tail_text(err_s or out_s, 1000) or f"TIRai step exited with code {rc}",
+                )
+
+        findings = []
+        tir_jsons = sorted(reports_dir.glob("*.tir.json"))
+        for rp in tir_jsons:
+            findings.extend(
+                normalize_report_file(
+                    self.engine_id,
+                    rp,
+                    engagement_id=spec.engagement_id,
+                    run_id=spec.run_id,
+                    job_id=spec.job_id,
+                )
+            )
+        report_files = sorted(
+            str(p) for p in reports_dir.iterdir()
+            if p.is_file() and p.suffix.lower() in {".html", ".pdf", ".json", ".sarif", ".csv", ".md"}
+        )
+        return AdapterExecutionResult(
+            status=JobStatus.COMPLETED,
+            worker_node="local",
+            command_preview=" && ".join(previews),
+            exit_code=last_rc,
+            duration_ms=total_ms,
+            stdout_tail=tail_text("\n".join(stdout_logs)),
+            stderr_tail=tail_text("\n".join(stderr_logs)),
+            report_paths=report_files,
+            findings=findings,
+        )
+
+
 ALL_ADAPTER_CLASSES: list[type[EngineAdapter]] = [
     TIRAdapter,
     TIRwebAdapter,
@@ -1527,7 +1871,9 @@ ALL_ADAPTER_CLASSES: list[type[EngineAdapter]] = [
     TIRwifiAdapter,
     TIRtcpAdapter,
     TIRinfraAdapter,
+    TIRadAdapter,
     TIRllmAdapter,
+    TIRaiAdapter,
     TIRdbAdapter,
     TIRcloudAdapter,
     TIRscrAdapter,

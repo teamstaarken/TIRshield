@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "CoverageEntryContract": {
+      "additionalProperties": false,
+      "description": "Single tracked test/control/modality coverage item.",
+      "properties": {
+        "category": {
+          "title": "Category",
+          "type": "string"
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "engine_id": {
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "finding_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Finding Count",
+          "type": "integer"
+        },
+        "modality": {
+          "default": "text",
+          "title": "Modality",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/CoverageState"
+        }
+      },
+      "required": [
+        "domain",
+        "category",
+        "engine_id",
+        "state",
+        "recorded_at"
+      ],
+      "title": "CoverageEntryContract",
+      "type": "object"
+    },
+    "CoverageState": {
+      "enum": [
+        "available",
+        "selected",
+        "executed",
+        "passed",
+        "failed",
+        "skipped",
+        "blocked",
+        "unsupported"
+      ],
+      "title": "CoverageState",
+      "type": "string"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.coverage.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Honest 8-state coverage rollup (never equates untested/blocked/unsupported to passed).",
+  "properties": {
+    "counts_by_state": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts By State",
+      "type": "object"
+    },
+    "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/CoverageEntryContract"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "execution_coverage_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Execution Coverage Pct",
+      "type": "number"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "pass_rate_of_executed_pct": {
+      "anyOf": [
+        {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Pass Rate Of Executed Pct"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "schema_version": {
+      "const": "tirai.coverage/1.0.0",
+      "default": "tirai.coverage/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "engagement_id",
+    "execution_coverage_pct",
+    "generated_at"
+  ],
+  "title": "CoverageMatrixSummary",
+  "type": "object"
+}

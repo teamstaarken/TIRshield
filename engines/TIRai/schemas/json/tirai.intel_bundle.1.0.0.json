@@ -1,0 +1,124 @@
+{
+  "$defs": {
+    "ThreatIntelEntry": {
+      "additionalProperties": false,
+      "description": "Single source-attributed AI attack technique or vulnerability mapping.",
+      "properties": {
+        "avid_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Avid Tags",
+          "type": "array"
+        },
+        "canonical_category": {
+          "title": "Canonical Category",
+          "type": "string"
+        },
+        "mitre_atlas": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Atlas",
+          "type": "array"
+        },
+        "owasp_api": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Owasp Api",
+          "type": "array"
+        },
+        "owasp_llm": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Owasp Llm",
+          "type": "array"
+        },
+        "references": {
+          "items": {
+            "type": "string"
+          },
+          "title": "References",
+          "type": "array"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "canonical_category",
+        "title",
+        "summary",
+        "source"
+      ],
+      "title": "ThreatIntelEntry",
+      "type": "object"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.intel_bundle.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Versioned offline intelligence bundle persisted in intel_bundles.",
+  "properties": {
+    "bundle_name": {
+      "title": "Bundle Name",
+      "type": "string"
+    },
+    "effective_date": {
+      "title": "Effective Date",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/ThreatIntelEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "loaded_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Loaded At"
+    },
+    "schema_version": {
+      "const": "tirai.intel_bundle/1.0.0",
+      "default": "tirai.intel_bundle/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source": {
+      "title": "Source",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "bundle_name",
+    "version",
+    "source",
+    "effective_date"
+  ],
+  "title": "ThreatIntelBundle",
+  "type": "object"
+}

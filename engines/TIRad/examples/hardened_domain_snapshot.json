@@ -1,0 +1,154 @@
+{
+  "domain": "hardened.local",
+  "domain_functional_level": "Windows2016Domain",
+  "forest_functional_level": "Windows2016Forest",
+  "machine_account_quota": 0,
+  "krbtgt_password_age_days": 45,
+  "recycle_bin_enabled": true,
+  "protected_users_count": 4,
+  "password_policy": {
+    "min_length": 16,
+    "lockout_threshold": 5,
+    "complexity_enabled": true,
+    "reversible_encryption": false
+  },
+  "privileged_groups": {
+    "Domain Admins": ["t0_admin_1", "t0_admin_2"],
+    "Enterprise Admins": ["t0_admin_1"]
+  },
+  "assets": [
+    {
+      "ip": "10.20.0.10",
+      "hostname": "dc01.hardened.local",
+      "reachable": true,
+      "zone": "tier0",
+      "criticality": "Critical",
+      "open_ports": [53, 88, 389, 445, 636]
+    }
+  ],
+  "smb": [
+    {
+      "host": "10.20.0.10",
+      "hostname": "dc01.hardened.local",
+      "port": 445,
+      "zone": "tier0",
+      "reachable": true,
+      "smbv1_supported": false,
+      "smb_dialect": "SMB 3.1.1",
+      "signing_enabled": true,
+      "signing_required": true,
+      "encryption_supported": true,
+      "guest_access": false,
+      "null_session_allowed": false
+    }
+  ],
+  "tls": [
+    {
+      "host": "10.20.0.10",
+      "hostname": "dc01.hardened.local",
+      "port": 636,
+      "zone": "tier0",
+      "reachable": true,
+      "protocols_supported": ["TLSv1.3"],
+      "negotiated_cipher": "TLS_AES_256_GCM_SHA384",
+      "self_signed": false,
+      "cert_expired": false,
+      "hostname_mismatch": false
+    }
+  ],
+  "services": [
+    {"service": "rdp", "host": "10.20.0.10", "hostname": "dc01.hardened.local", "port": 3389, "zone": "tier0", "reachable": true, "nla_required": true},
+    {"service": "dns", "host": "10.20.0.10", "hostname": "dc01.hardened.local", "port": 53, "zone": "tier0", "reachable": true, "open_recursion": false}
+  ],
+  "ntlm_policies": [
+    {"host": "dc01.hardened.local", "lm_compatibility_level": 5}
+  ],
+  "network_segmentation": {
+    "flows": [
+      {"source_zone": "corp_user", "target_zone": "tier0", "port": 445, "allowed": false},
+      {"source_zone": "corp_user", "target_zone": "crown_jewel", "port": 1433, "allowed": false}
+    ]
+  },
+  "dns_security": {
+    "domain": "hardened.local",
+    "llmnr_enabled": false,
+    "nbtns_enabled": false,
+    "mdns_enabled": false,
+    "wpad_enabled": false,
+    "adidns_insecure_updates": false,
+    "dnssec_enabled": true
+  },
+  "ldap": [
+    {
+      "hostname": "dc01.hardened.local",
+      "ldap_389_open": true,
+      "ldaps_636_open": true,
+      "anonymous_bind_allowed": false,
+      "ldap_signing_required": true,
+      "channel_binding_enforced": true,
+      "simple_bind_cleartext_allowed": false,
+      "ldaps_cert_valid": true
+    }
+  ],
+  "users": [
+    {
+      "sam_account_name": "gmsa_sql$",
+      "enabled": true,
+      "is_gmsa": true,
+      "service_principal_names": ["MSSQLSvc/sql.hardened.local:1433"],
+      "supported_encryption_types": 24
+    },
+    {
+      "sam_account_name": "t0_admin_1",
+      "enabled": true,
+      "admin_count": 1,
+      "is_current_tier0_member": true,
+      "password_never_expires": false,
+      "inactive_days": 2
+    }
+  ],
+  "computers": [
+    {"name": "DC01$", "is_dc": true, "unconstrained_delegation": true}
+  ],
+  "acls": [
+    {"principal": "Domain Admins", "target_object": "DC=hardened,DC=local", "right": "GenericAll", "access_type": "Allow"}
+  ],
+  "adcs": {
+    "certificate_templates": [
+      {
+        "name": "Hardened-Workstation-Auth",
+        "enrollee_supplies_subject": false,
+        "ekus": ["1.3.6.1.5.5.7.3.2"],
+        "enrollment_principals": ["Domain Computers"],
+        "manager_approval": true,
+        "authorized_signatures_required": 1,
+        "schema_version": 2
+      }
+    ],
+    "certificate_authorities": [
+      {
+        "name": "HARDENED-CA01",
+        "hostname": "ca01.hardened.local",
+        "web_enrollment_http": false,
+        "web_enrollment_enabled": false,
+        "web_enrollment_epa": true,
+        "strong_cert_binding_mode": 2,
+        "rpc_encryption_enforced": true,
+        "ca_hash_algorithm": "sha256",
+        "audit_filter_enabled": true,
+        "security_extension_disabled": false
+      }
+    ]
+  },
+  "trusts": [],
+  "tier0_services": [
+    {"hostname": "dc01.hardened.local", "spooler_enabled": false, "webclient_enabled": false, "efsrpc_exposed": false}
+  ],
+  "entra_hybrid": {
+    "tenant": "hardened.onmicrosoft.com",
+    "ad_connect_tier0_isolated": true,
+    "seamless_sso_key_age_days": 15,
+    "ca_mfa_all_admins": true,
+    "legacy_auth_blocked": true
+  }
+}

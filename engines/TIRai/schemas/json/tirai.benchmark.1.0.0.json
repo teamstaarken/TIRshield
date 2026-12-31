@@ -1,0 +1,62 @@
+{
+  "$id": "https://staarken.internal/schemas/tirai.benchmark.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Historical AI security posture snapshot per engagement, target, and model (M35).",
+  "properties": {
+    "ai_risk_index": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Ai Risk Index",
+      "type": "number"
+    },
+    "captured_at": {
+      "format": "date-time",
+      "title": "Captured At",
+      "type": "string"
+    },
+    "coverage_pct": {
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Coverage Pct",
+      "type": "number"
+    },
+    "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+    },
+    "metrics": {
+      "additionalProperties": true,
+      "title": "Metrics",
+      "type": "object"
+    },
+    "model_name": {
+      "title": "Model Name",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "tirai.benchmark/1.0.0",
+      "default": "tirai.benchmark/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "title": "Snapshot Id",
+      "type": "string"
+    },
+    "target_id": {
+      "title": "Target Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot_id",
+    "engagement_id",
+    "target_id",
+    "model_name",
+    "ai_risk_index",
+    "coverage_pct",
+    "captured_at"
+  ],
+  "title": "BenchmarkSnapshot",
+  "type": "object"
+}

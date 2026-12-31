@@ -41,11 +41,11 @@ def _make_spec(tmp_path: Path, artifacts: list[ArtifactRecord] | None = None, ta
     )
 
 
-def test_registry_contains_all_12_engines(tmp_path: Path) -> None:
+def test_registry_contains_all_14_engines(tmp_path: Path) -> None:
     cfg = Settings(workspace_root=WORKSPACE_ROOT, data_dir=tmp_path / "data")
     reg = create_default_registry(cfg)
     assert set(reg.list_ids()) == set(DEFAULT_ENGINE_FOLDERS.keys())
-    assert len(reg.list_ids()) == 12
+    assert len(reg.list_ids()) == 14
 
 
 def test_doctor_detects_real_workspace_and_broken_venv(tmp_path: Path) -> None:

@@ -1,0 +1,143 @@
+{
+  "$defs": {
+    "RegressionItem": {
+      "additionalProperties": false,
+      "description": "Per-lineage comparison outcome preserving original finding IDs and evidence context.",
+      "properties": {
+        "baseline_finding_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Baseline Finding Ids",
+          "type": "array"
+        },
+        "canonical_category": {
+          "title": "Canonical Category",
+          "type": "string"
+        },
+        "engines_baseline": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Engines Baseline",
+          "type": "array"
+        },
+        "engines_retest": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Engines Retest",
+          "type": "array"
+        },
+        "lineage_key": {
+          "title": "Lineage Key",
+          "type": "string"
+        },
+        "rationale": {
+          "title": "Rationale",
+          "type": "string"
+        },
+        "retest_finding_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Retest Finding Ids",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "resolved",
+            "recurring",
+            "new",
+            "regressed",
+            "retest_incomplete"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "lineage_key",
+        "canonical_category",
+        "status",
+        "rationale"
+      ],
+      "title": "RegressionItem",
+      "type": "object"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.regression.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Immutable baseline-vs-retest regression comparison report (M30).",
+  "properties": {
+    "baseline_run_id": {
+      "title": "Baseline Run Id",
+      "type": "string"
+    },
+    "compared_at": {
+      "format": "date-time",
+      "title": "Compared At",
+      "type": "string"
+    },
+    "comparison_id": {
+      "title": "Comparison Id",
+      "type": "string"
+    },
+    "counts_by_status": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts By Status",
+      "type": "object"
+    },
+    "engagement_id": {
+      "title": "Engagement Id",
+      "type": "string"
+    },
+    "incomplete_engines": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Incomplete Engines",
+      "type": "array"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/RegressionItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "retest_complete": {
+      "title": "Retest Complete",
+      "type": "boolean"
+    },
+    "retest_run_id": {
+      "title": "Retest Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "tirai.regression/1.0.0",
+      "default": "tirai.regression/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "comparison_id",
+    "engagement_id",
+    "baseline_run_id",
+    "retest_run_id",
+    "retest_complete",
+    "compared_at"
+  ],
+  "title": "RegressionComparisonReport",
+  "type": "object"
+}

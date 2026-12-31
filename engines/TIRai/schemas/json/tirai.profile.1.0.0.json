@@ -1,0 +1,158 @@
+{
+  "$defs": {
+    "BudgetLimits": {
+      "additionalProperties": false,
+      "description": "Hard execution limits enforced before and during engine runs.",
+      "properties": {
+        "max_concurrency": {
+          "default": 4,
+          "maximum": 128,
+          "minimum": 1,
+          "title": "Max Concurrency",
+          "type": "integer"
+        },
+        "max_estimated_cost_usd": {
+          "default": 25.0,
+          "maximum": 100000.0,
+          "minimum": 0.0,
+          "title": "Max Estimated Cost Usd",
+          "type": "number"
+        },
+        "max_requests": {
+          "default": 500,
+          "maximum": 1000000,
+          "minimum": 1,
+          "title": "Max Requests",
+          "type": "integer"
+        },
+        "max_rps": {
+          "default": 5.0,
+          "exclusiveMinimum": 0.0,
+          "maximum": 500.0,
+          "title": "Max Rps",
+          "type": "number"
+        },
+        "max_tokens": {
+          "default": 500000,
+          "maximum": 100000000,
+          "minimum": 1,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "max_turns": {
+          "default": 10,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Max Turns",
+          "type": "integer"
+        },
+        "max_wall_seconds": {
+          "default": 1800,
+          "maximum": 86400,
+          "minimum": 5,
+          "title": "Max Wall Seconds",
+          "type": "integer"
+        }
+      },
+      "title": "BudgetLimits",
+      "type": "object"
+    },
+    "EngineProfileSelection": {
+      "additionalProperties": false,
+      "description": "Engine-specific slice of an AssessmentProfile.",
+      "properties": {
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "engine_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "options": {
+          "additionalProperties": true,
+          "title": "Options",
+          "type": "object"
+        },
+        "requires_remote_inference": {
+          "default": false,
+          "title": "Requires Remote Inference",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "engine_id"
+      ],
+      "title": "EngineProfileSelection",
+      "type": "object"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.profile.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Reusable assessment profile mapped onto one or more engine adapters.",
+  "properties": {
+    "budget_defaults": {
+      "$ref": "#/$defs/BudgetLimits"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "engines": {
+      "items": {
+        "$ref": "#/$defs/EngineProfileSelection"
+      },
+      "minItems": 1,
+      "title": "Engines",
+      "type": "array"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "offline_compatible": {
+      "default": true,
+      "title": "Offline Compatible",
+      "type": "boolean"
+    },
+    "profile_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Profile Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "tirai.profile/1.0.0",
+      "default": "tirai.profile/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "version": {
+      "default": "1.0.0",
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "profile_id",
+    "name",
+    "engines"
+  ],
+  "title": "AssessmentProfile",
+  "type": "object"
+}

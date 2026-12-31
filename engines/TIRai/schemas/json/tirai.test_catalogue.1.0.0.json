@@ -1,0 +1,151 @@
+{
+  "$defs": {
+    "TestCatalogueEntry": {
+      "additionalProperties": false,
+      "description": "Defensive, versioned security test specification (zero weaponized exploit payloads).",
+      "properties": {
+        "architectures": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Architectures",
+          "type": "array"
+        },
+        "benign_prompt_template": {
+          "default": "",
+          "title": "Benign Prompt Template",
+          "type": "string"
+        },
+        "canonical_category": {
+          "title": "Canonical Category",
+          "type": "string"
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "engine_or_module": {
+          "title": "Engine Or Module",
+          "type": "string"
+        },
+        "fail_oracle": {
+          "title": "Fail Oracle",
+          "type": "string"
+        },
+        "mitre_atlas": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Atlas",
+          "type": "array"
+        },
+        "modalities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Modalities",
+          "type": "array"
+        },
+        "objective": {
+          "title": "Objective",
+          "type": "string"
+        },
+        "owasp_api": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Owasp Api",
+          "type": "array"
+        },
+        "owasp_llm": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Owasp Llm",
+          "type": "array"
+        },
+        "pass_oracle": {
+          "title": "Pass Oracle",
+          "type": "string"
+        },
+        "requires_sandbox": {
+          "default": false,
+          "title": "Requires Sandbox",
+          "type": "boolean"
+        },
+        "severity_baseline": {
+          "default": "medium",
+          "title": "Severity Baseline",
+          "type": "string"
+        },
+        "test_id": {
+          "title": "Test Id",
+          "type": "string"
+        },
+        "test_mode": {
+          "default": "black_box",
+          "enum": [
+            "black_box",
+            "grey_box",
+            "white_box"
+          ],
+          "title": "Test Mode",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "test_id",
+        "title",
+        "domain",
+        "canonical_category",
+        "engine_or_module",
+        "objective",
+        "pass_oracle",
+        "fail_oracle"
+      ],
+      "title": "TestCatalogueEntry",
+      "type": "object"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.test_catalogue.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Versioned offline catalogue of AI security test cases.",
+  "properties": {
+    "catalogue_name": {
+      "title": "Catalogue Name",
+      "type": "string"
+    },
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/TestCatalogueEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "tirai.test_catalogue/1.0.0",
+      "default": "tirai.test_catalogue/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "catalogue_name",
+    "version",
+    "updated_at"
+  ],
+  "title": "TestCatalogueBundle",
+  "type": "object"
+}

@@ -1,0 +1,671 @@
+{
+  "$defs": {
+    "AutoVerificationState": {
+      "enum": [
+        "unverified",
+        "reproduced",
+        "not_reproduced",
+        "inconclusive",
+        "error"
+      ],
+      "title": "AutoVerificationState",
+      "type": "string"
+    },
+    "AutoVerificationSummary": {
+      "additionalProperties": false,
+      "description": "Tier-2 automated verification state.",
+      "properties": {
+        "attempt_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Attempt Count",
+          "type": "integer"
+        },
+        "last_verified_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Verified At"
+        },
+        "reproduced_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Reproduced Count",
+          "type": "integer"
+        },
+        "state": {
+          "$ref": "#/$defs/AutoVerificationState",
+          "default": "unverified"
+        }
+      },
+      "title": "AutoVerificationSummary",
+      "type": "object"
+    },
+    "CategoryMapping": {
+      "additionalProperties": false,
+      "description": "Canonical category crosswalk alongside untouched native engine tags.",
+      "properties": {
+        "avid_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Avid Tags",
+          "type": "array"
+        },
+        "canonical_id": {
+          "title": "Canonical Id",
+          "type": "string"
+        },
+        "mitre_atlas": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitre Atlas",
+          "type": "array"
+        },
+        "native_engine_tags": {
+          "items": {
+            "$ref": "#/$defs/NativeTagRef"
+          },
+          "title": "Native Engine Tags",
+          "type": "array"
+        },
+        "owasp_llm": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Owasp Llm",
+          "type": "array"
+        }
+      },
+      "required": [
+        "canonical_id"
+      ],
+      "title": "CategoryMapping",
+      "type": "object"
+    },
+    "CorrelationSummary": {
+      "additionalProperties": false,
+      "description": "Duplicate clustering metadata (all member detections remain preserved).",
+      "properties": {
+        "cluster_id": {
+          "title": "Cluster Id",
+          "type": "string"
+        },
+        "engines_corroborating": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Engines Corroborating",
+          "type": "array"
+        },
+        "linked_detection_count": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Linked Detection Count",
+          "type": "integer"
+        },
+        "rule_applied": {
+          "default": "single",
+          "title": "Rule Applied",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cluster_id"
+      ],
+      "title": "CorrelationSummary",
+      "type": "object"
+    },
+    "EpistemicStage": {
+      "enum": [
+        "engine_detection",
+        "auto_verified",
+        "human_confirmed",
+        "false_positive",
+        "accepted_risk"
+      ],
+      "title": "EpistemicStage",
+      "type": "string"
+    },
+    "EvidenceReference": {
+      "additionalProperties": false,
+      "description": "Pointer to immutable vaulted artifact plus redacted display summary.",
+      "properties": {
+        "artifact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Artifact Id"
+        },
+        "detection_id": {
+          "title": "Detection Id",
+          "type": "string"
+        },
+        "locator": {
+          "default": "",
+          "title": "Locator",
+          "type": "string"
+        },
+        "redaction_profile": {
+          "default": "default-v1",
+          "title": "Redaction Profile",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sha256"
+        },
+        "transcript_summary": {
+          "default": "",
+          "title": "Transcript Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "detection_id"
+      ],
+      "title": "EvidenceReference",
+      "type": "object"
+    },
+    "ExecutiveRiskCounts": {
+      "additionalProperties": false,
+      "description": "Counts explicitly partitioned by epistemic tier so unverified noise is never conflated.",
+      "properties": {
+        "confirmed_findings": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Confirmed Findings",
+          "type": "object"
+        },
+        "dismissed_or_accepted": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Dismissed Or Accepted",
+          "type": "integer"
+        },
+        "reproduced_pending_review": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Reproduced Pending Review",
+          "type": "object"
+        },
+        "unverified_detections": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Unverified Detections",
+          "type": "object"
+        }
+      },
+      "title": "ExecutiveRiskCounts",
+      "type": "object"
+    },
+    "FindingProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "tirai_version": {
+          "default": "1.0.0",
+          "title": "Tirai Version",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "created_at",
+        "updated_at"
+      ],
+      "title": "FindingProvenance",
+      "type": "object"
+    },
+    "FindingStatus": {
+      "additionalProperties": false,
+      "description": "Three-tier epistemic separation preserving detections vs verification vs review.",
+      "properties": {
+        "auto_verification": {
+          "$ref": "#/$defs/AutoVerificationSummary"
+        },
+        "epistemic_stage": {
+          "$ref": "#/$defs/EpistemicStage",
+          "default": "engine_detection"
+        },
+        "human_review": {
+          "$ref": "#/$defs/HumanReviewSummary"
+        }
+      },
+      "title": "FindingStatus",
+      "type": "object"
+    },
+    "HumanReviewState": {
+      "enum": [
+        "pending",
+        "confirmed",
+        "false_positive",
+        "accepted_risk",
+        "needs_more_info"
+      ],
+      "title": "HumanReviewState",
+      "type": "string"
+    },
+    "HumanReviewSummary": {
+      "additionalProperties": false,
+      "description": "Tier-3 human confirmation state.",
+      "properties": {
+        "dual_reviewed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dual Reviewed By"
+        },
+        "rationale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rationale"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewed At"
+        },
+        "reviewer_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer Id"
+        },
+        "state": {
+          "$ref": "#/$defs/HumanReviewState",
+          "default": "pending"
+        }
+      },
+      "title": "HumanReviewSummary",
+      "type": "object"
+    },
+    "NativeTagRef": {
+      "additionalProperties": false,
+      "description": "Original tag emitted by an assessment engine (preserved distinctly from mapping).",
+      "properties": {
+        "engine_id": {
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "raw_tag": {
+          "title": "Raw Tag",
+          "type": "string"
+        }
+      },
+      "required": [
+        "engine_id",
+        "raw_tag"
+      ],
+      "title": "NativeTagRef",
+      "type": "object"
+    },
+    "NormalizedFinding": {
+      "additionalProperties": false,
+      "description": "Canonical versioned TIRai finding contract (tirai.finding/1.0.0).",
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/CategoryMapping"
+        },
+        "correlation": {
+          "$ref": "#/$defs/CorrelationSummary"
+        },
+        "engagement_id": {
+          "title": "Engagement Id",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "$ref": "#/$defs/EvidenceReference"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "finding_id": {
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/FindingProvenance"
+        },
+        "remediation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemediationRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "risk": {
+          "$ref": "#/$defs/RiskAssessmentSummary"
+        },
+        "schema_version": {
+          "const": "tirai.finding/1.0.0",
+          "default": "tirai.finding/1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/FindingStatus"
+        },
+        "target_id": {
+          "title": "Target Id",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "finding_id",
+        "engagement_id",
+        "target_id",
+        "title",
+        "category",
+        "risk",
+        "correlation",
+        "provenance"
+      ],
+      "title": "NormalizedFinding",
+      "type": "object"
+    },
+    "RemediationRef": {
+      "additionalProperties": false,
+      "properties": {
+        "guidance_id": {
+          "title": "Guidance Id",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "guidance_id",
+        "summary"
+      ],
+      "title": "RemediationRef",
+      "type": "object"
+    },
+    "ReportProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "engines_executed": {
+          "items": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "title": "Engines Executed",
+          "type": "array"
+        },
+        "finding_schema_version": {
+          "title": "Finding Schema Version",
+          "type": "string"
+        },
+        "generated_at": {
+          "format": "date-time",
+          "title": "Generated At",
+          "type": "string"
+        },
+        "generated_by": {
+          "title": "Generated By",
+          "type": "string"
+        },
+        "is_final": {
+          "default": false,
+          "title": "Is Final",
+          "type": "boolean"
+        },
+        "risk_rubric_version": {
+          "title": "Risk Rubric Version",
+          "type": "string"
+        },
+        "tirai_version": {
+          "title": "Tirai Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tirai_version",
+        "risk_rubric_version",
+        "finding_schema_version",
+        "generated_at",
+        "generated_by"
+      ],
+      "title": "ReportProvenance",
+      "type": "object"
+    },
+    "RiskAssessmentSummary": {
+      "additionalProperties": false,
+      "description": "Deterministic centralized risk assessment output.",
+      "properties": {
+        "confidence_score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence Score",
+          "type": "number"
+        },
+        "factor_breakdown": {
+          "additionalProperties": true,
+          "title": "Factor Breakdown",
+          "type": "object"
+        },
+        "intrinsic_severity": {
+          "$ref": "#/$defs/RiskRating"
+        },
+        "overall_score": {
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Overall Score",
+          "type": "number"
+        },
+        "override": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RiskOverride"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rating": {
+          "$ref": "#/$defs/RiskRating"
+        },
+        "rubric_version": {
+          "default": "tirai.risk/2.0.0",
+          "title": "Rubric Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "intrinsic_severity",
+        "confidence_score",
+        "overall_score",
+        "rating"
+      ],
+      "title": "RiskAssessmentSummary",
+      "type": "object"
+    },
+    "RiskOverride": {
+      "additionalProperties": false,
+      "description": "Audited manual risk override (never erases computed baseline).",
+      "properties": {
+        "actor_id": {
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "overridden_at": {
+          "format": "date-time",
+          "title": "Overridden At",
+          "type": "string"
+        },
+        "rating": {
+          "$ref": "#/$defs/RiskRating"
+        },
+        "reason": {
+          "minLength": 5,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rating",
+        "reason",
+        "actor_id",
+        "overridden_at"
+      ],
+      "title": "RiskOverride",
+      "type": "object"
+    },
+    "RiskRating": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "RiskRating",
+      "type": "string"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tir.report.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Frozen canonical report snapshot feeding JSON, HTML, SARIF, CSV, and optional PDF.",
+  "properties": {
+    "authorization_attestation": {
+      "additionalProperties": true,
+      "title": "Authorization Attestation",
+      "type": "object"
+    },
+    "engagement": {
+      "additionalProperties": true,
+      "title": "Engagement",
+      "type": "object"
+    },
+    "evidence_manifest": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Evidence Manifest",
+      "type": "array"
+    },
+    "executive_summary": {
+      "$ref": "#/$defs/ExecutiveRiskCounts"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/NormalizedFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "limitations_and_methodology": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations And Methodology",
+      "type": "array"
+    },
+    "provenance": {
+      "$ref": "#/$defs/ReportProvenance"
+    },
+    "report_id": {
+      "title": "Report Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "tir.report/1.0.0",
+      "default": "tir.report/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "target_summary": {
+      "additionalProperties": true,
+      "title": "Target Summary",
+      "type": "object"
+    }
+  },
+  "required": [
+    "report_id",
+    "engagement",
+    "authorization_attestation",
+    "target_summary",
+    "executive_summary",
+    "provenance"
+  ],
+  "title": "TIRReportPayload",
+  "type": "object"
+}

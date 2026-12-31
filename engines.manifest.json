@@ -1,7 +1,7 @@
 {
   "platform": "TIRshield",
   "version": "1.0.0",
-  "architecture": "modular-adapter-layer (all 12 engines remain isolated repositories and virtual environments)",
+  "architecture": "modular-adapter-layer (all 14 engines remain isolated repositories and virtual environments)",
   "engines": [
     {
       "engine_id": "siig",
@@ -63,6 +63,18 @@
       "remote_url": null,
       "snapshot_path": "engines/TIRinfra",
       "setup_cmd": "Remove-Item -Recurse -Force .venv; python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
+    },
+    {
+      "engine_id": "tirad",
+      "folder": "TIRad",
+      "category": "Active Directory & Internal Network",
+      "phase": 2,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRad/.venv (optional; pure Python stdlib zero-dep)",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "snapshot_path": "engines/TIRad",
+      "setup_cmd": "Zero mandatory pip dependencies (Python 3.10+ stdlib). Optional: python -m pip install --no-deps -e ."
     },
     {
       "engine_id": "tirscr",
@@ -135,6 +147,18 @@
       "remote_url": null,
       "snapshot_path": "engines/TIRllm",
       "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e \".[dev]\""
+    },
+    {
+      "engine_id": "tirai",
+      "folder": "TIRai",
+      "category": "AI Security & LLM Pentesting Platform",
+      "phase": 3,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRai/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "snapshot_path": "engines/TIRai",
+      "setup_cmd": ".\\scripts\\install.ps1 (optionally add -WithEngines for Garak/PyRIT/Promptfoo)"
     },
     {
       "engine_id": "staarken_ai",

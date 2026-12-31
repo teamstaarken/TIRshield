@@ -68,7 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title=APP_NAME,
         version=APP_VERSION,
-        description="Unified orchestration engine, adapter layer, and reporting platform for 12 TIR engines.",
+        description="Unified orchestration engine, adapter layer, and reporting platform for 14 TIR engines.",
         lifespan=lifespan,
     )
     app.state.settings = cfg

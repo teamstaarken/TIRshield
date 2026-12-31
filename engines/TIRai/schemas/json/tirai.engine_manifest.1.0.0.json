@@ -1,0 +1,125 @@
+{
+  "$defs": {
+    "OfflinePolicy": {
+      "enum": [
+        "offline_strict",
+        "local_only",
+        "approved_egress"
+      ],
+      "title": "OfflinePolicy",
+      "type": "string"
+    },
+    "TargetProtocol": {
+      "enum": [
+        "openai_compatible",
+        "ollama_local",
+        "azure_openai",
+        "anthropic",
+        "http_generic_rest",
+        "huggingface_local"
+      ],
+      "title": "TargetProtocol",
+      "type": "string"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.engine_manifest.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Self-description published by every TIRai engine adapter.",
+  "properties": {
+    "adapter_version": {
+      "maxLength": 32,
+      "minLength": 1,
+      "title": "Adapter Version",
+      "type": "string"
+    },
+    "categories": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+    },
+    "display_name": {
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Display Name",
+      "type": "string"
+    },
+    "engine_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Engine Id",
+      "type": "string"
+    },
+    "license_name": {
+      "default": "unknown",
+      "title": "License Name",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    },
+    "remote_only_categories": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Remote Only Categories",
+      "type": "array"
+    },
+    "requires_adversarial_model": {
+      "default": false,
+      "title": "Requires Adversarial Model",
+      "type": "boolean"
+    },
+    "requires_judge_model": {
+      "default": false,
+      "title": "Requires Judge Model",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "const": "tirai.engine_manifest/1.0.0",
+      "default": "tirai.engine_manifest/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "supported_engine_versions": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Supported Engine Versions",
+      "type": "string"
+    },
+    "supported_offline_modes": {
+      "items": {
+        "$ref": "#/$defs/OfflinePolicy"
+      },
+      "minItems": 1,
+      "title": "Supported Offline Modes",
+      "type": "array"
+    },
+    "supported_protocols": {
+      "items": {
+        "$ref": "#/$defs/TargetProtocol"
+      },
+      "minItems": 1,
+      "title": "Supported Protocols",
+      "type": "array"
+    },
+    "supports_multi_turn": {
+      "default": false,
+      "title": "Supports Multi Turn",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "engine_id",
+    "display_name",
+    "adapter_version",
+    "supported_engine_versions",
+    "supported_protocols",
+    "supported_offline_modes"
+  ],
+  "title": "EngineCapabilityManifest",
+  "type": "object"
+}

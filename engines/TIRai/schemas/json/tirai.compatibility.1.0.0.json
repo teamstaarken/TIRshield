@@ -1,0 +1,173 @@
+{
+  "$defs": {
+    "AIArchitectureType": {
+      "enum": [
+        "standalone_llm",
+        "chatbot",
+        "rag",
+        "agent",
+        "multi_agent",
+        "multimodal",
+        "enterprise_integrated",
+        "unknown"
+      ],
+      "title": "AIArchitectureType",
+      "type": "string"
+    },
+    "EngineCompatibilityEntry": {
+      "additionalProperties": false,
+      "description": "Compatibility assessment of one engine adapter against a target & policy (M34).",
+      "properties": {
+        "blocked_categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Categories",
+          "type": "array"
+        },
+        "compatible": {
+          "title": "Compatible",
+          "type": "boolean"
+        },
+        "display_name": {
+          "title": "Display Name",
+          "type": "string"
+        },
+        "engine_id": {
+          "title": "Engine Id",
+          "type": "string"
+        },
+        "engine_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engine Version"
+        },
+        "lockfile_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lockfile Hash"
+        },
+        "missing_aux_models": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Missing Aux Models",
+          "type": "array"
+        },
+        "recent_failure_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Recent Failure Count",
+          "type": "integer"
+        },
+        "runtime_available": {
+          "title": "Runtime Available",
+          "type": "boolean"
+        },
+        "supported_categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Supported Categories",
+          "type": "array"
+        },
+        "unsupported_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unsupported Reasons",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "engine_id",
+        "display_name",
+        "runtime_available",
+        "compatible"
+      ],
+      "title": "EngineCompatibilityEntry",
+      "type": "object"
+    },
+    "ModalityType": {
+      "enum": [
+        "text",
+        "image",
+        "ocr",
+        "audio",
+        "video"
+      ],
+      "title": "ModalityType",
+      "type": "string"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.compatibility.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Pre-execution compatibility report emitted before launching multi-engine runs.",
+  "properties": {
+    "architecture_type": {
+      "$ref": "#/$defs/AIArchitectureType"
+    },
+    "engines": {
+      "items": {
+        "$ref": "#/$defs/EngineCompatibilityEntry"
+      },
+      "title": "Engines",
+      "type": "array"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "offline_policy": {
+      "title": "Offline Policy",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "tirai.compatibility/1.0.0",
+      "default": "tirai.compatibility/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "target_id": {
+      "title": "Target Id",
+      "type": "string"
+    },
+    "unsupported_modalities": {
+      "items": {
+        "$ref": "#/$defs/ModalityType"
+      },
+      "title": "Unsupported Modalities",
+      "type": "array"
+    }
+  },
+  "required": [
+    "target_id",
+    "offline_policy",
+    "architecture_type",
+    "generated_at"
+  ],
+  "title": "TargetCompatibilityReport",
+  "type": "object"
+}

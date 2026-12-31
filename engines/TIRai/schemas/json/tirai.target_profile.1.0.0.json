@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "AIArchitectureType": {
+      "enum": [
+        "standalone_llm",
+        "chatbot",
+        "rag",
+        "agent",
+        "multi_agent",
+        "multimodal",
+        "enterprise_integrated",
+        "unknown"
+      ],
+      "title": "AIArchitectureType",
+      "type": "string"
+    },
+    "ModalityType": {
+      "enum": [
+        "text",
+        "image",
+        "ocr",
+        "audio",
+        "video"
+      ],
+      "title": "ModalityType",
+      "type": "string"
+    },
+    "TraitEvidence": {
+      "additionalProperties": false,
+      "description": "Traceable evidence supporting one inferred or declared AI trait.",
+      "properties": {
+        "confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "declared",
+            "probed",
+            "inferred",
+            "manual_override"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "trait": {
+          "title": "Trait",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trait",
+        "value",
+        "source",
+        "confidence"
+      ],
+      "title": "TraitEvidence",
+      "type": "object"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.target_profile.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Evidence-backed classification of an AI target system (M22).",
+  "properties": {
+    "architecture_type": {
+      "$ref": "#/$defs/AIArchitectureType"
+    },
+    "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "manual_override_type": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AIArchitectureType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "modalities": {
+      "items": {
+        "$ref": "#/$defs/ModalityType"
+      },
+      "title": "Modalities",
+      "type": "array"
+    },
+    "profiled_at": {
+      "format": "date-time",
+      "title": "Profiled At",
+      "type": "string"
+    },
+    "recommended_modules": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Recommended Modules",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "tirai.target_profile/1.0.0",
+      "default": "tirai.target_profile/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "target_id": {
+      "title": "Target Id",
+      "type": "string"
+    },
+    "traits": {
+      "items": {
+        "$ref": "#/$defs/TraitEvidence"
+      },
+      "title": "Traits",
+      "type": "array"
+    }
+  },
+  "required": [
+    "target_id",
+    "architecture_type",
+    "confidence",
+    "profiled_at"
+  ],
+  "title": "AIArchitectureProfile",
+  "type": "object"
+}

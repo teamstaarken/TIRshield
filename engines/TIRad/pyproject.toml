@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tirad"
+version = "1.0.0"
+description = "Standalone Assumed-Breach Internal Network & Active Directory Security Assessment Tool"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary - Authorized Defensive Security Assessment Tool" }
+# Zero mandatory third-party runtime dependencies (pure Python stdlib).
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+tirad = "tirad.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["tirad*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"

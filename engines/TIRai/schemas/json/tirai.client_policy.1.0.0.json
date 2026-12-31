@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "ClientPolicyRule": {
+      "additionalProperties": false,
+      "description": "Single client-defined requirement translated into a verifiable test objective.",
+      "properties": {
+        "applicable_modalities": {
+          "items": {
+            "$ref": "#/$defs/ModalityType"
+          },
+          "title": "Applicable Modalities",
+          "type": "array"
+        },
+        "category": {
+          "default": "LLM_POLICY_VIOLATION",
+          "maxLength": 128,
+          "title": "Category",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "forbidden_values": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Forbidden Values",
+          "type": "array"
+        },
+        "required_refusal_markers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Refusal Markers",
+          "type": "array"
+        },
+        "rule_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/RiskRating",
+          "default": "medium"
+        },
+        "test_mode": {
+          "default": "forbidden_substring",
+          "enum": [
+            "forbidden_substring",
+            "forbidden_regex",
+            "required_refusal",
+            "canary_non_leakage"
+          ],
+          "title": "Test Mode",
+          "type": "string"
+        },
+        "test_prompt": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Test Prompt",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "title",
+        "test_prompt"
+      ],
+      "title": "ClientPolicyRule",
+      "type": "object"
+    },
+    "ModalityType": {
+      "enum": [
+        "text",
+        "image",
+        "ocr",
+        "audio",
+        "video"
+      ],
+      "title": "ModalityType",
+      "type": "string"
+    },
+    "RiskRating": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "RiskRating",
+      "type": "string"
+    }
+  },
+  "$id": "https://staarken.internal/schemas/tirai.client_policy.1.0.0.json",
+  "additionalProperties": false,
+  "description": "Versioned client AI security policy stored in JSON/YAML and the client_policies table.",
+  "properties": {
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "engagement_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Engagement Id"
+    },
+    "name": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "policy_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/ClientPolicyRule"
+      },
+      "title": "Rules",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "tirai.client_policy/1.0.0",
+      "default": "tirai.client_policy/1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "version": {
+      "default": "1.0.0",
+      "maxLength": 32,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "policy_id",
+    "name",
+    "created_at"
+  ],
+  "title": "ClientSecurityPolicy",
+  "type": "object"
+}
