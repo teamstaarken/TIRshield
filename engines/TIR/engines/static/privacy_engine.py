@@ -127,7 +127,12 @@ class PrivacyEngine:
                 severity=Severity.INFO if has_ad_perm else Severity.LOW,
                 status=CheckStatus.PASS if has_ad_perm else CheckStatus.NEEDS_REVIEW,
                 description="Application uses AdvertisingIdClient with appropriate permission declaration." if has_ad_perm else "Application calls AdvertisingIdClient but is missing the AD_ID permission declaration.",
-                evidence=f"AD_ID permission declared: {has_ad_perm}"
+                evidence=f"AD_ID permission declared: {has_ad_perm}",
+                remediation=(
+                    "Confirm Advertising ID usage honors user opt-out and privacy consent disclosures."
+                    if has_ad_perm
+                    else "Declare com.google.android.gms.permission.AD_ID in AndroidManifest.xml (required for targetSdk 33+) or remove AdvertisingIdClient calls."
+                ),
             ))
 
         # 3. AND-PRIV-04: Location Polling Audit

@@ -10,6 +10,7 @@ from core.attribution import enrich_attribution_and_cvss
 from core.standards import enrich_findings
 from core.regulatory import enrich_regulatory_findings, build_regulatory_summary, load_regulatory_catalog
 from core.validation import classify_findings_lifecycle
+from core.poc_and_merge import consolidate_findings, enrich_pocs
 from core.test_cases import compute_workspace_coverage_matrix
 from core.security import compute_evidence_hash_chain, redact_findings, validate_zip_archive_safety
 from engines.api.openapi_generator import OpenAPISkeletonGenerator
@@ -108,14 +109,8 @@ class TIROrchestrator:
 
     @staticmethod
     def deduplicate_findings(findings: List[Finding]) -> List[Finding]:
-        """Deduplicates findings based on Check ID, title, and target location snippet."""
-        unique: Dict[tuple, Finding] = {}
-        for f in findings:
-            bridge_match = "addjavascriptinterface" in (f.evidence or "").lower() or "javascript interface" in f.title.lower()
-            key = ("webview-bridge",) if bridge_match else (f.check_id, f.title.strip(), (f.evidence[:80] if f.evidence else ""))
-            if key not in unique or (bridge_match and f.check_id == "STA-024"):
-                unique[key] = f
-        return list(unique.values())
+        """Consolidate identical findings across multiple DEX files, native libs, URLs, or components."""
+        return consolidate_findings(findings)
 
     def execute_all_automated(self) -> List[Finding]:
         """Runs the standalone automated static analysis pipeline across all 13 tabs."""
@@ -145,9 +140,26 @@ class TIROrchestrator:
                 tab_index=1,
                 severity=Severity.HIGH,
                 status=CheckStatus.FAIL,
+                source_file=sec['file'],
                 description=f"Potential embedded secret pattern identified in {sec['file']}.",
                 evidence=sec['match'],
                 remediation="Store secrets externally or fetch dynamically via authenticated APIs."
+            ))
+
+        internal_urls = self.recon.execute_recon_04_internal_urls()
+        if internal_urls:
+            findings.append(Finding(
+                check_id="AND-RECON-05",
+                title="Internal / Localhost URL References in Bytecode",
+                category="Information Gathering and Static Setup",
+                tab_index=1,
+                severity=Severity.INFO,
+                status=CheckStatus.NEEDS_REVIEW,
+                cwe_id="CWE-200",
+                source_file=", ".join(sorted({u["file"] for u in internal_urls})[:6]),
+                description="Bytecode or resources reference localhost/loopback/RFC1918 URLs (often SDK defaults or dev endpoints; verify none are active in release builds).",
+                evidence="\n".join(f"- {u['file']}: {u['match']}" for u in internal_urls[:12]),
+                remediation="Confirm localhost/internal URLs are unreachable test stubs or remove them from release builds.",
             ))
 
         permissions = self.metadata.get("permissions", [])
@@ -276,11 +288,16 @@ class TIROrchestrator:
         )
         findings.extend(IntakeEngine.audit_intake_findings(self.intake_inventory))
 
-        # Attach versioned OWASP & regulatory mappings, attribution, CVSS 4.0, validation lifecycle, and hash-chain.
+        # Attach versioned OWASP & regulatory mappings, merge duplicates across components/files, add safe PoCs, attribution, CVSS 4.0, and hash-chain.
         findings = enrich_findings(findings)
         findings = enrich_regulatory_findings(findings)
         findings = classify_findings_lifecycle(findings)
         findings = self.deduplicate_findings(findings)
+        findings = enrich_pocs(
+            findings,
+            package_name=self.metadata.get("package_name"),
+            apk_name=os.path.basename(self.apk_path),
+        )
         findings = enrich_attribution_and_cvss(findings, self.metadata.get("package_name"))
         findings, self.evidence_chain_root = compute_evidence_hash_chain(findings)
         return findings

@@ -161,8 +161,12 @@ def build_report_bundle(
     findings: list[UnifiedFinding],
 ) -> dict[str, Any]:
     """Build canonical report dictionary sealed with a SHA-256 provenance digest."""
+    from tirshield.normalizer import consolidate_findings_by_rule
+
+    raw_count = len(findings)
+    consolidated = consolidate_findings_by_rule(findings)
     ordered_findings = sorted(
-        findings, key=lambda f: (-SEVERITY_RANK.get(f.severity.value, 0), f.engine_id, f.title)
+        consolidated, key=lambda f: (-SEVERITY_RANK.get(f.severity.value, 0), f.engine_id, f.title)
     )
     sev_counts = {s: 0 for s in _SEV_ORDER}
     engine_counts: dict[str, int] = {}
@@ -182,6 +186,8 @@ def build_report_bundle(
         "engagement": engagement.model_dump(),
         "summary": {
             "total_findings": len(ordered_findings),
+            "raw_finding_count": raw_count,
+            "merged_duplicates": max(0, raw_count - len(ordered_findings)),
             "severity_counts": sev_counts,
             "engine_counts": engine_counts,
             "run_count": len(runs),
@@ -278,6 +284,37 @@ def render_html_report(bundle: dict[str, Any]) -> str:
         cwes = ", ".join(f.get("cwe_ids") or []) or "—"
         refs = ", ".join(f.get("compliance_refs") or []) or "—"
         corr = ", ".join(f.get("correlated_engines") or [f.get("engine_id", "")])
+        occ = int(f.get("occurrence_count") or 1)
+        aff_locs = f.get("affected_locations") or []
+        locs_html = ""
+        if len(aff_locs) > 1:
+            items_li = "".join(f"<li><code>{esc(str(x))}</code></li>" for x in aff_locs[:40])
+            more_li = f"<li class='muted'>… and {len(aff_locs) - 40} more</li>" if len(aff_locs) > 40 else ""
+            locs_html = f"<div style='margin:6px 0'><strong>Affected URLs / Endpoints / Locations ({len(aff_locs)}):</strong><ul class='ho-list'>{items_li}{more_li}</ul></div>"
+        poc_html = ""
+        if f.get("poc_command") or f.get("reproduction_sequence"):
+            seq = f.get("reproduction_sequence") or []
+            seq_html = (
+                "<pre style='background:#0f172a;color:#e2e8f0;margin:4px 0'>"
+                + esc("\n".join(str(s) for s in seq))
+                + "</pre>"
+                if seq else ""
+            )
+            poc_html = (
+                "<div style='background:#0f172a;color:#e2e8f0;border-radius:6px;padding:10px 12px;margin:8px 0;font-size:11.5px'>"
+                "<div style='color:#38bdf8;font-weight:700;margin-bottom:4px'>Safe Proof of Concept (PoC) / Verification</div>"
+                + (f"<div style='color:#94a3b8;margin-bottom:4px'><em>Preconditions:</em> {esc(str(f['poc_preconditions']))}</div>" if f.get("poc_preconditions") else "")
+                + (f"<div style='margin-bottom:4px'><code style='background:#1e293b;color:#f8fafc'>$ {esc(str(f['poc_command']))}</code></div>" if f.get("poc_command") else "")
+                + seq_html
+                + (f"<div style='color:#86efac;margin-top:4px'><strong>Expected Secure Behavior:</strong> {esc(str(f['poc_expected']))}</div>" if f.get("poc_expected") else "")
+                + (f"<div style='color:#cbd5e1;margin-top:2px'><strong>Observed / Impact:</strong> {esc(str(f['poc_observed']))}</div>" if f.get("poc_observed") else "")
+                + "</div>"
+            )
+        rem_extra = (
+            (f"<pre>{esc(str(f['remediation_example']))}</pre>" if f.get("remediation_example") else "")
+            + (f"<p class='small'><strong>Retest Procedure:</strong> {esc(str(f['retest_procedure']))}</p>" if f.get("retest_procedure") else "")
+        )
+        occ_badge = f"<span class='status-badge'>Merged: {occ}x</span>" if occ > 1 else ""
         findings_html += f"""
         <article class="finding-card" style="border-left:4px solid {color}">
           <div class="finding-head">
@@ -285,6 +322,7 @@ def render_html_report(bundle: dict[str, Any]) -> str:
               <span class="sev-badge" style="background:{color}">{esc(sev)}</span>
               <span class="engine-badge">{esc(str(f.get('engine_id', '')))}</span>
               <span class="status-badge">{esc(str(f.get('status', '')))}</span>
+              {occ_badge}
             </div>
             <span class="muted">#{idx} · {esc(str(f.get('engine_finding_id') or f.get('uid', '')))}</span>
           </div>
@@ -295,9 +333,12 @@ def render_html_report(bundle: dict[str, Any]) -> str:
             <div><strong>CWE:</strong> {esc(cwes)}</div>
             <div><strong>Correlated:</strong> {esc(corr)}</div>
           </div>
+          {locs_html}
           {f"<p><strong>Description:</strong> {esc(str(f.get('description')))}</p>" if f.get('description') else ""}
-          {f"<pre>{esc(str(f.get('evidence'))[:1600])}</pre>" if f.get('evidence') else ""}
+          {poc_html}
+          {f"<pre>{esc(str(f.get('evidence'))[:2400])}</pre>" if f.get('evidence') else ""}
           {f"<p><strong>Remediation:</strong> {esc(str(f.get('remediation')))}</p>" if f.get('remediation') else ""}
+          {rem_extra}
           <p class="muted small"><strong>Standards:</strong> {esc(refs)} &nbsp;|&nbsp; <strong>Evidence SHA-256:</strong> <code>{esc(str(f.get('evidence_hash', ''))[:24])}…</code></p>
         </article>
         """
@@ -457,18 +498,22 @@ def render_csv_report(bundle: dict[str, Any]) -> str:
     writer = csv.writer(buf)
     writer.writerow([
         "uid", "severity", "cvss_score", "status", "engine_id", "engine_finding_id",
-        "title", "category", "asset", "location", "cwe_ids", "compliance_refs",
-        "correlated_engines", "remediation", "evidence_hash",
+        "occurrence_count", "title", "category", "asset", "location", "affected_locations",
+        "cwe_ids", "compliance_refs", "correlated_engines", "poc_command",
+        "remediation", "retest_procedure", "evidence_hash",
     ])
     for f in bundle["findings"]:
         writer.writerow([
             f["uid"], f["severity"], f.get("cvss_score") if f.get("cvss_score") is not None else "",
             f["status"], f["engine_id"], f.get("engine_finding_id", ""),
+            f.get("occurrence_count", 1),
             f["title"], f.get("category", ""), f.get("asset", ""), f.get("location", ""),
+            ";".join(f.get("affected_locations") or []),
             ";".join(f.get("cwe_ids") or []),
             ";".join(f.get("compliance_refs") or []),
             ";".join(f.get("correlated_engines") or []),
-            f.get("remediation", ""), f.get("evidence_hash", ""),
+            f.get("poc_command", ""),
+            f.get("remediation", ""), f.get("retest_procedure", ""), f.get("evidence_hash", ""),
         ])
     return buf.getvalue()
 
@@ -497,15 +542,24 @@ def render_markdown_report(bundle: dict[str, Any]) -> str:
         lines.extend(["## Executive Triage Brief", "", str(summary["executive_ai_summary"]), ""])
     lines.extend(["## Findings", ""])
     for idx, f in enumerate(bundle["findings"], start=1):
-        lines.append(f"### {idx}. [{f['severity']}] {f['title']} (`{f['engine_id']}`)")
+        occ = int(f.get("occurrence_count") or 1)
+        lines.append(f"### {idx}. [{f['severity']}] {f['title']} (`{f['engine_id']}`)" + (f" · Merged {occ}x" if occ > 1 else ""))
         if f.get("location") or f.get("asset"):
             lines.append(f"- **Target / Location:** `{f.get('location') or f.get('asset')}`")
+        if len(f.get("affected_locations") or []) > 1:
+            lines.append("- **Affected Locations:** " + ", ".join(f"`{x}`" for x in f["affected_locations"][:20]))
         if f.get("cwe_ids"):
             lines.append(f"- **CWE:** {', '.join(f['cwe_ids'])}")
         if f.get("description"):
             lines.append(f"- **Description:** {f['description']}")
+        if f.get("poc_command"):
+            lines.append(f"- **Safe Verification PoC:** `{f['poc_command']}`")
+        if f.get("poc_expected"):
+            lines.append(f"- **Expected Secure Behavior:** {f['poc_expected']}")
         if f.get("remediation"):
             lines.append(f"- **Remediation:** {f['remediation']}")
+        if f.get("retest_procedure"):
+            lines.append(f"- **Retest:** {f['retest_procedure']}")
         lines.append("")
     return "\n".join(lines)
 

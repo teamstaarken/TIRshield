@@ -10,7 +10,9 @@ from core.security import redact_sensitive_text, safe_read_zip_member
 
 HERMES_MAGIC = b"\xc6\x1f\xbc\x03\xc1\x03\x19\x1f"
 _URL_RE = re.compile(r"https?://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]*)?")
-_SECRET_RE = re.compile(r"(?i)(?:api[_-]?key|client[_-]?secret|auth[_-]?token|bearer\s+)[A-Za-z0-9._\-+/=]{12,}")
+_SECRET_RE = re.compile(
+    r"""(?i)(?:api[_-]?key|client[_-]?secret|auth[_-]?token)\s*[:=]\s*["']([A-Za-z0-9._\-+/=]{16,})["']|Bearer\s+(eyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+)"""
+)
 
 
 class FrameworkEngine:
@@ -62,8 +64,12 @@ class FrameworkEngine:
                                     "path": parsed.path or "/",
                                     "source": bname,
                                 })
-                        for sec in _SECRET_RE.findall(text)[:10]:
-                            rn_secrets.append(f"{bname}: {redact_sensitive_text(sec[:60])}")
+                        for m in _SECRET_RE.finditer(text):
+                            sec = m.group(1) or m.group(2)
+                            if sec:
+                                rn_secrets.append(f"{bname}: {redact_sensitive_text(sec[:60])}")
+                                if len(rn_secrets) >= 10:
+                                    break
 
                     framework_details["react_native"] = {"hermes_bytecode": is_hermes, "bundles": rn_bundles}
                     if async_storage_refs:

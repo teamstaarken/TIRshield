@@ -21,7 +21,10 @@ _PROVIDER_PATTERNS: Dict[str, re.Pattern] = {
 
 _FIREBASE_DB_RE = re.compile(r"https://[A-Za-z0-9-]+\.firebaseio\.com(?:/[^\s\"'<>]*)?", re.IGNORECASE)
 _FIREBASE_BUCKET_RE = re.compile(r"(?:gs://[A-Za-z0-9._-]+|https://firebasestorage\.googleapis\.com/v0/b/[A-Za-z0-9._-]+)", re.IGNORECASE)
-_FIREBASE_WEBCONFIG_RE = re.compile(r"(?:https://(?:firebase|identitytoolkit|securetoken)\.googleapis\.com[^\s\"'<>]*|X-Goog-Api-Key)", re.IGNORECASE)
+_FIREBASE_WEBCONFIG_RE = re.compile(
+    r"(?:https://(?:firebase|identitytoolkit|securetoken)\.googleapis\.com/[A-Za-z0-9._\-/]+(?:\?key=[A-Za-z0-9_\-]{12,48})?|X-Goog-Api-Key)",
+    re.IGNORECASE,
+)
 _ASSIGNMENT_RE = re.compile(r"(?i)(?:api[_-]?secret|client[_-]?secret|auth[_-]?secret|db[_-]?password|signing[_-]?key)\s*[:=]\s*['\"]?([A-Za-z0-9_./+=-]{16,64})")
 _NAMED_CRYPTO_KEY_RE = re.compile(r"(?i)(?:passwordKey|aesKey|encryptionKey|cipherKey|secretKey|desKey|hmacKey|masterKey)\s*[:=]\s*['\"]?([A-Za-z0-9_./+=-]{8,64})")
 _DEX_KEY_FIELD_RE = re.compile(r'(?i)(?:passwordKey|aesKey|encryptionKey|secretKey)[^\x00]{0,120}"([A-Za-z0-9_./+=-]{8,64})"')
@@ -86,7 +89,8 @@ class CloudSecretsEngine:
                     for bucket in _FIREBASE_BUCKET_RE.findall(text):
                         firebase_buckets.add(bucket)
                     for fwc in _FIREBASE_WEBCONFIG_RE.findall(text):
-                        firebase_web_configs.add(fwc)
+                        clean_fwc = re.sub(r"(?i)([?&]key=)[A-Za-z0-9_\-]+", r"\1[REDACTED]", fwc)
+                        firebase_web_configs.add(clean_fwc[:120])
                     if "FirebaseRemoteConfig" in text or "firebaseremoteconfig" in text.lower():
                         remote_config_detected = True
         except (OSError, zipfile.BadZipFile):

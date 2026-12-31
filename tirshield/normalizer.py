@@ -97,6 +97,19 @@ def normalize_status(raw: Any, severity: Severity) -> FindingStatus:
     return FindingStatus.INFORMATIONAL if severity == Severity.INFO else FindingStatus.OPEN
 
 
+def _poc_kwargs(item: dict[str, Any]) -> dict[str, Any]:
+    seq = item.get("reproduction_sequence")
+    return {
+        "poc_preconditions": str(item.get("poc_preconditions") or ""),
+        "poc_command": str(item.get("poc_command") or ""),
+        "poc_expected": str(item.get("poc_expected") or ""),
+        "poc_observed": str(item.get("poc_observed") or ""),
+        "reproduction_sequence": seq if isinstance(seq, list) else [],
+        "retest_procedure": str(item.get("retest_procedure") or ""),
+        "remediation_example": str(item.get("remediation_example") or ""),
+    }
+
+
 def _extract_cwes(item: dict[str, Any]) -> list[str]:
     found: set[str] = set()
     for key in ("cwe", "cwe_id", "cwe_ids", "cwes"):
@@ -150,6 +163,15 @@ def _make_finding(
     cwe_ids: list[str] | None = None,
     compliance_refs: list[str] | None = None,
     raw_source_file: str = "",
+    occurrence_count: int = 1,
+    affected_locations: list[str] | None = None,
+    poc_preconditions: str = "",
+    poc_command: str = "",
+    poc_expected: str = "",
+    poc_observed: str = "",
+    reproduction_sequence: list[str] | None = None,
+    retest_procedure: str = "",
+    remediation_example: str = "",
 ) -> UnifiedFinding:
     sev = normalize_severity(severity)
     st = normalize_status(status, sev)
@@ -191,6 +213,15 @@ def _make_finding(
         cwe_ids=norm_cwes,
         compliance_refs=sorted(refs)[:16],
         correlated_engines=[engine_id],
+        occurrence_count=max(1, int(occurrence_count)),
+        affected_locations=[str(x) for x in (affected_locations or []) if str(x).strip()],
+        poc_preconditions=redact_secrets(str(poc_preconditions or ""))[:1000],
+        poc_command=redact_secrets(str(poc_command or ""))[:1500],
+        poc_expected=redact_secrets(str(poc_expected or ""))[:1000],
+        poc_observed=redact_secrets(str(poc_observed or ""))[:1000],
+        reproduction_sequence=[redact_secrets(str(s))[:500] for s in (reproduction_sequence or []) if str(s).strip()][:20],
+        retest_procedure=redact_secrets(str(retest_procedure or ""))[:1000],
+        remediation_example=redact_secrets(str(remediation_example or ""))[:1500],
         evidence_hash=ev_hash,
         raw_source_file=str(raw_source_file),
     )
@@ -277,6 +308,14 @@ def _normalize_tir(
         loc_parts = [str(item[k]) for k in ("source_file", "class_name", "method_name") if item.get(k)]
         if item.get("line_number"):
             loc_parts.append(f"L{item['line_number']}")
+        meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+        raw_occ = meta.get("merged_count") or item.get("occurrence_count") or 1
+        try:
+            occ_count = max(1, int(raw_occ))
+        except (TypeError, ValueError):
+            occ_count = 1
+        raw_aff = meta.get("merged_locations") if isinstance(meta.get("merged_locations"), list) else item.get("affected_locations")
+        aff_locs = [str(x) for x in raw_aff if str(x).strip()] if isinstance(raw_aff, list) else []
         out.append(
             _make_finding(
                 engagement_id=engagement_id,
@@ -297,6 +336,9 @@ def _normalize_tir(
                 cwe_ids=_extract_cwes(item),
                 compliance_refs=refs,
                 raw_source_file=src,
+                occurrence_count=occ_count,
+                affected_locations=aff_locs,
+                **_poc_kwargs(item),
             )
         )
     return out
@@ -334,6 +376,13 @@ def _normalize_tir_ios(
                 cwe_ids=_extract_cwes(item),
                 compliance_refs=refs,
                 raw_source_file=src,
+                poc_preconditions=str(item.get("poc_preconditions") or ""),
+                poc_command=str(item.get("poc_command") or ""),
+                poc_expected=str(item.get("poc_expected") or ""),
+                poc_observed=str(item.get("poc_observed") or ""),
+                reproduction_sequence=item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else [],
+                retest_procedure=str(item.get("retest_procedure") or ""),
+                remediation_example=str(item.get("remediation_example") or ""),
             )
         )
     return out
@@ -380,6 +429,7 @@ def _normalize_tirweb(
                             cwe_ids=_extract_cwes(nf) or _extract_cwes(check),
                             compliance_refs=refs,
                             raw_source_file=src,
+                            **_poc_kwargs(nf),
                         )
                     )
                 else:
@@ -422,6 +472,7 @@ def _normalize_tirweb(
                     cwe_ids=_extract_cwes(check),
                     compliance_refs=refs,
                     raw_source_file=src,
+                    **_poc_kwargs(check),
                 )
             )
     return out
@@ -469,6 +520,13 @@ def _normalize_tirscr(
                 cwe_ids=_extract_cwes(item),
                 compliance_refs=refs,
                 raw_source_file=src,
+                poc_preconditions=str(item.get("poc_preconditions") or ""),
+                poc_command=str(item.get("poc_command") or ""),
+                poc_expected=str(item.get("poc_expected") or ""),
+                poc_observed=str(item.get("poc_observed") or ""),
+                reproduction_sequence=item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else [],
+                retest_procedure=str(item.get("retest_procedure") or ""),
+                remediation_example=str(item.get("remediation_example") or ""),
             )
         )
     return out
@@ -511,6 +569,13 @@ def _normalize_tirtcp(
                 cwe_ids=_extract_cwes(item),
                 compliance_refs=refs,
                 raw_source_file=src,
+                poc_preconditions=str(item.get("poc_preconditions") or ""),
+                poc_command=str(item.get("poc_command") or ""),
+                poc_expected=str(item.get("poc_expected") or ""),
+                poc_observed=str(item.get("poc_observed") or ""),
+                reproduction_sequence=item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else [],
+                retest_procedure=str(item.get("retest_procedure") or ""),
+                remediation_example=str(item.get("remediation_example") or ""),
             )
         )
     return out
@@ -546,6 +611,7 @@ def _normalize_tircloud(
                 cwe_ids=_extract_cwes(item),
                 compliance_refs=[str(r) for r in item.get("compliance_refs", [])] if isinstance(item.get("compliance_refs"), list) else [],
                 raw_source_file=src,
+                **_poc_kwargs(item),
             )
         )
     return out
@@ -616,6 +682,7 @@ def _normalize_tirinfra(
                 cwe_ids=cwes or _extract_cwes(item),
                 compliance_refs=refs,
                 raw_source_file=src,
+                **_poc_kwargs(item),
             )
         )
     return out
@@ -852,6 +919,13 @@ def _normalize_generic(
                 cwe_ids=_extract_cwes(item),
                 compliance_refs=refs,
                 raw_source_file=src,
+                poc_preconditions=str(item.get("poc_preconditions") or ""),
+                poc_command=str(item.get("poc_command") or ""),
+                poc_expected=str(item.get("poc_expected") or ""),
+                poc_observed=str(item.get("poc_observed") or ""),
+                reproduction_sequence=item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else [],
+                retest_procedure=str(item.get("retest_procedure") or ""),
+                remediation_example=str(item.get("remediation_example") or ""),
             )
         )
     return out
@@ -876,3 +950,132 @@ def correlate_cross_engine_findings(findings: list[UnifiedFinding]) -> list[Unif
                 related |= asset_engines
         f.correlated_engines = sorted(related)
     return findings
+
+
+def _canonical_title_stem(title: str) -> str:
+    t = re.sub(r"\s+", " ", (title or "").strip())
+    t = re.sub(
+        r"\s*\((?:classes\d*\.dex|[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_$]+)+|\d+\s+(?:files|libraries|components|occurrences|locations))\)\s*$",
+        "",
+        t,
+        flags=re.IGNORECASE,
+    )
+    t = re.sub(r"\s+on\s+https?://\S+$", "", t, flags=re.IGNORECASE)
+    for pref in (
+        "Exported Unprotected Activity",
+        "Exported Unprotected Broadcast Receiver",
+        "Exported Unprotected Service",
+        "Exported Content Provider Unprotected",
+        "Exported Service Missing foregroundServiceType (Android 14+)",
+        "Missing Stack Canary",
+        "Binary Hardening Confirmed",
+        "Native Binary Mitigation Gaps",
+        "Unsafe C Functions Imported (Needs Context Validation)",
+        "Unsafe Native Memory Functions",
+        "JNI Native Entrypoints Identified",
+        "Native library hardening review",
+        "High-Entropy Secret in Asset",
+        "Hardcoded Secret Found",
+        "Wildcard / Unrestricted Deep-Link Host",
+        "Exported custom scheme has no host restriction",
+        "Non-Production Backend Reference in Asset",
+        "Bundled Sensitive File Detected",
+        "Bundled On-Device AI/ML Model",
+    ):
+        if t.lower().startswith(pref.lower() + ":"):
+            return pref
+    return t
+
+
+def consolidate_findings_by_rule(findings: list[UnifiedFinding]) -> list[UnifiedFinding]:
+    """Merge identical logical findings across different URLs, endpoints, files, or components into one."""
+    from tirshield.models import SEVERITY_RANK
+
+    groups: dict[tuple[str, str, str], list[UnifiedFinding]] = {}
+    order: list[tuple[str, str, str]] = []
+    for f in findings:
+        stem = _canonical_title_stem(f.title).lower()
+        key = (f.engine_id.lower(), f.status.value.lower(), stem)
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(f)
+
+    merged: list[UnifiedFinding] = []
+    for key in order:
+        items = groups[key]
+        if len(items) == 1:
+            one = items[0]
+            if not one.affected_locations:
+                loc_val = (one.location or one.asset or "").strip()
+                if loc_val:
+                    one = one.model_copy(update={"affected_locations": [loc_val]})
+            merged.append(one)
+            continue
+
+        primary = max(
+            items,
+            key=lambda x: (
+                SEVERITY_RANK.get(x.severity.value, 0),
+                x.cvss_score or 0.0,
+                1 if x.poc_command else 0,
+                len(x.remediation or ""),
+            ),
+        )
+        locs: list[str] = []
+        assets: list[str] = []
+        cwes: set[str] = set()
+        refs: set[str] = set()
+        engines: set[str] = set()
+        ev_lines: list[str] = []
+        pocs: list[str] = []
+        steps: list[str] = []
+        total_occ = 0
+
+        for it in items:
+            total_occ += max(1, it.occurrence_count)
+            for candidate_loc in (it.affected_locations or [it.location or it.asset]):
+                val = str(candidate_loc or "").strip()
+                if val and val not in locs:
+                    locs.append(val)
+            if it.asset and it.asset not in assets:
+                assets.append(it.asset)
+            cwes.update(it.cwe_ids)
+            refs.update(it.compliance_refs)
+            engines.update(it.correlated_engines or [it.engine_id])
+            ev_snip = (it.evidence or "").strip().replace("\r", "")
+            ev_short = " | ".join(ln.strip() for ln in ev_snip.splitlines()[:2] if ln.strip())[:240]
+            loc_tag = (it.location or it.asset or "").strip()
+            line = f"- {loc_tag}: {ev_short}" if (loc_tag and loc_tag not in ev_short) else f"- {ev_short or loc_tag}"
+            if line and line not in ev_lines:
+                ev_lines.append(line)
+            if it.poc_command and it.poc_command not in pocs:
+                pocs.append(it.poc_command)
+            for st in it.reproduction_sequence:
+                if st not in steps:
+                    steps.append(st)
+
+        stem_display = _canonical_title_stem(primary.title)
+        new_title = f"{stem_display} ({total_occ} occurrences)"
+        combined_ev = f"Merged {total_occ} occurrences across {len(locs) or total_occ} location(s):\n" + "\n".join(ev_lines[:30])
+        if len(ev_lines) > 30:
+            combined_ev += f"\n- ... and {len(ev_lines) - 30} additional occurrence(s)"
+
+        merged.append(
+            primary.model_copy(
+                update={
+                    "title": new_title,
+                    "occurrence_count": total_occ,
+                    "affected_locations": locs[:100],
+                    "asset": primary.asset or (assets[0] if assets else ""),
+                    "location": ", ".join(locs[:5]) + (f" (+{len(locs) - 5} more)" if len(locs) > 5 else "") if locs else primary.location,
+                    "evidence": combined_ev[:4000],
+                    "cwe_ids": sorted(cwes),
+                    "compliance_refs": sorted(refs)[:16],
+                    "correlated_engines": sorted(engines),
+                    "poc_command": pocs[0] if pocs else primary.poc_command,
+                    "reproduction_sequence": steps[:20] if steps else primary.reproduction_sequence,
+                }
+            )
+        )
+    return merged

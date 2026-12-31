@@ -25,10 +25,12 @@ class DexAnalyzer:
 
     @staticmethod
     def _extract_context(data: str, pos: int) -> Tuple[Optional[str], Optional[str]]:
-        """Best-effort extraction of enclosing class descriptor and nearby method symbol."""
+        """Best-effort extraction of enclosing non-JDK/non-SDK class descriptor and nearby method symbol."""
         window = data[max(0, pos - 3000):pos]
         classes = re.findall(r"L([A-Za-z0-9_$]+(?:/[A-Za-z0-9_$]+)+);", window)
-        raw_class = classes[-1] if classes else None
+        stdlib_prefixes = ("java/", "javax/", "android/", "dalvik/", "sun/", "org/w3c/", "org/xml/", "org/json/")
+        filtered = [c for c in classes if not c.startswith(stdlib_prefixes)]
+        raw_class = filtered[-1] if filtered else None
         if raw_class and any(raw_class.startswith(p) for p in _IGNORED_PREFIXES):
             return raw_class.replace("/", "."), None
         methods = re.findall(r"->([A-Za-z0-9_<>]+)\(", window)

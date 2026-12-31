@@ -86,23 +86,91 @@ class TIRAdapter(EngineAdapter):
         art = _first_artifact(spec, {"android_package"}, {".apk", ".aab", ".apks", ".xapk"})
         apk_target = str(local_apk) if local_apk else (art.stored_path if art else None)
         memdump = _resolve_local_file(spec.parameters.get("memdump_path"))
+        action = str(spec.parameters.get("action") or "scan").strip().lower()
         py, _ = self._interpreter_or_raise()
         if not py:
             raise ValueError("TIR isolated Python interpreter not found.")
-        if not apk_target and memdump:
+
+        app_py = str(self.engine_dir / "app.py")
+        if action == "memdump_scan" or (not apk_target and memdump and action == "scan"):
+            if not memdump:
+                raise ValueError("TIR memory dump scan requires memdump_path.")
             mem_out = output_dir / "memdump_findings.json"
-            argv = [py, str(self.engine_dir / "app.py"), "memdump-scan", "--dump", str(memdump), "--output", str(mem_out), "--redact"]
+            argv = [py, app_py, "memdump-scan", "--dump", str(memdump), "--output", str(mem_out), "--redact"]
             return argv, self.engine_dir, [mem_out], None
+
+        if action == "sbom":
+            if not apk_target:
+                raise ValueError("TIR SBOM export requires an Android artifact (.apk/.aab/.apks/.xapk).")
+            sfmt = str(spec.parameters.get("sbom_format") or "cyclonedx").lower()
+            if sfmt not in {"cyclonedx", "spdx"}:
+                sfmt = "cyclonedx"
+            sbom_out = output_dir / f"tir_sbom_{sfmt}.json"
+            argv = [py, app_py, "sbom", "--apk", apk_target, "--format", sfmt, "--output", str(sbom_out)]
+            return argv, self.engine_dir, [sbom_out], None
+
+        if action == "coverage":
+            cov_out = output_dir / "tir_coverage_matrix.json"
+            return [py, app_py, "coverage", "--output", str(cov_out)], self.engine_dir, [cov_out], None
+
+        if action == "api_gen":
+            if not apk_target:
+                raise ValueError("TIR api-gen requires an APK path or upload.")
+            oa_out = output_dir / "discovered_openapi.json"
+            cfg_out = output_dir / "draft_api_test_config.json"
+            return [py, app_py, "api-gen", "--apk", apk_target, "--openapi-out", str(oa_out), "--config-out", str(cfg_out)], self.engine_dir, [oa_out, cfg_out], None
+
+        if action == "api_test":
+            oa_spec = _resolve_local_file(spec.parameters.get("openapi_path"))
+            if not oa_spec:
+                raise ValueError("TIR api-test requires openapi_path (OpenAPI/Swagger JSON/YAML).")
+            out_json = output_dir / "tir_api_report.json"
+            return [py, app_py, "api-test", "--openapi", str(oa_spec), "--format", "json", "--output", str(out_json), "--redact"], self.engine_dir, [out_json], None
+
+        if action == "logic_eval":
+            wf_file = _resolve_local_file(spec.parameters.get("openapi_path"))
+            if not wf_file:
+                raise ValueError("TIR logic-eval requires openapi_path pointing to workflow JSON.")
+            out_html = output_dir / "tir_logic_report.html"
+            return [py, app_py, "logic-eval", "--input", str(wf_file), "--format", "html", "--output", str(out_html)], self.engine_dir, [out_html], None
+
+        if action == "batch":
+            bdir = _resolve_local_path(spec.parameters.get("batch_dir"))
+            if not bdir or not bdir.is_dir():
+                raise ValueError("TIR batch mode requires a local APK directory (batch_dir).")
+            batch_out = output_dir / "tir_batch"
+            return [py, app_py, "batch", "--dir", str(bdir), "--out-dir", str(batch_out), "--format", "json", "--redact"], self.engine_dir, [], None
+
+        if action == "dynamic":
+            if not spec.authorized:
+                raise ValueError("TIR dynamic ADB runtime audit requires Authorization Confirmed.")
+            pkg = str(spec.parameters.get("package_name") or "").strip()
+            if not pkg:
+                raise ValueError("TIR dynamic mode requires package_name.")
+            dyn_base = output_dir / "tir_dynamic_report"
+            argv = [
+                py, app_py, "dynamic", "--package", pkg, "--format", "all",
+                "--output", str(dyn_base.with_suffix(".html")), "--redact",
+            ]
+            if apk_target:
+                argv.extend(["--apk", apk_target])
+            return argv, self.engine_dir, [dyn_base.with_suffix(".json"), dyn_base.with_suffix(".html"), dyn_base.with_suffix(".pdf")], None
+
         if not apk_target:
             raise ValueError("TIR requires an Android artifact (.apk, .aab, .apks, or .xapk) or a memory dump file.")
         json_out = output_dir / "tir_report.json"
+        html_out = output_dir / "tir_report.html"
+        pdf_out = output_dir / "tir_report.pdf"
+        sarif_out = output_dir / "tir_findings.sarif"
         targets_out = output_dir / "dynamic_targets.json"
+        openapi_out = output_dir / "discovered_openapi.json"
+        apiconf_out = output_dir / "draft_api_test_config.json"
         profile = str(spec.parameters.get("profile", "standard"))
         if profile not in {"quick", "standard", "deep", "regulatory"}:
             profile = "standard"
         argv = [
             py,
-            str(self.engine_dir / "app.py"),
+            app_py,
             "scan",
             "--apk",
             apk_target,
@@ -112,14 +180,31 @@ class TIRAdapter(EngineAdapter):
             "json",
             "--output",
             str(json_out),
+            "--html-out",
+            str(html_out),
+            "--pdf-out",
+            str(pdf_out),
+            "--sarif-out",
+            str(sarif_out),
             "--targets-output",
             str(targets_out),
+            "--openapi-output",
+            str(openapi_out),
+            "--api-config-output",
+            str(apiconf_out),
         ]
+        baseline = _resolve_local_file(spec.parameters.get("baseline_path"))
+        if baseline:
+            argv.extend(["--baseline", str(baseline)])
         if spec.parameters.get("redact", True):
             argv.append("--redact")
         if not spec.offline_mode and spec.authorized:
             argv.append("--online-cve")
-        return argv, self.engine_dir, [json_out], None
+            if spec.parameters.get("verify_cloud"):
+                argv.append("--verify-cloud")
+            if spec.parameters.get("verify_applinks"):
+                argv.append("--verify-applinks")
+        return argv, self.engine_dir, [json_out, html_out, pdf_out, sarif_out], None
 
     async def execute(
         self,
@@ -190,6 +275,7 @@ class TIRwebAdapter(EngineAdapter):
         html_out = output_dir / "tirweb_report.html"
         json_out = output_dir / "tirweb_report.json"
         sarif_out = output_dir / "tirweb_findings.sarif"
+        csv_out = output_dir / "tirweb_findings.csv"
         mode = "safe_active" if (spec.authorized and not spec.offline_mode) else "passive"
         profile = str(spec.parameters.get("profile", "core"))
         if profile not in {"core", "bfsi_fintech", "saas_multitenant", "healthcare_pii", "ecommerce"}:
@@ -213,7 +299,19 @@ class TIRwebAdapter(EngineAdapter):
             str(json_out),
             "--sarif-out",
             str(sarif_out),
+            "--csv-out",
+            str(csv_out),
         ]
+        auth_file = _resolve_local_file(spec.parameters.get("auth_file"))
+        if auth_file:
+            argv.extend(["--auth-file", str(auth_file)])
+        sec_auth_file = _resolve_local_file(spec.parameters.get("secondary_auth_file"))
+        if sec_auth_file:
+            argv.extend(["--secondary-auth-file", str(sec_auth_file)])
+        if spec.parameters.get("bearer_token"):
+            argv.extend(["--bearer-token", str(spec.parameters["bearer_token"])])
+        if spec.parameters.get("allow_active_injection") and spec.authorized and not spec.offline_mode:
+            argv.append("--allow-active-injection")
         source_path = _resolve_local_path(spec.parameters.get("source_path")) or _resolve_local_path(
             spec.phase_context.get("source_dir")
         )
@@ -362,8 +460,9 @@ class TIRiOSAdapter(EngineAdapter):
         base = [str(py), "-m", "tir_ios.cli"] if py else [str(exe)]
         json_out = output_dir / "tir_ios_sast.json"
         html_out = output_dir / "tir_ios_sast.html"
-        argv = [*base, "scan", ipa_target, "-o", str(json_out), "--html", str(html_out)]
-        return argv, self.engine_dir, [json_out], None
+        pdf_out = output_dir / "tir_ios_sast.pdf"
+        argv = [*base, "scan", ipa_target, "-o", str(json_out), "--html", str(html_out), "--pdf", str(pdf_out)]
+        return argv, self.engine_dir, [json_out, html_out, pdf_out], None
 
     async def execute(
         self,
@@ -1060,7 +1159,7 @@ class SIIGAdapter(EngineAdapter):
     def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
         py, exe = self._interpreter_or_raise()
         base = [str(py), "-m", "siig.cli"] if py else [str(exe)]
-        argv = [*base, "scan", "--output-dir", str(output_dir), "--format", "json", "--quiet"]
+        argv = [*base, "scan", "--output-dir", str(output_dir), "--format", "both", "--quiet"]
         has_target = False
         for key, flag in (
             ("domains", "--domain"),
@@ -1078,11 +1177,17 @@ class SIIGAdapter(EngineAdapter):
             ("cin", "--cin"),
             ("gstin", "--gstin"),
             ("company_name", "--company"),
+            ("username", "--username"),
+            ("profile_url", "--profile-url"),
         ):
             val = spec.parameters.get(key)
             if val and flag not in argv:
                 argv.extend([flag, str(val).strip()])
                 has_target = True
+        if spec.parameters.get("max_pivot_hops") not in (None, ""):
+            argv.extend(["--max-pivot-hops", str(spec.parameters["max_pivot_hops"]).strip()])
+        if spec.parameters.get("opsec_hash_only"):
+            argv.append("--opsec-hash-only")
         if spec.parameters.get("redact"):
             argv.append("--redact")
         if not has_target and spec.targets:
@@ -1339,7 +1444,7 @@ class TIRinfraAdapter(EngineAdapter):
             if ad_cmd:
                 steps.append(ad_cmd)
 
-        steps.append([*base, "report", "generate", "--engagement", eng_id, "--format", "json,html", "--output-dir", str(reports_dir), "--home", str(home_dir)])
+        steps.append([*base, "report", "generate", "--engagement", eng_id, "--format", "json,html,pdf", "--output-dir", str(reports_dir), "--home", str(home_dir)])
 
         total_ms = 0
         stdout_logs: list[str] = []

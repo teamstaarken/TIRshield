@@ -68,7 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title=APP_NAME,
         version=APP_VERSION,
-        description="Unified orchestration engine, adapter layer, and reporting platform for 11 TIR engines.",
+        description="Unified orchestration engine, adapter layer, and reporting platform for 12 TIR engines.",
         lifespan=lifespan,
     )
     app.state.settings = cfg
@@ -434,6 +434,37 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         return FileResponse(str(pdf_path), media_type="application/pdf", filename=f"{stem}.pdf")
+
+    @app.get("/api/runs/{run_id}/jobs/{job_id}/report/{idx}")
+    def download_native_job_report(run_id: str, job_id: str, idx: int, inline: bool = Query(default=False)):
+        jobs = storage.list_jobs(run_id)
+        job = next((j for j in jobs if j.id == job_id), None)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found.")
+        if idx < 0 or idx >= len(job.report_paths):
+            raise HTTPException(status_code=404, detail="Report file index not found.")
+        candidate = Path(job.report_paths[idx]).resolve()
+        try:
+            safe_path = ensure_within_dir(cfg.engagements_dir.resolve(), candidate)
+        except ValueError as exc:
+            raise HTTPException(status_code=403, detail="Report path outside engagements directory.") from exc
+        if not safe_path.is_file():
+            raise HTTPException(status_code=404, detail="Native report file no longer exists on disk.")
+        ext = safe_path.suffix.lower()
+        media_map = {
+            ".html": "text/html; charset=utf-8",
+            ".pdf": "application/pdf",
+            ".json": "application/json",
+            ".sarif": "application/json",
+            ".csv": "text/csv; charset=utf-8",
+            ".md": "text/markdown; charset=utf-8",
+        }
+        disp = "inline" if (inline and ext in {".html", ".pdf"}) else "attachment"
+        return FileResponse(
+            str(safe_path),
+            media_type=media_map.get(ext, "application/octet-stream"),
+            headers={"Content-Disposition": f'{disp}; filename="{safe_path.name}"'},
+        )
 
     return app
 

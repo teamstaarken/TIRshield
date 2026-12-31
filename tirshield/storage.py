@@ -174,6 +174,20 @@ class TIRshieldStorage:
                 conn.execute("ALTER TABLE jobs ADD COLUMN phase INTEGER NOT NULL DEFAULT 3")
             if "phase_label" not in job_cols:
                 conn.execute("ALTER TABLE jobs ADD COLUMN phase_label TEXT NOT NULL DEFAULT ''")
+            finding_cols = {r["name"] for r in conn.execute("PRAGMA table_info(findings)").fetchall()}
+            for col_name, col_def in (
+                ("occurrence_count", "INTEGER NOT NULL DEFAULT 1"),
+                ("affected_locations_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("poc_preconditions", "TEXT NOT NULL DEFAULT ''"),
+                ("poc_command", "TEXT NOT NULL DEFAULT ''"),
+                ("poc_expected", "TEXT NOT NULL DEFAULT ''"),
+                ("poc_observed", "TEXT NOT NULL DEFAULT ''"),
+                ("reproduction_sequence_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("retest_procedure", "TEXT NOT NULL DEFAULT ''"),
+                ("remediation_example", "TEXT NOT NULL DEFAULT ''"),
+            ):
+                if col_name not in finding_cols:
+                    conn.execute(f"ALTER TABLE findings ADD COLUMN {col_name} {col_def}")
             conn.execute(
                 "INSERT OR REPLACE INTO schema_meta(key, value) VALUES ('schema_version', ?)",
                 (str(SCHEMA_VERSION),),
@@ -609,42 +623,44 @@ class TIRshieldStorage:
                     conn.execute(
                         """
                         UPDATE findings
-                        SET correlated_engines_json=?, evidence=?, description=?
+                        SET correlated_engines_json=?, evidence=?, description=?,
+                            occurrence_count=?, affected_locations_json=?,
+                            poc_preconditions=?, poc_command=?, poc_expected=?, poc_observed=?,
+                            reproduction_sequence_json=?, retest_procedure=?, remediation_example=?
                         WHERE engagement_id=? AND uid=?
                         """,
-                        (json.dumps(merged_engines), f.evidence, f.description, f.engagement_id, f.uid),
+                        (
+                            json.dumps(merged_engines), f.evidence, f.description,
+                            f.occurrence_count, json.dumps(f.affected_locations),
+                            f.poc_preconditions, f.poc_command, f.poc_expected, f.poc_observed,
+                            json.dumps(f.reproduction_sequence), f.retest_procedure, f.remediation_example,
+                            f.engagement_id, f.uid,
+                        ),
                     )
                 else:
                     engines = sorted(set(f.correlated_engines) | {f.engine_id})
                     conn.execute(
                         """
-                        INSERT INTO findings(uid, engagement_id, run_id, job_id, engine_id, engine_finding_id, title, severity, cvss_score, status, category, asset, location, description, evidence, remediation, cwe_ids_json, compliance_refs_json, correlated_engines_json, evidence_hash, raw_source_file, analyst_note, created_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO findings(
+                            uid, engagement_id, run_id, job_id, engine_id, engine_finding_id, title, severity,
+                            cvss_score, status, category, asset, location, description, evidence, remediation,
+                            cwe_ids_json, compliance_refs_json, correlated_engines_json,
+                            occurrence_count, affected_locations_json,
+                            poc_preconditions, poc_command, poc_expected, poc_observed,
+                            reproduction_sequence_json, retest_procedure, remediation_example,
+                            evidence_hash, raw_source_file, analyst_note, created_at
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
-                            f.uid,
-                            f.engagement_id,
-                            f.run_id,
-                            f.job_id,
-                            f.engine_id,
-                            f.engine_finding_id,
-                            f.title,
-                            f.severity.value,
-                            f.cvss_score,
-                            f.status.value,
-                            f.category,
-                            f.asset,
-                            f.location,
-                            f.description,
-                            f.evidence,
-                            f.remediation,
-                            json.dumps(f.cwe_ids),
-                            json.dumps(f.compliance_refs),
-                            json.dumps(engines),
-                            f.evidence_hash,
-                            f.raw_source_file,
-                            f.analyst_note,
-                            f.created_at,
+                            f.uid, f.engagement_id, f.run_id, f.job_id, f.engine_id, f.engine_finding_id,
+                            f.title, f.severity.value, f.cvss_score, f.status.value, f.category, f.asset,
+                            f.location, f.description, f.evidence, f.remediation,
+                            json.dumps(f.cwe_ids), json.dumps(f.compliance_refs), json.dumps(engines),
+                            f.occurrence_count, json.dumps(f.affected_locations),
+                            f.poc_preconditions, f.poc_command, f.poc_expected, f.poc_observed,
+                            json.dumps(f.reproduction_sequence), f.retest_procedure, f.remediation_example,
+                            f.evidence_hash, f.raw_source_file, f.analyst_note, f.created_at,
                         ),
                     )
         return len(findings)
@@ -709,6 +725,7 @@ class TIRshieldStorage:
         return self._row_to_finding(updated) if updated else None
 
     def _row_to_finding(self, row: sqlite3.Row) -> UnifiedFinding:
+        keys = set(row.keys())
         return UnifiedFinding(
             uid=row["uid"],
             engagement_id=row["engagement_id"],
@@ -729,6 +746,15 @@ class TIRshieldStorage:
             cwe_ids=json.loads(row["cwe_ids_json"]),
             compliance_refs=json.loads(row["compliance_refs_json"]),
             correlated_engines=json.loads(row["correlated_engines_json"]),
+            occurrence_count=int(row["occurrence_count"]) if "occurrence_count" in keys and row["occurrence_count"] else 1,
+            affected_locations=json.loads(row["affected_locations_json"]) if "affected_locations_json" in keys and row["affected_locations_json"] else [],
+            poc_preconditions=str(row["poc_preconditions"]) if "poc_preconditions" in keys and row["poc_preconditions"] else "",
+            poc_command=str(row["poc_command"]) if "poc_command" in keys and row["poc_command"] else "",
+            poc_expected=str(row["poc_expected"]) if "poc_expected" in keys and row["poc_expected"] else "",
+            poc_observed=str(row["poc_observed"]) if "poc_observed" in keys and row["poc_observed"] else "",
+            reproduction_sequence=json.loads(row["reproduction_sequence_json"]) if "reproduction_sequence_json" in keys and row["reproduction_sequence_json"] else [],
+            retest_procedure=str(row["retest_procedure"]) if "retest_procedure" in keys and row["retest_procedure"] else "",
+            remediation_example=str(row["remediation_example"]) if "remediation_example" in keys and row["remediation_example"] else "",
             evidence_hash=row["evidence_hash"],
             raw_source_file=row["raw_source_file"],
             analyst_note=row["analyst_note"],

@@ -535,6 +535,12 @@
 {% endfor %}</code></pre>
             {% endif %}
 
+            {% if item.poc_expected %}
+            <div style="font-size: 11px; color: #86efac; margin-top: 6px;">
+              <strong>Expected Secure Behavior:</strong> {{ item.poc_expected }}
+            </div>
+            {% endif %}
+
             {% if item.poc_observed %}
             <div style="font-size: 11px; color: #cbd5e1; margin-top: 6px;">
               <strong>Observed Impact:</strong> {{ item.poc_observed }}

@@ -184,6 +184,15 @@ class UnifiedFinding(BaseModel):
     cwe_ids: list[str] = Field(default_factory=list)
     compliance_refs: list[str] = Field(default_factory=list)
     correlated_engines: list[str] = Field(default_factory=list)
+    occurrence_count: int = 1
+    affected_locations: list[str] = Field(default_factory=list)
+    poc_preconditions: str = ""
+    poc_command: str = ""
+    poc_expected: str = ""
+    poc_observed: str = ""
+    reproduction_sequence: list[str] = Field(default_factory=list)
+    retest_procedure: str = ""
+    remediation_example: str = ""
     evidence_hash: str = ""
     raw_source_file: str = ""
     analyst_note: str = ""

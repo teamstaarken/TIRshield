@@ -121,9 +121,16 @@
     bindEvents();
     const savedTheme = localStorage.getItem("tirshield_theme");
     if (savedTheme) document.documentElement.dataset.theme = savedTheme;
-    await Promise.all([loadCatalog(), loadHealth(), loadOllamaModels(), loadEngagements()]);
-    if (state.engagements.length > 0) {
-      await selectEngagement(state.engagements[0].id);
+    try {
+      await Promise.all([loadCatalog(), loadHealth(), loadOllamaModels(), loadEngagements()]);
+      if (state.engagements.length > 0) {
+        await selectEngagement(state.engagements[0].id);
+      } else {
+        $("currentEngTitle").textContent = "No engagements yet";
+      }
+    } catch (err) {
+      $("currentEngTitle").textContent = "Workspace load error";
+      showToast(`Startup error: ${err.message}`, 6000);
     }
     renderToolGrid();
     updateWorkflowBar();
@@ -666,7 +673,23 @@
             job.stdout_tail ? `\n--- Output ---\n${job.stdout_tail}` : "",
             job.stderr_tail ? `\n--- Diagnostics ---\n${job.stderr_tail}` : "",
           ].filter(Boolean);
-          detailWrap.appendChild(el("div", "job-detail", lines.join("\n")));
+          const box = el("div", "job-detail", lines.join("\n"));
+          if (Array.isArray(job.report_paths) && job.report_paths.length) {
+            const dlRow = el("div", "jobs-row");
+            dlRow.style.marginTop = "8px";
+            job.report_paths.forEach((rp, idx) => {
+              const name = String(rp).split(/[\\/]/).pop() || `report_${idx}`;
+              const isView = name.toLowerCase().endsWith(".html") || name.toLowerCase().endsWith(".pdf");
+              const btn = el("button", "triage-btn", name);
+              btn.type = "button";
+              btn.addEventListener("click", () => {
+                window.open(`/api/runs/${run.id}/jobs/${job.id}/report/${idx}?inline=${isView ? "true" : "false"}`, "_blank");
+              });
+              dlRow.appendChild(btn);
+            });
+            box.appendChild(dlRow);
+          }
+          detailWrap.appendChild(box);
         }
       }
       card.appendChild(jobsRow);
@@ -723,6 +746,9 @@
       const left = el("div");
       left.appendChild(el("span", `sev-pill sev-${f.severity}`, f.severity));
       left.appendChild(el("span", "eng-tag", f.engine_id));
+      if ((f.occurrence_count || 1) > 1) {
+        left.appendChild(el("span", "eng-tag", ` ${f.occurrence_count}x merged`));
+      }
       left.appendChild(el("span", "finding-sub", ` ${f.status}`));
       top.appendChild(left);
       top.appendChild(el("span", "finding-sub", f.engine_finding_id || f.uid));
@@ -741,8 +767,22 @@
 
       if (state.expandedFindingIds.has(f.uid)) {
         if (f.description) card.appendChild(el("div", "finding-sub", f.description));
+        if (Array.isArray(f.affected_locations) && f.affected_locations.length > 1) {
+          card.appendChild(el("div", "finding-evidence", `Affected Locations (${f.affected_locations.length}):\n- ${f.affected_locations.join("\n- ")}`));
+        }
         if (f.evidence) card.appendChild(el("div", "finding-evidence", f.evidence));
+        if (f.poc_command || f.poc_expected) {
+          const pocLines = [
+            f.poc_preconditions ? `Preconditions: ${f.poc_preconditions}` : "",
+            f.poc_command ? `Command:\n${f.poc_command}` : "",
+            f.poc_expected ? `Expected: ${f.poc_expected}` : "",
+            f.poc_observed ? `Observed: ${f.poc_observed}` : "",
+          ].filter(Boolean);
+          card.appendChild(el("div", "finding-evidence", `Safe Verification PoC:\n${pocLines.join("\n")}`));
+        }
         if (f.remediation) card.appendChild(el("div", "finding-sub", `Remediation: ${f.remediation}`));
+        if (f.remediation_example) card.appendChild(el("div", "finding-evidence", `Example Fix:\n${f.remediation_example}`));
+        if (f.retest_procedure) card.appendChild(el("div", "finding-sub", `Retest: ${f.retest_procedure}`));
         const trow = el("div", "triage-row");
         trow.appendChild(el("span", "finding-sub", "Mark status:"));
         for (const st of ["Confirmed", "Needs Review", "False Positive", "Fixed"]) {

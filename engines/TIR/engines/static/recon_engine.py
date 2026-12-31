@@ -63,15 +63,14 @@ class ReconEngine:
         ]
 
     def execute_recon_04(self) -> List[Dict[str, str]]:
-        """AND-RECON-04: Hardcoded Secrets Scanner."""
+        """AND-RECON-04: Hardcoded Secrets Scanner (high-confidence secret patterns only)."""
         findings = []
         patterns = {
             "Google API Key": r"AIza[0-9A-Za-z-_]{35}",
             "Generic Bearer Token": r"Bearer\s+[A-Za-z0-9_\-\.]{20,}",
             "AWS Access Key ID": r"AKIA[0-9A-Z]{16}",
-            "Standard Internal URL": r"https?://(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3})"
         }
-        
+
         with zipfile.ZipFile(self.apk_path, "r") as z:
             for filename in z.namelist():
                 if filename.endswith(".dex") or filename.startswith("res/"):
@@ -84,4 +83,16 @@ class ReconEngine:
                                 "type": secret_type,
                                 "match": match[:30] + "..." if len(match) > 30 else match
                             })
+        return findings
+
+    def execute_recon_04_internal_urls(self) -> List[Dict[str, str]]:
+        """Informational internal/localhost URL detector (never treated as a High hardcoded secret)."""
+        findings = []
+        pat = re.compile(r"https?://(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3})(?::\d+)?(?:/[A-Za-z0-9._\-/]*)?")
+        with zipfile.ZipFile(self.apk_path, "r") as z:
+            for filename in z.namelist():
+                if filename.endswith(".dex") or filename.startswith("res/"):
+                    content = z.read(filename).decode("latin-1", errors="ignore")
+                    for match in sorted(set(pat.findall(content)))[:10]:
+                        findings.append({"file": filename, "match": match[:100]})
         return findings

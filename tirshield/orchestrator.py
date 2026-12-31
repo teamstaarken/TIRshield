@@ -386,6 +386,31 @@ class OrchestrationEngine:
             },
         )
         updated_run = self.storage.get_run(run.id) or run
+
+        # Always persist unified HTML + PDF deliverables automatically for every completed/partial run
+        if final_status in {RunStatus.COMPLETED, RunStatus.PARTIAL}:
+            try:
+                from tirshield.reporting import build_report_bundle, render_html_report, write_pdf_report
+
+                eng_rec = self.storage.get_engagement(run.engagement_id)
+                if eng_rec:
+                    all_eng_findings = self.storage.list_findings(run.engagement_id)
+                    bundle = build_report_bundle(eng_rec, self.storage.list_runs(run.engagement_id), jobs, all_eng_findings)
+                    html_doc = render_html_report(bundle)
+                    run_reports_dir = self.settings.engagements_dir / run.engagement_id / "runs" / run.id / "reports"
+                    run_reports_dir.mkdir(parents=True, exist_ok=True)
+                    html_path = run_reports_dir / f"TIRshield_{run.engagement_id}_{run.id}.html"
+                    html_path.write_text(html_doc, encoding="utf-8")
+                    (self.settings.reports_dir / html_path.name).write_text(html_doc, encoding="utf-8")
+                    try:
+                        pdf_path = run_reports_dir / f"TIRshield_{run.engagement_id}_{run.id}.pdf"
+                        write_pdf_report(html_doc, pdf_path)
+                        (self.settings.reports_dir / pdf_path.name).write_bytes(pdf_path.read_bytes())
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
         await self._emit(run.id, "run_completed", updated_run.model_dump())
 
         self._cancel_events.pop(run.id, None)

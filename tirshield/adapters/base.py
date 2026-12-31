@@ -307,6 +307,22 @@ class EngineAdapter(ABC):
             )
 
         discovered = self._collect_report_files(output_dir, expected_reports)
+        # Ensure every engine that emits HTML also yields a companion PDF deliverable
+        html_files = [p for p in discovered if p.suffix.lower() == ".html"]
+        pdf_stems = {p.stem.lower() for p in discovered if p.suffix.lower() == ".pdf"}
+        if html_files:
+            from tirshield.reporting import write_pdf_report
+
+            for hf in html_files:
+                if hf.stem.lower() not in pdf_stems:
+                    cand_pdf = hf.with_suffix(".pdf")
+                    try:
+                        write_pdf_report(hf.read_text(encoding="utf-8", errors="ignore"), cand_pdf)
+                        if cand_pdf.exists():
+                            discovered.append(cand_pdf.resolve())
+                            pdf_stems.add(cand_pdf.stem.lower())
+                    except Exception:
+                        pass
         findings = []
         for rp in discovered:
             if rp.suffix.lower() in {".json", ".sarif"}:

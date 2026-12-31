@@ -36,7 +36,11 @@ class AssetFileEngine:
             "Hardcoded Generic Secret": re.compile(r'(?i)(api[_-]?key|client[_-]?secret|customer_damage_client_secret|auth[_-]?token|password)\s*[:=]\s*["\']([^"\']{6,})["\']')
         }
         self._nonprod_re = re.compile(
-            r'(?i)(?:https?://[a-z0-9.\-]*(?:preprod|staging|dev|qa|uat)[a-z0-9.\-]*|app_environment["\']?\s*[:=]\s*["\']?(?:preprod|staging|dev|uat))'
+            r'(?i)(?:https?://(?:[a-z0-9\-]+\.)*(?:preprod|staging|uat|sit|dev-api|api-dev|dev)\.[a-z0-9.\-]+\.[a-z]{2,}|app_environment["\']?\s*[:=]\s*["\']?(?:preprod|staging|dev|uat))'
+        )
+        self._nonprod_allow_hosts = (
+            "react.dev", "vitejs.dev", "flutter.dev", "dart.dev", "pub.dev", "web.dev",
+            "developer.android.com", "schemas.android.com", "w3.org", "github.io",
         )
         self._seed_priv_re = re.compile(r'(?i)"(?:is_superuser|is_staff)"\s*:\s*true|"(?:phone_number|mobile)"\s*:\s*"[^"]{6,}"')
 
@@ -121,18 +125,20 @@ class AssetFileEngine:
                     # 4. Non-production backend environment references in bundled assets (FX-22)
                     np_match = self._nonprod_re.search(content)
                     if lower_name.startswith(("assets/", "res/raw/")) and np_match:
-                        findings.append(Finding(
-                            check_id="AND-RECON-05",
-                            title=f"Non-Production Backend Reference in Asset: {filename.split('/')[-1]}",
-                            category="Information Gathering and Static Setup",
-                            tab_index=1,
-                            severity=Severity.INFO,
-                            status=CheckStatus.NEEDS_REVIEW,
-                            cwe_id="CWE-16",
-                            description="Bundled asset references a preprod/staging/dev/UAT backend host or app environment.",
-                            evidence=f"Asset: {filename}\nMatched: {np_match.group(0)[:100]}",
-                            remediation="Ensure release APKs target approved production endpoints only.",
-                        ))
+                        matched_str = np_match.group(0)
+                        if not any(allow in matched_str.lower() for allow in self._nonprod_allow_hosts):
+                            findings.append(Finding(
+                                check_id="AND-RECON-05",
+                                title=f"Non-Production Backend Reference in Asset: {filename.split('/')[-1]}",
+                                category="Information Gathering and Static Setup",
+                                tab_index=1,
+                                severity=Severity.INFO,
+                                status=CheckStatus.NEEDS_REVIEW,
+                                cwe_id="CWE-16",
+                                description="Bundled asset references a preprod/staging/dev/UAT backend host or app environment.",
+                                evidence=f"Asset: {filename}\nMatched: {matched_str[:100]}",
+                                remediation="Ensure release APKs target approved production endpoints only.",
+                            ))
 
             # Flag identical encoded email/username ciphertexts repeated across multiple seed profiles (FX-05 / FX-12)
             repeated = {v: files for v, files in profile_cipher_values.items() if len(set(files)) >= 2}

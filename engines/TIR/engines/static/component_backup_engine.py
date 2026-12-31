@@ -63,6 +63,12 @@ class ComponentBackupEngine:
 
                     if not is_launcher:
                         target_comp = f"{pkg_name}/{name}" if pkg_name else name
+                        if comp_type == "Activity":
+                            poc_cmd = f"adb shell am start -n {target_comp}"
+                        elif comp_type == "Service":
+                            poc_cmd = f"adb shell am startservice -n {target_comp}"
+                        else:
+                            poc_cmd = f"adb shell am broadcast -n {target_comp}"
                         findings.append(Finding(
                             check_id="AND-PLAT-08",
                             title=f"Exported Unprotected {comp_type}: {name.split('.')[-1]}",
@@ -77,86 +83,15 @@ class ComponentBackupEngine:
                             cwe_id="CWE-926: Improper Export of Android Application Components",
                             masvs_ref="MASVS-PLATFORM-1",
                             mastg_ref="MASTG-TEST-0029",
-                            evidence=(
-                                f"Component: {name}\n"
-                                f"Type: {comp_type}\n"
-                                f"Explicitly Exported: {raw_exported}\n"
-                                f"Effective Exported: {is_exported}\n"
-                                f"Intent Filters Count: {len(intent_filters)}"
-                            ),
-                            remediation="Set android:exported='false' if external access is unnecessary, or define android:permission with protectionLevel='signature'."
-                        ))
-
-        return findings
-    '''
-    def audit_exported_components(self) -> List[Finding]:
-        """Audits Activities, Services, and Broadcast Receivers for exposure gaps (Tabs 01 & 06)."""
-        findings: List[Finding] = []
-        if self._parsed_manifest is None:
-            return findings
-
-        app_elem = self._parsed_manifest.find("application")
-        if app_elem is None:
-            return findings
-
-        component_tags = {
-            "activity": ("Activity", 6),
-            "service": ("Service", 6),
-            "receiver": ("Broadcast Receiver", 6)
-        }
-        pkg_name = "<pkg>"
-        if self._parsed_manifest is not None:
-            pkg_name = self._parsed_manifest.attrib.get("package", "<pkg>")
-        
-        for tag, (comp_type, tab_idx) in component_tags.items():
-            for elem in app_elem.findall(tag):
-                name = elem.attrib.get(f"{{{self.ns['android']}}}name", "Unknown")
-                permission = elem.attrib.get(f"{{{self.ns['android']}}}permission")
-                intent_filters = elem.findall("intent-filter")
-
-                # Android default behavior: exported=true if intent-filters exist and not explicitly set
-                raw_exported = elem.attrib.get(f"{{{self.ns['android']}}}exported")
-                if raw_exported is not None:
-                    is_exported = raw_exported.lower() == "true"
-                else:
-                    is_exported = len(intent_filters) > 0
-
-                # Flag exported components lacking protective permissions
-                if is_exported and not permission:
-                    # Ignore the launcher activity since it must be exported
-                    is_launcher = False
-                    for ifilter in intent_filters:
-                        for action in ifilter.findall("action"):
-                            action_name = action.attrib.get(f"{{{self.ns['android']}}}name", "")
-                            if action_name == "android.intent.action.MAIN":
-                                is_launcher = True
-
-                    if not is_launcher:
-                        full_comp = name if "." in name else f"{pkg_name}.{name}"
-                        poc_cmd = f"adb shell am start -n {self.metadata.get('package_name', '<pkg>')}/{name}"
-                        findings.append(Finding(
-                            check_id="AND-PLAT-08",
-                            title=f"Exported Unprotected {comp_type}: {name.split('.')[-1]}",
-                            category="MASVS-PLATFORM",
-                            tab_index=tab_idx,
-                            severity=Severity.HIGH if comp_type != "Broadcast Receiver" else Severity.MEDIUM,
-                            status=CheckStatus.FAIL,
-                            description=f"{comp_type} '{name}' is exported to other applications without permission restrictions.",
-                            affected_component=full_comp,
-                            source_file="AndroidManifest.xml",
-                            cwe_id="CWE-926: Improper Export of Android Application Components",
-                            masvs_ref="MASVS-PLATFORM-1",
-                            mastg_ref="MASTG-TEST-0029",
-                            poc_preconditions="Device or emulator running with USB debugging enabled. Target app installed.",
+                            poc_preconditions="Authorized test device/emulator with USB debugging enabled and target APK installed.",
                             poc_command=poc_cmd,
-                            poc_expected="System rejects invocation with SecurityException or redirects to authentication gate.",
-                            poc_observed="Component launches directly in the foreground, bypassing intent origin validation.",
+                            poc_expected="Android blocks external invocation with SecurityException or redirects safely to authentication.",
+                            poc_observed="Verify whether the component launches directly or accepts untrusted extras from another app.",
                             reproduction_sequence=[
-                                f"# Verify package is installed",
-                                f"adb shell pm list packages | grep {pkg_name}",
-                                f"# Invoke exported component",
-                                poc_cmd
+                                f"adb shell pm list packages | grep {pkg_name or '<package>'}",
+                                poc_cmd,
                             ],
+                            retest_procedure=f"After setting android:exported='false' or signature permission, confirm `{poc_cmd}` raises SecurityException.",
                             evidence=(
                                 f"Component: {name}\n"
                                 f"Type: {comp_type}\n"
@@ -168,7 +103,6 @@ class ComponentBackupEngine:
                         ))
 
         return findings
-'''
     def audit_backup_configurations(self) -> List[Finding]:
         """Deep-scans backup_rules.xml and fullBackupContent definitions (Tab 02)."""
         findings: List[Finding] = []

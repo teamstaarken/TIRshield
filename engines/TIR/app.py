@@ -78,7 +78,10 @@ def main():
     scan_parser.add_argument("--apk", required=True, help="Path to target APK, Split APK bundle (.apks/.xapk/dir), or .aab")
     scan_parser.add_argument("--output", default="report.pdf", help="Output path for the generated report")
     scan_parser.add_argument("--targets-output", default="dynamic_targets.json", help="Static-to-dynamic target seed JSON path")
-    scan_parser.add_argument("--format", choices=("pdf", "html", "json", "sarif", "csv"), default="pdf", help="Report format")
+    scan_parser.add_argument("--format", choices=("pdf", "html", "json", "sarif", "csv", "all"), default="pdf", help="Primary report format (use 'all' to emit JSON, SARIF, HTML, and PDF together)")
+    scan_parser.add_argument("--html-out", help="Optional companion HTML report output path")
+    scan_parser.add_argument("--pdf-out", help="Optional companion PDF report output path")
+    scan_parser.add_argument("--sarif-out", help="Optional companion SARIF report output path")
     scan_parser.add_argument("--baseline", help="Previous JSON report for New/Fixed/Regressed comparison")
     scan_parser.add_argument("--profile", choices=("quick", "standard", "deep", "regulatory"), default="standard", help="Assessment depth profile")
     scan_parser.add_argument("--redact", action="store_true", help="Redact sensitive tokens/secrets in exported evidence")
@@ -107,7 +110,9 @@ def main():
     dyn_parser.add_argument("--mitm-flows", help="Optional metadata-only JSONL flow export from scripts/dynamic/mitm_export.py")
     dyn_parser.add_argument("--deep-link", action="append", default=[], help="Opt-in URI to invoke; must match an explicitly exported static target. May be repeated.")
     dyn_parser.add_argument("--max-ui-actions", type=int, default=12, help="Maximum UI taps when --explore is enabled (1-40)")
-    dyn_parser.add_argument("--format", choices=("html", "pdf", "json", "sarif", "csv"), default="html", help="Report format")
+    dyn_parser.add_argument("--format", choices=("html", "pdf", "json", "sarif", "csv", "all"), default="html", help="Report format")
+    dyn_parser.add_argument("--html-out", help="Optional companion HTML report output path")
+    dyn_parser.add_argument("--pdf-out", help="Optional companion PDF report output path")
     dyn_parser.add_argument("--baseline", help="Previous JSON report for New/Fixed/Regressed comparison")
     dyn_parser.add_argument("--redact", action="store_true", help="Redact sensitive tokens/secrets in exported evidence")
     dyn_parser.add_argument("--fail-on", choices=("low", "medium", "high", "critical"), help="Return exit code 2 if FAIL findings meet/exceed severity threshold")
@@ -302,12 +307,24 @@ def _handle_static_scan(args):
         if args.session_out:
             save_session(session, args.session_out)
 
-        if args.format in ("json", "sarif", "csv"):
+        stem_out = os.path.splitext(output_path)[0]
+        if args.format == "all":
+            export_findings(findings, stem_out + ".json", "json", args.baseline, redact=args.redact)
+            export_findings(findings, stem_out + ".sarif", "sarif", args.baseline, redact=args.redact)
+            orchestrator.generate_pdf_report(
+                session, output_pdf_path=stem_out + ".html", redact=args.redact,
+                baseline_path=args.baseline, history_entries=history_entries,
+            )
+            orchestrator.generate_pdf_report(
+                session, output_pdf_path=stem_out + ".pdf", redact=args.redact,
+                baseline_path=args.baseline, history_entries=history_entries,
+            )
+        elif args.format in ("json", "sarif", "csv"):
             export_findings(findings, output_path, args.format, args.baseline, redact=args.redact)
         elif args.format == "html":
             orchestrator.generate_pdf_report(
                 session,
-                output_pdf_path=os.path.splitext(output_path)[0] + ".html",
+                output_pdf_path=stem_out + ".html",
                 redact=args.redact,
                 baseline_path=args.baseline,
                 history_entries=history_entries,
@@ -319,6 +336,19 @@ def _handle_static_scan(args):
                 redact=args.redact,
                 baseline_path=args.baseline,
                 history_entries=history_entries,
+            )
+
+        if getattr(args, "sarif_out", None):
+            export_findings(findings, os.path.abspath(args.sarif_out), "sarif", args.baseline, redact=args.redact)
+        if getattr(args, "html_out", None):
+            orchestrator.generate_pdf_report(
+                session, output_pdf_path=os.path.abspath(args.html_out), redact=args.redact,
+                baseline_path=args.baseline, history_entries=history_entries,
+            )
+        if getattr(args, "pdf_out", None):
+            orchestrator.generate_pdf_report(
+                session, output_pdf_path=os.path.abspath(args.pdf_out), redact=args.redact,
+                baseline_path=args.baseline, history_entries=history_entries,
             )
 
         if _should_fail_ci(findings, args.fail_on):
@@ -565,12 +595,32 @@ def _handle_dynamic_scan(args):
         for field, value in runtime_meta.items():
             setattr(session, field, value)
 
-    if args.format in ("json", "sarif", "csv"):
+    stem_dyn = os.path.splitext(os.path.abspath(args.output))[0]
+    if args.format == "all":
+        export_findings(all_findings, stem_dyn + ".json", "json", args.baseline, redact=args.redact)
+        if static_orchestrator:
+            static_orchestrator.generate_pdf_report(session, output_pdf_path=stem_dyn + ".html", redact=args.redact)
+            static_orchestrator.generate_pdf_report(session, output_pdf_path=stem_dyn + ".pdf", redact=args.redact)
+        else:
+            ReportGenerator().export(session, stem_dyn + ".html", "html", args.baseline, redact=args.redact)
+            ReportGenerator().export(session, stem_dyn + ".pdf", "pdf", args.baseline, redact=args.redact)
+    elif args.format in ("json", "sarif", "csv"):
         export_findings(all_findings, args.output, args.format, args.baseline, redact=args.redact)
     elif static_orchestrator:
         static_orchestrator.generate_pdf_report(session, output_pdf_path=os.path.abspath(args.output), redact=args.redact)
     else:
         ReportGenerator().export(session, args.output, args.format, args.baseline, redact=args.redact)
+
+    if getattr(args, "html_out", None):
+        if static_orchestrator:
+            static_orchestrator.generate_pdf_report(session, output_pdf_path=os.path.abspath(args.html_out), redact=args.redact)
+        else:
+            ReportGenerator().export(session, args.html_out, "html", args.baseline, redact=args.redact)
+    if getattr(args, "pdf_out", None):
+        if static_orchestrator:
+            static_orchestrator.generate_pdf_report(session, output_pdf_path=os.path.abspath(args.pdf_out), redact=args.redact)
+        else:
+            ReportGenerator().export(session, args.pdf_out, "pdf", args.baseline, redact=args.redact)
 
     if args.session_out:
         save_session(session, args.session_out)

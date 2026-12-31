@@ -58,8 +58,8 @@ class AdvancedThreatEngine:
             # React Native Checks
             if "assets/index.android.bundle" in namelist:
                 bundle_data = z.read("assets/index.android.bundle")
-                # Hermes bytecode starts with magic bytes 0x1F2040C3 (little-endian: C3 40 20 1F)
-                is_hermes = bundle_data.startswith(b"\xc3\x40\x20\x1f")
+                # Real Hermes HBC bytecode header (matches framework_engine.HERMES_MAGIC)
+                is_hermes = bundle_data.startswith(b"\xc6\x1f\xbc\x03\xc1\x03\x19\x1f")
 
                 if not is_hermes:
                     findings.append(Finding(
@@ -122,14 +122,22 @@ class AdvancedThreatEngine:
         return findings
 
     def _audit_on_device_ai_assets(self) -> List[Finding]:
-        """Detects exposed on-device machine learning models."""
+        """Detects exposed on-device machine learning models (excluding JVM/Kotlin metadata files)."""
         findings = []
-        ml_extensions = (".tflite", ".onnx", ".pt", ".bin", ".engine")
+        strict_ml_extensions = (".tflite", ".onnx", ".pt", ".pth", ".engine", ".mlmodel")
+        ignored_names = {"debugprobeskt.bin", "metadata.bin", "classes.bin"}
 
         with zipfile.ZipFile(self.apk_path, "r") as z:
             for file_path in z.namelist():
                 lower_name = file_path.lower()
-                if any(lower_name.endswith(ext) for ext in ml_extensions):
+                base_name = lower_name.rsplit("/", 1)[-1]
+                if base_name in ignored_names or lower_name.startswith(("meta-inf/", "kotlin/")):
+                    continue
+                is_ml = any(lower_name.endswith(ext) for ext in strict_ml_extensions)
+                if not is_ml and lower_name.endswith(".bin") and lower_name.startswith(("assets/", "res/raw/")):
+                    if any(k in base_name for k in ("model", "onnx", "tflite", "weight", "tensor", "llm", "gguf")):
+                        is_ml = True
+                if is_ml:
                     file_info = z.getinfo(file_path)
                     findings.append(Finding(
                         check_id="ADV-AI-01",
