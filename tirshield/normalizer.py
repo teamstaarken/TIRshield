@@ -19,6 +19,7 @@ _OWASP_2025_BY_CWE: dict[str, str] = {
     "CWE-306": "A01:2025 Broken Access Control",
     "CWE-552": "A01:2025 Broken Access Control",
     "CWE-601": "A01:2025 Broken Access Control",
+    "CWE-614": "A02:2025 Security Misconfiguration",
     "CWE-639": "A01:2025 Broken Access Control",
     "CWE-862": "A01:2025 Broken Access Control",
     "CWE-863": "A01:2025 Broken Access Control",
@@ -108,11 +109,17 @@ def normalize_status(raw: Any, severity: Severity) -> FindingStatus:
     val = str(raw).strip().lower()
     if val in {"confirmed", "fail", "failed", "vulnerable", "active"}:
         return FindingStatus.CONFIRMED
-    if val in {"false_positive", "false positive", "fp", "suppressed"}:
+    if val in {"potential", "plausible"}:
+        return FindingStatus.POTENTIAL
+    if val in {"false_positive", "false positive", "fp"}:
         return FindingStatus.FALSE_POSITIVE
+    if val in {"accepted_risk", "accepted risk"}:
+        return FindingStatus.ACCEPTED_RISK
+    if val in {"suppressed", "excluded"}:
+        return FindingStatus.SUPPRESSED
     if val in {"fixed", "remediated", "resolved", "closed", "pass", "no_issues_found"}:
         return FindingStatus.FIXED
-    if val in {"needs_review", "needs review", "hybrid_review", "needs validation", "needs_validation", "inconclusive", "unverified"}:
+    if val in {"needs_review", "needs review", "requires_review", "requires review", "hybrid_review", "needs validation", "needs_validation", "inconclusive", "unverified"}:
         return FindingStatus.NEEDS_REVIEW
     if val in {"info", "informational", "observation"}:
         return FindingStatus.INFORMATIONAL
@@ -194,6 +201,18 @@ def _make_finding(
     reproduction_sequence: list[str] | None = None,
     retest_procedure: str = "",
     remediation_example: str = "",
+    confidence: str = "",
+    rule_version: str = "",
+    artifact_kind: str = "",
+    cvss_vector: str = "",
+    fingerprint: str = "",
+    severity_rationale: str = "",
+    source_to_sink: str = "",
+    security_controls_observed: str = "",
+    lifecycle_status: str = "",
+    owner: str = "",
+    target_date: str = "",
+    references: list[str] | None = None,
 ) -> UnifiedFinding:
     sev = normalize_severity(severity)
     st = normalize_status(status, sev)
@@ -243,7 +262,20 @@ def _make_finding(
         poc_observed=redact_secrets(str(poc_observed or ""))[:1000],
         reproduction_sequence=[redact_secrets(str(s))[:500] for s in (reproduction_sequence or []) if str(s).strip()][:20],
         retest_procedure=redact_secrets(str(retest_procedure or ""))[:1000],
-        remediation_example=redact_secrets(str(remediation_example or ""))[:1500],
+        # Keep the tool's own static secure code examples verbatim (never mangle SQL placeholders or comparisons)
+        remediation_example=str(remediation_example or "")[:1500],
+        confidence=str(confidence or "")[:32],
+        rule_version=str(rule_version or "")[:32],
+        artifact_kind=str(artifact_kind or "")[:32],
+        cvss_vector=str(cvss_vector or "")[:128],
+        fingerprint=str(fingerprint or "")[:128],
+        severity_rationale=redact_secrets(str(severity_rationale or ""))[:1000],
+        source_to_sink=redact_secrets(str(source_to_sink or ""))[:1000],
+        security_controls_observed=redact_secrets(str(security_controls_observed or ""))[:1000],
+        lifecycle_status=str(lifecycle_status or "")[:32],
+        owner=str(owner or "")[:120],
+        target_date=str(target_date or "")[:40],
+        references=[str(r).strip() for r in (references or []) if str(r).strip()][:16],
         evidence_hash=ev_hash,
         raw_source_file=str(raw_source_file),
     )
@@ -534,7 +566,22 @@ def _normalize_tirscr(
     if not raw_name or raw_name == "_src_extracted":
         raw_root = str(proj.get("root_path") or "").strip()
         raw_name = Path(raw_root).name if (raw_root and Path(raw_root).name != "_src_extracted") else "Source Archive"
-    asset = raw_name
+    raw_name = re.sub(r"^ART-[A-Fa-f0-9]{8}_", "", raw_name)
+    asset = raw_name or "Source Archive"
+    _cwe_expected = {
+        "CWE-798": "Credentials/secrets are loaded from environment variables or a secret manager; zero literal secrets remain in source.",
+        "CWE-89": "All SQL queries use parameterized placeholders (? / %s / $1); untrusted input cannot alter query syntax.",
+        "CWE-79": "All untrusted output is contextually HTML-encoded or rendered as plain text / structured JSON.",
+        "CWE-347": "JWT verification enforces explicit strong algorithms (no 'none') and never disables signature checks.",
+        "CWE-22": "Resolved canonical paths are verified to stay strictly inside the allowed base directory.",
+        "CWE-915": "Only explicitly allowlisted request fields are mapped to database models or object attributes.",
+        "CWE-330": "Security tokens, reset codes, and OTPs are generated via a CSPRNG (e.g., secrets.token_urlsafe).",
+        "CWE-120": "All buffer operations enforce strict length bounds before copying or use memory-safe primitives.",
+        "CWE-601": "Redirects allow only relative paths or explicitly allowlisted trusted hosts.",
+        "CWE-614": "Session and auth cookies set HttpOnly, Secure, and SameSite attributes.",
+        "CWE-611": "XML/XSLT parsers disable DOCTYPE declarations and external entity resolution.",
+        "CWE-918": "Outbound fetches allowlist HTTPS hosts, resolve DNS once, and reject private/loopback/metadata IPs.",
+    }
     out: list[UnifiedFinding] = []
     for item in payload.get("findings") or []:
         if not isinstance(item, dict):
@@ -564,43 +611,61 @@ def _normalize_tirscr(
         scenario = str(item.get("attack_scenario") or "").strip()
         if scenario and scenario not in desc:
             desc = f"{desc} Attack scenario: {scenario}".strip()
+        cwe_list = _extract_cwes(item)
+        rule_id_str = str(item.get("rule_id") or item.get("finding_id") or item.get("id") or "")
+        safe_uid_preview = _compute_uid(engine_id, rule_id_str, str(item.get("vulnerability_name") or item.get("title") or "Source Code Finding"), item_asset, loc)
         poc_cmd = str(item.get("poc_command") or "").strip()
         if not poc_cmd and file_rel:
-            ln_arg = int(line_start) if str(line_start or "").isdigit() else 1
-            start_ln = max(1, ln_arg - 3)
-            end_ln = ln_arg + 5
-            poc_cmd = f'sed -n "{start_ln},{end_ln}p" "{file_rel}"  # Inspect flagged sink safely (read-only)'
-        poc_pre = str(item.get("poc_preconditions") or "Read-only access to the source code repository (no runtime exploitation performed).")
-        poc_exp = str(item.get("poc_expected") or "Flagged sink is replaced with a safe parameterized/encoded/hardened alternative or strict allowlist.")
-        poc_obs = str(item.get("poc_observed") or item.get("impact") or f"Matched rule {item.get('rule_id') or item.get('finding_id') or ''} at {loc}.")
-        retest = str(item.get("retest_procedure") or "Apply the remediation, then re-run TIRscr with --baseline <prior_tirscr_report.json> and confirm status transitions to Fixed.")
+            # Never interpolate scanned file paths into shell commands (prevents analyst command injection via $(...) filenames)
+            poc_cmd = f"tirshield show {safe_uid_preview}"
+        poc_pre = str(item.get("poc_preconditions") or "Read-only inspection via TIRshield CLI (zero shell interpolation of repository file names).")
+        default_exp = next((_cwe_expected[c] for c in cwe_list if c in _cwe_expected), "Flagged sink is replaced with a safe parameterized/encoded/hardened alternative or strict allowlist.")
+        poc_exp = str(item.get("poc_expected") or default_exp)
+        poc_obs = str(item.get("poc_observed") or item.get("impact") or f"Matched rule {rule_id_str} at {loc}.")
+        retest = str(item.get("retest_instructions") or item.get("retest_procedure") or "Apply the remediation, then re-run TIRscr with --baseline <prior_tirscr_report.json> and confirm status transitions to Fixed.")
+        item_refs = item.get("references") if isinstance(item.get("references"), list) else []
+        occ_list = item.get("occurrences") if isinstance(item.get("occurrences"), list) else []
+        raw_seq = item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else []
         out.append(
             _make_finding(
                 engagement_id=engagement_id,
                 run_id=run_id,
                 job_id=job_id,
                 engine_id=engine_id,
-                engine_finding_id=str(item.get("rule_id") or item.get("finding_id") or item.get("id") or ""),
+                engine_finding_id=rule_id_str,
                 title=str(item.get("vulnerability_name") or item.get("title") or "Source Code Finding"),
                 severity=item.get("severity"),
                 cvss_score=item.get("cvss_score"),
-                status=item.get("status"),
+                status=item.get("validation_status") or item.get("status"),
                 category=str(item.get("source_engine") or item.get("engine") or item.get("category") or "SAST/SCA/Secrets"),
                 asset=item_asset,
                 location=loc,
                 description=desc,
                 evidence=item.get("code_snippet") or item.get("evidence") or "",
                 remediation=rem_clean,
-                cwe_ids=_extract_cwes(item),
+                cwe_ids=cwe_list,
                 compliance_refs=refs,
                 raw_source_file=src,
+                affected_locations=[str(x) for x in occ_list if str(x).strip()],
                 poc_preconditions=poc_pre,
                 poc_command=poc_cmd,
                 poc_expected=poc_exp,
                 poc_observed=poc_obs,
-                reproduction_sequence=item.get("reproduction_sequence") if isinstance(item.get("reproduction_sequence"), list) else ([poc_cmd] if poc_cmd else []),
+                reproduction_sequence=[str(s) for s in raw_seq if str(s).strip() and str(s).strip() != poc_cmd],
                 retest_procedure=retest,
                 remediation_example=str(item.get("remediation_example") or ""),
+                confidence=str(item.get("confidence") or ""),
+                rule_version=str(item.get("rule_version") or ""),
+                artifact_kind=str(item.get("artifact_kind") or ""),
+                cvss_vector=str(item.get("cvss_vector") or ""),
+                fingerprint=str(item.get("fingerprint") or ""),
+                severity_rationale=str(item.get("severity_rationale") or ""),
+                source_to_sink=str(item.get("source_to_sink") or ""),
+                security_controls_observed=str(item.get("security_controls_observed") or ""),
+                lifecycle_status=str(item.get("lifecycle_status") or ""),
+                owner=str(item.get("owner") or ""),
+                target_date=str(item.get("target_date") or ""),
+                references=[str(r) for r in item_refs],
             )
         )
     return out
@@ -1216,11 +1281,13 @@ def consolidate_findings_by_rule(findings: list[UnifiedFinding]) -> list[Unified
     """Merge identical logical findings across different URLs, endpoints, files, or components into one."""
     from tirshield.models import SEVERITY_RANK
 
-    groups: dict[tuple[str, str, str], list[UnifiedFinding]] = {}
-    order: list[tuple[str, str, str]] = []
+    groups: dict[tuple[str, str, str, bool], list[UnifiedFinding]] = {}
+    order: list[tuple[str, str, str, bool]] = []
     for f in findings:
         stem = _canonical_title_stem(f.title).lower()
-        key = (f.engine_id.lower(), f.status.value.lower(), stem)
+        loc_low = (f.location or "").lower()
+        is_safe_variant = any(tok in loc_low for tok in ("/safe.", "/safe-", "safecontroller")) or loc_low.startswith(("safe.", "safe-"))
+        key = (f.engine_id.lower(), f.status.value.lower(), stem, is_safe_variant)
         if key not in groups:
             groups[key] = []
             order.append(key)
@@ -1229,13 +1296,17 @@ def consolidate_findings_by_rule(findings: list[UnifiedFinding]) -> list[Unified
     merged: list[UnifiedFinding] = []
     for key in order:
         items = groups[key]
+        is_safe_grp = key[3]
         if len(items) == 1:
             one = items[0]
+            updates: dict[str, Any] = {}
             if not one.affected_locations:
                 loc_val = (one.location or one.asset or "").strip()
                 if loc_val:
-                    one = one.model_copy(update={"affected_locations": [loc_val]})
-            merged.append(one)
+                    updates["affected_locations"] = [loc_val]
+            if is_safe_grp and "[safe variant]" not in one.title.lower():
+                updates["title"] = f"{one.title} [safe variant]"
+            merged.append(one.model_copy(update=updates) if updates else one)
             continue
 
         primary = max(
@@ -1251,6 +1322,7 @@ def consolidate_findings_by_rule(findings: list[UnifiedFinding]) -> list[Unified
         assets: list[str] = []
         cwes: set[str] = set()
         refs: set[str] = set()
+        ext_refs: set[str] = set()
         engines: set[str] = set()
         ev_lines: list[str] = []
         pocs: list[str] = []
@@ -1267,6 +1339,7 @@ def consolidate_findings_by_rule(findings: list[UnifiedFinding]) -> list[Unified
                 assets.append(it.asset)
             cwes.update(it.cwe_ids)
             refs.update(it.compliance_refs)
+            ext_refs.update(it.references)
             engines.update(it.correlated_engines or [it.engine_id])
             ev_snip = (it.evidence or "").strip().replace("\r", "")
             ev_short = " | ".join(ln.strip() for ln in ev_snip.splitlines()[:2] if ln.strip())[:240]
@@ -1280,9 +1353,11 @@ def consolidate_findings_by_rule(findings: list[UnifiedFinding]) -> list[Unified
                 if st not in steps:
                     steps.append(st)
 
+        display_occ = len(locs) if (locs and (primary.engine_id == "tirscr" or len(locs) > total_occ)) else total_occ
         stem_display = _canonical_title_stem(primary.title)
-        new_title = f"{stem_display} ({total_occ} occurrences)"
-        combined_ev = f"Merged {total_occ} occurrences across {len(locs) or total_occ} location(s):\n" + "\n".join(ev_lines[:30])
+        safe_tag = " [safe variant]" if is_safe_grp and "[safe variant]" not in stem_display.lower() else ""
+        new_title = f"{stem_display}{safe_tag} ({display_occ} occurrences)"
+        combined_ev = f"Merged {display_occ} occurrences across {len(locs) or display_occ} location(s):\n" + "\n".join(ev_lines[:30])
         if len(ev_lines) > 30:
             combined_ev += f"\n- ... and {len(ev_lines) - 30} additional occurrence(s)"
 
@@ -1290,13 +1365,14 @@ def consolidate_findings_by_rule(findings: list[UnifiedFinding]) -> list[Unified
             primary.model_copy(
                 update={
                     "title": new_title,
-                    "occurrence_count": total_occ,
+                    "occurrence_count": display_occ,
                     "affected_locations": locs[:100],
                     "asset": primary.asset or (assets[0] if assets else ""),
                     "location": ", ".join(locs[:5]) + (f" (+{len(locs) - 5} more)" if len(locs) > 5 else "") if locs else primary.location,
                     "evidence": combined_ev[:4000],
                     "cwe_ids": sorted(cwes),
                     "compliance_refs": sorted(refs)[:16],
+                    "references": sorted(ext_refs)[:16],
                     "correlated_engines": sorted(engines),
                     "poc_command": pocs[0] if pocs else primary.poc_command,
                     "reproduction_sequence": steps[:20] if steps else primary.reproduction_sequence,

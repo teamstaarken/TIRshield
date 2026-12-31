@@ -93,7 +93,12 @@ def test_cross_tool_correlation_merges_overlapping_engines() -> None:
     )
 
     merged, stats = correlate_and_deduplicate([f1, f2, f3])
-    assert stats == {"raw_count": 3, "deduped_count": 2, "merged_count": 1}
+    assert stats["raw_count"] == 3
+    assert stats["deduped_count"] == 2
+    assert stats["unique_instances"] == 2
+    assert stats["merged_count"] == 1
+    assert stats["consolidated_groups"] == 2
+    assert len(stats["excluded_records"]) == 1
     assert merged[0].severity == Severity.CRITICAL
     assert merged[0].confidence == Confidence.HIGH
     assert merged[0].source_engine == "Opengrep + TIRscr-AST"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import shutil
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -230,10 +231,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return updated.model_dump()
 
     @app.delete("/api/engagements/{engagement_id}")
-    def delete_engagement(engagement_id: str) -> dict[str, bool]:
+    def delete_engagement(
+        engagement_id: str,
+        delete_files: bool = Query(default=True),
+    ) -> dict[str, bool]:
         if not storage.delete_engagement(engagement_id):
             raise HTTPException(status_code=404, detail="Engagement not found.")
-        return {"deleted": True}
+        files_deleted = False
+        if delete_files:
+            try:
+                base_dir = cfg.engagements_dir.resolve()
+                eng_dir = ensure_within_dir(base_dir, base_dir / engagement_id)
+                if eng_dir.parent == base_dir and eng_dir.is_dir():
+                    shutil.rmtree(eng_dir)
+                    files_deleted = True
+            except (OSError, ValueError):
+                files_deleted = False
+        return {"deleted": True, "files_deleted": files_deleted}
 
     # --- Artifact Upload ---
     @app.post("/api/engagements/{engagement_id}/artifacts", status_code=201)

@@ -185,6 +185,18 @@ class TIRshieldStorage:
                 ("reproduction_sequence_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("retest_procedure", "TEXT NOT NULL DEFAULT ''"),
                 ("remediation_example", "TEXT NOT NULL DEFAULT ''"),
+                ("confidence", "TEXT NOT NULL DEFAULT ''"),
+                ("rule_version", "TEXT NOT NULL DEFAULT ''"),
+                ("artifact_kind", "TEXT NOT NULL DEFAULT ''"),
+                ("cvss_vector", "TEXT NOT NULL DEFAULT ''"),
+                ("fingerprint", "TEXT NOT NULL DEFAULT ''"),
+                ("severity_rationale", "TEXT NOT NULL DEFAULT ''"),
+                ("source_to_sink", "TEXT NOT NULL DEFAULT ''"),
+                ("security_controls_observed", "TEXT NOT NULL DEFAULT ''"),
+                ("lifecycle_status", "TEXT NOT NULL DEFAULT ''"),
+                ("owner", "TEXT NOT NULL DEFAULT ''"),
+                ("target_date", "TEXT NOT NULL DEFAULT ''"),
+                ("references_json", "TEXT NOT NULL DEFAULT '[]'"),
             ):
                 if col_name not in finding_cols:
                     conn.execute(f"ALTER TABLE findings ADD COLUMN {col_name} {col_def}")
@@ -626,7 +638,10 @@ class TIRshieldStorage:
                         SET correlated_engines_json=?, evidence=?, description=?,
                             occurrence_count=?, affected_locations_json=?,
                             poc_preconditions=?, poc_command=?, poc_expected=?, poc_observed=?,
-                            reproduction_sequence_json=?, retest_procedure=?, remediation_example=?
+                            reproduction_sequence_json=?, retest_procedure=?, remediation_example=?,
+                            confidence=?, rule_version=?, artifact_kind=?, cvss_vector=?, fingerprint=?, severity_rationale=?,
+                            source_to_sink=?, security_controls_observed=?, lifecycle_status=?,
+                            owner=?, target_date=?, references_json=?
                         WHERE engagement_id=? AND uid=?
                         """,
                         (
@@ -634,6 +649,9 @@ class TIRshieldStorage:
                             f.occurrence_count, json.dumps(f.affected_locations),
                             f.poc_preconditions, f.poc_command, f.poc_expected, f.poc_observed,
                             json.dumps(f.reproduction_sequence), f.retest_procedure, f.remediation_example,
+                            f.confidence, f.rule_version, f.artifact_kind, f.cvss_vector, f.fingerprint, f.severity_rationale,
+                            f.source_to_sink, f.security_controls_observed, f.lifecycle_status,
+                            f.owner, f.target_date, json.dumps(f.references),
                             f.engagement_id, f.uid,
                         ),
                     )
@@ -648,9 +666,11 @@ class TIRshieldStorage:
                             occurrence_count, affected_locations_json,
                             poc_preconditions, poc_command, poc_expected, poc_observed,
                             reproduction_sequence_json, retest_procedure, remediation_example,
+                            confidence, rule_version, artifact_kind, cvss_vector, fingerprint, severity_rationale,
+                            source_to_sink, security_controls_observed, lifecycle_status, owner, target_date, references_json,
                             evidence_hash, raw_source_file, analyst_note, created_at
                         )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             f.uid, f.engagement_id, f.run_id, f.job_id, f.engine_id, f.engine_finding_id,
@@ -660,6 +680,8 @@ class TIRshieldStorage:
                             f.occurrence_count, json.dumps(f.affected_locations),
                             f.poc_preconditions, f.poc_command, f.poc_expected, f.poc_observed,
                             json.dumps(f.reproduction_sequence), f.retest_procedure, f.remediation_example,
+                            f.confidence, f.rule_version, f.artifact_kind, f.cvss_vector, f.fingerprint, f.severity_rationale,
+                            f.source_to_sink, f.security_controls_observed, f.lifecycle_status, f.owner, f.target_date, json.dumps(f.references),
                             f.evidence_hash, f.raw_source_file, f.analyst_note, f.created_at,
                         ),
                     )
@@ -755,6 +777,18 @@ class TIRshieldStorage:
             reproduction_sequence=json.loads(row["reproduction_sequence_json"]) if "reproduction_sequence_json" in keys and row["reproduction_sequence_json"] else [],
             retest_procedure=str(row["retest_procedure"]) if "retest_procedure" in keys and row["retest_procedure"] else "",
             remediation_example=str(row["remediation_example"]) if "remediation_example" in keys and row["remediation_example"] else "",
+            confidence=str(row["confidence"]) if "confidence" in keys and row["confidence"] else "",
+            rule_version=str(row["rule_version"]) if "rule_version" in keys and row["rule_version"] else "",
+            artifact_kind=str(row["artifact_kind"]) if "artifact_kind" in keys and row["artifact_kind"] else "",
+            cvss_vector=str(row["cvss_vector"]) if "cvss_vector" in keys and row["cvss_vector"] else "",
+            fingerprint=str(row["fingerprint"]) if "fingerprint" in keys and row["fingerprint"] else "",
+            severity_rationale=str(row["severity_rationale"]) if "severity_rationale" in keys and row["severity_rationale"] else "",
+            source_to_sink=str(row["source_to_sink"]) if "source_to_sink" in keys and row["source_to_sink"] else "",
+            security_controls_observed=str(row["security_controls_observed"]) if "security_controls_observed" in keys and row["security_controls_observed"] else "",
+            lifecycle_status=str(row["lifecycle_status"]) if "lifecycle_status" in keys and row["lifecycle_status"] else "",
+            owner=str(row["owner"]) if "owner" in keys and row["owner"] else "",
+            target_date=str(row["target_date"]) if "target_date" in keys and row["target_date"] else "",
+            references=json.loads(row["references_json"]) if "references_json" in keys and row["references_json"] else [],
             evidence_hash=row["evidence_hash"],
             raw_source_file=row["raw_source_file"],
             analyst_note=row["analyst_note"],

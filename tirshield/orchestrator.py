@@ -394,8 +394,12 @@ class OrchestrationEngine:
 
                 eng_rec = self.storage.get_engagement(run.engagement_id)
                 if eng_rec:
+                    all_runs = self.storage.list_runs(run.engagement_id)
+                    all_eng_jobs: list[JobRecord] = []
+                    for r_rec in all_runs:
+                        all_eng_jobs.extend(self.storage.list_jobs(r_rec.id))
                     all_eng_findings = self.storage.list_findings(run.engagement_id)
-                    bundle = build_report_bundle(eng_rec, self.storage.list_runs(run.engagement_id), jobs, all_eng_findings)
+                    bundle = build_report_bundle(eng_rec, all_runs, all_eng_jobs, all_eng_findings)
                     html_doc = render_html_report(bundle)
                     run_reports_dir = self.settings.engagements_dir / run.engagement_id / "runs" / run.id / "reports"
                     run_reports_dir.mkdir(parents=True, exist_ok=True)

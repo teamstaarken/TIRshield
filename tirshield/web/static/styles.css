@@ -62,16 +62,26 @@ button, input, textarea, select { font-family: inherit; color: inherit; }
 
 .rail-section-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 4px 4px 0; }
 .eng-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.eng-item-row {
+  display: flex; align-items: center; gap: 4px; border: 1px solid transparent; border-radius: 9px; padding: 2px 4px 2px 0;
+}
+.eng-item-row:hover { background: var(--surface-2); }
+.eng-item-row.active { background: var(--surface-2); border-color: var(--accent); }
 .eng-item {
-  width: 100%; border: 1px solid transparent; background: transparent; border-radius: 9px; padding: 8px 10px;
+  flex: 1; min-width: 0; border: 0; background: transparent; border-radius: 8px; padding: 6px 6px 6px 10px;
   cursor: pointer; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px;
 }
-.eng-item:hover { background: var(--surface-2); }
-.eng-item.active { background: var(--surface-2); border-color: var(--accent); }
 .eng-item-main { overflow: hidden; }
 .eng-item-title { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eng-item-client { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.count-badge { font-size: 11px; background: var(--bg); color: var(--muted); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); }
+.count-badge { font-size: 11px; background: var(--bg); color: var(--muted); padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); flex-shrink: 0; }
+.eng-del-btn {
+  width: 24px; height: 24px; border: 1px solid transparent; background: transparent; color: var(--muted);
+  border-radius: 6px; cursor: pointer; font-size: 14px; line-height: 1; display: grid; place-items: center;
+  flex-shrink: 0; opacity: 0.6; transition: opacity .15s ease, color .15s ease, background .15s ease, border-color .15s ease;
+}
+.eng-item-row:hover .eng-del-btn, .eng-item-row.active .eng-del-btn, .eng-del-btn:focus-visible { opacity: 1; }
+.eng-del-btn:hover { color: var(--err); background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.35); }
 
 .rail-footer { padding-top: 8px; border-top: 1px solid var(--border); }
 .health-pill {

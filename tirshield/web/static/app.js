@@ -197,7 +197,8 @@
     const list = $("engagementList");
     list.innerHTML = "";
     for (const e of state.engagements) {
-      const btn = el("button", `eng-item ${e.id === state.currentEngId ? "active" : ""}`);
+      const row = el("div", `eng-item-row ${e.id === state.currentEngId ? "active" : ""}`);
+      const btn = el("button", "eng-item");
       btn.type = "button";
       const main = el("div", "eng-item-main");
       main.appendChild(el("div", "eng-item-title", e.name));
@@ -205,7 +206,52 @@
       btn.appendChild(main);
       btn.appendChild(el("span", "count-badge", String(e.finding_count || 0)));
       btn.addEventListener("click", () => selectEngagement(e.id));
-      list.appendChild(btn);
+
+      const delBtn = el("button", "eng-del-btn", "×");
+      delBtn.type = "button";
+      delBtn.title = `Delete engagement ${e.id}`;
+      delBtn.setAttribute("aria-label", `Delete engagement ${e.name}`);
+      delBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        deleteEngagement(e);
+      });
+
+      row.appendChild(btn);
+      row.appendChild(delBtn);
+      list.appendChild(row);
+    }
+  }
+
+  async function deleteEngagement(eng) {
+    const ok = window.confirm(
+      `Delete engagement "${eng.name}" (${eng.client} · ${eng.id})?\n\n` +
+      `This permanently deletes its runs, jobs, findings, uploaded artifacts, and the matching engagements\\${eng.id}\\ folder on disk.`
+    );
+    if (!ok) return;
+    try {
+      const res = await api(`/api/engagements/${encodeURIComponent(eng.id)}?delete_files=true`, { method: "DELETE" });
+      if (state.currentEngId === eng.id) {
+        for (const es of state.activeStreams.values()) {
+          try { es.close(); } catch (_) {}
+        }
+        state.activeStreams.clear();
+        state.currentEngId = null;
+        state.currentData = null;
+        $("runsContainer").innerHTML = "";
+        $("findingsSection").innerHTML = "";
+        $("findingsSection").classList.add("hidden");
+        $("currentEngTitle").textContent = "No engagements yet";
+        $("currentEngMeta").textContent = "";
+      }
+      await loadEngagements();
+      if (!state.currentEngId && state.engagements.length > 0) {
+        await selectEngagement(state.engagements[0].id);
+      }
+      await loadHealth();
+      const suffix = res.files_deleted ? "database & folder removed" : "database removed";
+      showToast(`Deleted "${eng.name}" (${suffix}).`);
+    } catch (err) {
+      showToast(`Delete failed: ${err.message}`, 5000);
     }
   }
 

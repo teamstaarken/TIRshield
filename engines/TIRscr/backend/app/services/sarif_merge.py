@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any, Dict, List, Tuple
 
-from app.schemas.finding import Confidence, Finding, Severity
+from app.schemas.finding import Confidence, Finding, Severity, ValidationStatus
 
 SEV_RANK: Dict[Severity, int] = {
     Severity.CRITICAL: 5,
@@ -31,35 +32,66 @@ def _norm_file(path_str: str) -> str:
     return (path_str or "").replace("\\", "/").lstrip("./")
 
 
-def correlate_and_deduplicate(findings: List[Finding], line_tolerance: int = 2) -> Tuple[List[Finding], Dict[str, int]]:
+def compute_fingerprint(finding: Finding) -> str:
+    """Stable SHA-256 fingerprint: rule_id + normalized file + line + normalized code context."""
+    norm_code = re.sub(r"\s+", " ", (finding.code_snippet or "").strip().lower())[:240]
+    key = "|".join([
+        (finding.rule_id or _primary_cwe(finding.cwe)).strip().lower(),
+        _norm_file(finding.affected_file).lower(),
+        str(int(finding.line_start or 1)),
+        norm_code,
+    ])
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()
+
+
+def correlate_and_deduplicate(findings: List[Finding], line_tolerance: int = 2) -> Tuple[List[Finding], Dict[str, Any]]:
     """
     Merge overlapping detections from multiple engines (e.g., Opengrep + TIRscr-AST,
-    Gitleaks + TIRscr-Secrets, or External SARIF) into one consolidated finding.
-    Preserves highest severity/confidence and records all corroborating engines.
+    Gitleaks + TIRscr-Secrets, or External SARIF) using SHA-256 fingerprinting and
+    same-file/CWE/line proximity while keeping distinct locations separate.
+    Returns (unique_instances, reconciliation_stats).
     """
     merged: List[Finding] = []
+    fp_index: Dict[str, int] = {}
     merged_count = 0
+    excluded_records: List[Dict[str, str]] = []
 
     for cand in findings:
         cand_file = _norm_file(cand.affected_file)
         cand_cwe = _primary_cwe(cand.cwe)
+        cand_fp = cand.fingerprint or compute_fingerprint(cand)
+        cand_loc = f"{cand_file}:{cand.line_start}"
 
-        match_idx: int | None = None
-        for idx, existing in enumerate(merged):
-            if _norm_file(existing.affected_file) != cand_file:
-                continue
-            if _primary_cwe(existing.cwe) != cand_cwe:
-                continue
-            if abs(existing.line_start - cand.line_start) <= line_tolerance:
-                match_idx = idx
-                break
+        match_idx: int | None = fp_index.get(cand_fp)
+        reason = "exact_fingerprint" if match_idx is not None else ""
+        if match_idx is None:
+            for idx, existing in enumerate(merged):
+                if _norm_file(existing.affected_file) != cand_file:
+                    continue
+                if _primary_cwe(existing.cwe) != cand_cwe:
+                    continue
+                if abs(existing.line_start - cand.line_start) <= line_tolerance:
+                    match_idx = idx
+                    reason = f"proximity_merge(cwe={cand_cwe},tol<={line_tolerance})"
+                    break
 
         if match_idx is None:
-            merged.append(cand.model_copy(deep=True))
+            copy_f = cand.model_copy(deep=True)
+            copy_f.fingerprint = cand_fp
+            if cand_loc not in copy_f.occurrences:
+                copy_f.occurrences.append(cand_loc)
+            fp_index[cand_fp] = len(merged)
+            merged.append(copy_f)
             continue
 
         merged_count += 1
         base = merged[match_idx]
+        excluded_records.append({
+            "source_finding_id": cand.finding_id,
+            "merged_into": base.finding_id,
+            "location": cand_loc,
+            "reason": reason,
+        })
 
         # Keep highest severity and confidence
         if SEV_RANK[cand.severity] > SEV_RANK[base.severity]:
@@ -75,6 +107,19 @@ def correlate_and_deduplicate(findings: List[Finding], line_tolerance: int = 2) 
         # Prefer richer code context snippet if existing is shorter
         if len(cand.code_snippet.strip()) > len(base.code_snippet.strip()):
             base.code_snippet = cand.code_snippet
+        if not base.severity_rationale and cand.severity_rationale:
+            base.severity_rationale = cand.severity_rationale
+        if not base.remediation_example and cand.remediation_example:
+            base.remediation_example = cand.remediation_example
+        # Preserve richer multi-hop taint paths (and taint-flow rule metadata) when merging with pattern hits
+        if len((cand.source_to_sink or "").strip()) > len((base.source_to_sink or "").strip()):
+            base.source_to_sink = cand.source_to_sink
+            if "TIRscr-Taint" in (cand.source_engine or "") and "->" in (cand.source_to_sink or ""):
+                base.rule_id = cand.rule_id
+                base.vulnerability_name = cand.vulnerability_name
+                base.attack_scenario = cand.attack_scenario
+        if cand_loc not in base.occurrences:
+            base.occurrences.append(cand_loc)
 
         # Preserve secret flag if either engine flagged it as a secret
         base.is_secret = base.is_secret or cand.is_secret
@@ -83,10 +128,23 @@ def correlate_and_deduplicate(findings: List[Finding], line_tolerance: int = 2) 
         base.line_start = min(base.line_start, cand.line_start)
         base.line_end = max(base.line_end, cand.line_end)
 
-    stats = {
+    group_keys = {(f.rule_id or _primary_cwe(f.cwe), f.validation_status.value) for f in merged}
+    status_counts = {
+        "confirmed_count": sum(1 for f in merged if f.validation_status == ValidationStatus.CONFIRMED),
+        "potential_count": sum(1 for f in merged if f.validation_status == ValidationStatus.POTENTIAL),
+        "requires_review_count": sum(1 for f in merged if f.validation_status == ValidationStatus.REQUIRES_REVIEW),
+        "false_positive_count": sum(1 for f in merged if f.validation_status == ValidationStatus.FALSE_POSITIVE),
+        "accepted_risk_count": sum(1 for f in merged if f.validation_status == ValidationStatus.ACCEPTED_RISK),
+        "suppressed_count": sum(1 for f in merged if f.validation_status == ValidationStatus.SUPPRESSED),
+    }
+    stats: Dict[str, Any] = {
         "raw_count": len(findings),
         "deduped_count": len(merged),
+        "unique_instances": len(merged),
         "merged_count": merged_count,
+        "consolidated_groups": len(group_keys),
+        **status_counts,
+        "excluded_records": excluded_records[:200],
     }
     return merged, stats
 

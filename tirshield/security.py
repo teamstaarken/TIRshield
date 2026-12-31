@@ -15,7 +15,26 @@ SECRET_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b"), "[REDACTED_GITHUB_TOKEN]"),
     (re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}\b"), "[REDACTED_API_KEY]"),
     (re.compile(r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s\"',;]+"), r"\1[REDACTED]"),
-    (re.compile(r"(?i)((?:password|passwd|pwd|secret|api[_-]?key|token)\s*[:=]\s*[\"']?)([^\s\"',;&]+)"), r"\1[REDACTED]"),
+    # Quoted literal credential assignments only (never matches ==, !=, SQL placeholders, or function calls)
+    (
+        re.compile(
+            r"""(?i)\b((?:[A-Za-z0-9_]*_)?(?:password|passwd|pwd|secret(?:[_-]?key)?|api[_-]?key|token)\s*(?<![=!<>])[:=](?![=])\s*)(['"])(?!\*{3}REDACTED\*{3}\2|\[REDACTED\]\2)(?!\s*(?:[?%]|\$\{?|\{|:))([^'"\r\n]+)\2"""
+        ),
+        r"\1\2[REDACTED]\2",
+    ),
+    # Unquoted credential values: compact key=value (config/URI/env) or spaced assignment containing digits/symbols
+    (
+        re.compile(
+            r"""(?i)\b((?:[A-Za-z0-9_]*_)?(?:password|passwd|pwd|secret(?:[_-]?key)?|api[_-]?key|token)(?<![=!<>])=(?![=]))(?!['"]|\*{3}REDACTED\*{3}|\[REDACTED\]|request\.|req\.|os\.|process\.|env\(|vault://|settings\.|config\.|self\.|\$[A-Za-z_{]|\?|%s|:\w|true\b|false\b|none\b|null\b)([^\s"',;&)]+)"""
+        ),
+        r"\1[REDACTED]",
+    ),
+    (
+        re.compile(
+            r"""(?i)\b((?:[A-Za-z0-9_]*_)?(?:password|passwd|pwd|secret(?:[_-]?key)?|api[_-]?key|token)\s*(?<![=!<>])[:=](?![=])\s*)(?!['"]|\*{3}REDACTED\*{3}|\[REDACTED\]|request\.|req\.|os\.|process\.|env\(|vault://|settings\.|config\.|self\.|\$[A-Za-z_{]|\?|%s|:\w|true\b|false\b|none\b|null\b)(?=[^\s"',;&)]*[0-9!@#$%^&*])([^\s"',;&)]+)"""
+        ),
+        r"\1[REDACTED]",
+    ),
     (re.compile(r"(?i)([a-z0-9+.\-]+://[^:/\s]+:)([^@/\s]+)(@)"), r"\1[REDACTED]\3"),
 ]
 

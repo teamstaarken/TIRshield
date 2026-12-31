@@ -374,3 +374,49 @@ async def test_phase_synchronized_handoff_and_secret_scrubbing(tmp_path: Path) -
     assert final_run.workflow_plan["llm_synthesis_enabled"] is True
     assert final_run.ai_summary != ""
 
+
+def test_delete_engagement_removes_db_and_folder_safely(tmp_path: Path) -> None:
+    cfg = Settings(
+        workspace_root=tmp_path / "ws",
+        data_dir=tmp_path / "data",
+        ollama_url="http://127.0.0.1:1",
+        staarken_ai_url="http://127.0.0.1:1",
+    )
+    app = create_app(cfg)
+    with TestClient(app) as client:
+        eng_a = client.post("/api/engagements", json={"name": "Delete Me", "client": "Acme"}).json()
+        eng_b = client.post("/api/engagements", json={"name": "Keep Me", "client": "Beta"}).json()
+
+        dir_a = cfg.engagements_dir / eng_a["id"] / "uploads"
+        dir_b = cfg.engagements_dir / eng_b["id"] / "uploads"
+        dir_a.mkdir(parents=True)
+        dir_b.mkdir(parents=True)
+        (dir_a / "sample.txt").write_text("temp", encoding="utf-8")
+        (dir_b / "keep.txt").write_text("stay", encoding="utf-8")
+
+        # Delete with delete_files=true removes DB entry + folder, leaving sibling intact
+        resp = client.delete(f"/api/engagements/{eng_a['id']}?delete_files=true")
+        assert resp.status_code == 200
+        assert resp.json() == {"deleted": True, "files_deleted": True}
+        assert not (cfg.engagements_dir / eng_a["id"]).exists()
+        assert (dir_b / "keep.txt").exists()
+        assert client.get(f"/api/engagements/{eng_a['id']}").status_code == 404
+
+        # Delete with delete_files=false removes DB row but preserves folder on disk
+        resp_b = client.delete(f"/api/engagements/{eng_b['id']}?delete_files=false")
+        assert resp_b.status_code == 200
+        assert resp_b.json() == {"deleted": True, "files_deleted": False}
+        assert (dir_b / "keep.txt").exists()
+
+        # Unknown engagement returns 404 and audit chain remains intact
+        assert client.delete("/api/engagements/ENG-DOESNOTEXIST").status_code == 404
+        health = client.get("/api/health").json()
+        assert health["audit_chain_valid"] is True
+
+        # UI contains delete button wiring & bumped cache-bust version
+        html = client.get("/").text
+        assert "app.js?v=1.6.0" in html
+        assert "styles.css?v=1.6.0" in html
+        js = Path("tirshield/web/static/app.js").read_text(encoding="utf-8")
+        assert "eng-del-btn" in js and "window.confirm(" in js and "delete_files=true" in js
+

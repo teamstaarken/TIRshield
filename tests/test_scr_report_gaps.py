@@ -191,3 +191,61 @@ def test_tirscr_upgraded_builtin_sast_covers_go_c_js_python_docker_nginx(tmp_pat
     hash_f = next(f for f in found if f.rule_id == "tirscr.java.crypto.weak-hash")
     assert hash_f.severity.value == "High" and hash_f.cwe == "CWE-916"
     assert all("2025" in f.owasp_mapping for f in found)
+
+
+def test_tirscr_scans_markdown_code_fences_and_avoids_sqli_secret_fp(tmp_path: Path) -> None:
+    tirscr_backend = str(Path(__file__).resolve().parent.parent / "TIRscr" / "backend")
+    if tirscr_backend not in sys.path:
+        sys.path.insert(0, tirscr_backend)
+    from app.engines.orchestrator import ScanOrchestrator
+
+    proj = tmp_path / "ART-1234ABCD_code-17"
+    proj.mkdir()
+    (proj / "sample.md").write_text(
+        "## Vulnerable\n"
+        "```python\n"
+        "import jwt, random, ctypes\n"
+        'app.secret_key = "dev-secret-key"\n'
+        'db.execute(f"SELECT * FROM users WHERE username=\'{u}\' AND password=\'{p}\'")\n'
+        'jwt.decode(tok, options={"verify_signature": False})\n'
+        "def admin():\n"
+        "    # separate endpoint\n"
+        "    # padding line 1\n"
+        "    # padding line 2\n"
+        "    # padding line 3\n"
+        '    return jwt.decode(tok, key, algorithms=["HS256", "none"])\n'
+        "reset_token = str(random.randint(1000, 9999))\n"
+        "ctypes.memmove(buf, data, len(data))\n"
+        "```\n"
+        "```javascript\n"
+        "const q = `SELECT * FROM users WHERE username='${u}' AND password='${p}'`;\n"
+        "const user = new User(req.body);\n"
+        "res.redirect(next);\n"
+        'res.cookie("sid", id);\n'
+        "```\n",
+        encoding="utf-8",
+    )
+    res = ScanOrchestrator().run_scan(proj)
+    rule_ids = {f["rule_id"] for f in res["findings"]}
+    assert "tirscr.py.sqli.dynamic-execute" in rule_ids
+    assert "tirscr.py.jwt.verify-disabled" in rule_ids
+    assert "tirscr.py.jwt.alg-none" in rule_ids
+    assert "tirscr.py.crypto.weak-prng" in rule_ids
+    assert "tirscr.py.buffer.ctypes-memmove" in rule_ids
+    assert "tirscr.js.sqli.dynamic" in rule_ids
+    assert "tirscr.js.mass-assignment" in rule_ids
+    assert "tirscr.js.open-redirect" in rule_ids
+    assert "tirscr.js.cookie.insecure" in rule_ids
+
+    # Only app.secret_key is a secret; SQLi template lines must NOT be flagged as CWE-798
+    secret_hits = [f for f in res["findings"] if f["rule_id"] == "tirscr.secrets.hardcoded"]
+    assert len(secret_hits) == 1
+    assert secret_hits[0]["line_start"] == 4
+
+    # Normalizer strips ART- prefix, uses safe UID-only CLI PoC (no shell interpolation), and gives CWE-specific expected text
+    norm = normalize_payload("tirscr", res, engagement_id="ENG-1", run_id="RUN-1", job_id="JOB-1")
+    assert all("ART-" not in f.asset for f in norm)
+    assert all(f.poc_command.startswith("tirshield show ") for f in norm)
+    sec_norm = next(f for f in norm if f.engine_finding_id == "tirscr.secrets.hardcoded")
+    assert "environment variables or a secret manager" in sec_norm.poc_expected
+

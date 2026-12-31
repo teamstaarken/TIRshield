@@ -50,4 +50,6 @@ def mask_secret(secret_value: str, visible_prefix: int = 4, visible_suffix: int 
     length = len(secret_value)
     if length <= visible_prefix + visible_suffix:
         return "*" * length
-    return f"{secret_value[:visible_prefix]}{'*' * (length - visible_prefix - visible_suffix)}{secret_value[-visible_suffix:]}"
+    prefix = secret_value[:visible_prefix] if visible_prefix > 0 else ""
+    suffix = secret_value[-visible_suffix:] if visible_suffix > 0 else ""
+    return f"{prefix}{'*' * (length - visible_prefix - visible_suffix)}{suffix}"

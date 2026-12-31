@@ -23,7 +23,10 @@ class Confidence(str, Enum):
 class ValidationStatus(str, Enum):
     POTENTIAL = "Potential"
     CONFIRMED = "Confirmed"
+    REQUIRES_REVIEW = "Requires Review"
     FALSE_POSITIVE = "False Positive"
+    ACCEPTED_RISK = "Accepted Risk"
+    SUPPRESSED = "Suppressed"
 
 
 class RemediationStatus(str, Enum):
@@ -61,6 +64,21 @@ class Finding(BaseModel):
     remediation_status: RemediationStatus = RemediationStatus.OPEN
     source_engine: str = "TIRscr"
     rule_id: Optional[str] = None
+    rule_version: str = "1.2.0"
+    artifact_kind: str = "source"  # source | doc_snippet | config
+    cvss_vector: str = ""
+    cvss_score: Optional[float] = None
+    fingerprint: str = ""
+    severity_rationale: str = ""
+    source_to_sink: str = ""
+    security_controls_observed: str = ""
+    remediation_example: str = ""
+    retest_instructions: str = ""
+    references: List[str] = Field(default_factory=list)
+    lifecycle_status: str = "New"
+    owner: str = ""
+    target_date: str = ""
+    occurrences: List[str] = Field(default_factory=list)
     is_secret: bool = False
     manual_notes: Optional[str] = None
     poc_template: Optional[str] = None

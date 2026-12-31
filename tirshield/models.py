@@ -88,8 +88,11 @@ class RunStatus(str, Enum):
 class FindingStatus(str, Enum):
     OPEN = "Open"
     CONFIRMED = "Confirmed"
+    POTENTIAL = "Potential"
     FALSE_POSITIVE = "False Positive"
     NEEDS_REVIEW = "Needs Review"
+    ACCEPTED_RISK = "Accepted Risk"
+    SUPPRESSED = "Suppressed"
     FIXED = "Fixed"
     INFORMATIONAL = "Informational"
 
@@ -193,6 +196,18 @@ class UnifiedFinding(BaseModel):
     reproduction_sequence: list[str] = Field(default_factory=list)
     retest_procedure: str = ""
     remediation_example: str = ""
+    confidence: str = ""
+    rule_version: str = ""
+    artifact_kind: str = ""
+    cvss_vector: str = ""
+    fingerprint: str = ""
+    severity_rationale: str = ""
+    source_to_sink: str = ""
+    security_controls_observed: str = ""
+    lifecycle_status: str = ""
+    owner: str = ""
+    target_date: str = ""
+    references: list[str] = Field(default_factory=list)
     evidence_hash: str = ""
     raw_source_file: str = ""
     analyst_note: str = ""

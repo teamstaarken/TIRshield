@@ -130,6 +130,37 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if final_run.status.value in {"completed", "partial"} else 1
 
 
+def cmd_show(args: argparse.Namespace) -> int:
+    settings = Settings()
+    storage = TIRshieldStorage(settings.db_path, settings.audit_log_path)
+    target_uid = args.finding_id.strip()
+    matches = []
+    for eng in storage.list_engagements():
+        for f in storage.list_findings(eng["id"]):
+            if f.uid == target_uid or f.engine_finding_id == target_uid:
+                matches.append(f)
+    if not matches:
+        print(f"Finding not found: {target_uid}", file=sys.stderr)
+        return 1
+    f = matches[0]
+    if args.json:
+        print(json.dumps(f.model_dump(mode="json"), indent=2))
+        return 0
+    print(f"[{f.severity.value}] {f.title} ({f.uid})")
+    print(f"Engine: {f.engine_id} | Rule: {f.engine_finding_id} | Status: {f.status.value} | Confidence: {f.confidence or 'N/A'}")
+    print(f"Asset: {f.asset} | Location: {f.location}")
+    if f.evidence:
+        print("\n--- Evidence (Redacted) ---")
+        print(f.evidence)
+    if f.remediation:
+        print("\n--- Remediation ---")
+        print(f.remediation)
+    if f.remediation_example:
+        print("\n--- Secure Code Example ---")
+        print(f.remediation_example)
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -170,6 +201,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--format", choices=("html", "pdf", "json", "sarif", "csv", "md"), default="html")
     p_run.add_argument("--out", default="")
     p_run.set_defaults(func=cmd_run)
+
+    p_show = sub.add_parser("show", help="Safely display a stored finding by UID without shell execution.")
+    p_show.add_argument("finding_id", help="Finding UID (or rule ID) to inspect.")
+    p_show.add_argument("--json", action="store_true")
+    p_show.set_defaults(func=cmd_show)
 
     p_srv = sub.add_parser("serve", help="Start the unified TIRshield single-input web portal.")
     p_srv.add_argument("--host", default="127.0.0.1")

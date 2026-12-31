@@ -192,9 +192,9 @@ def test_compliance_and_attack_surface_api_endpoints(tmp_path: Path, monkeypatch
     comp_sqli = map_cwe_to_compliance("CWE-89")
     assert "pci_dss_4" in comp_sqli
     assert "iso_27001_2022" in comp_sqli
-    assert "dpdp_2025" in comp_sqli
+    assert "dpdp_india" in comp_sqli
     assert "rbi_dpsc" in comp_sqli
-    assert "owasp_asvs" in comp_sqli
+    assert "owasp_asvs_v4_0_3" in comp_sqli
 
     db_file = tmp_path / "step8_api.db"
     engine = create_engine(f"sqlite:///{db_file}", connect_args={"check_same_thread": False})
@@ -264,7 +264,7 @@ def test_compliance_and_attack_surface_api_endpoints(tmp_path: Path, monkeypatch
             frameworks = comp.json()["frameworks"]
             assert "pci_dss_4" in frameworks
             assert "iso_27001_2022" in frameworks
-            assert "dpdp_2025" in frameworks
+            assert "dpdp_india" in frameworks
             assert "rbi_dpsc" in frameworks
     finally:
         app.dependency_overrides.clear()

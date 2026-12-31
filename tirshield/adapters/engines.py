@@ -847,9 +847,11 @@ class TIRscrAdapter(EngineAdapter):
             if local_param.is_dir():
                 target_dir = local_param
             elif local_param.suffix.lower() == ".zip":
+                import re as _re
                 from tirshield.security import sanitize_filename
 
-                clean_stem = sanitize_filename(local_param.stem, "source_archive")
+                raw_stem = _re.sub(r"^ART-[A-Fa-f0-9]{8}_", "", local_param.stem)
+                clean_stem = sanitize_filename(raw_stem, "source_archive")
                 target_dir = safe_extract_zip(
                     local_param,
                     output_dir / clean_stem,
@@ -861,9 +863,11 @@ class TIRscrAdapter(EngineAdapter):
                 (src_dir / local_param.name).write_bytes(local_param.read_bytes())
                 target_dir = src_dir
         elif zip_art:
+            import re as _re
             from tirshield.security import sanitize_filename
 
-            clean_stem = sanitize_filename(Path(zip_art.original_name).stem, "source_archive")
+            raw_stem = _re.sub(r"^ART-[A-Fa-f0-9]{8}_", "", Path(zip_art.original_name).stem)
+            clean_stem = sanitize_filename(raw_stem, "source_archive")
             extract_dest = output_dir / clean_stem
             target_dir = safe_extract_zip(
                 Path(zip_art.stored_path),

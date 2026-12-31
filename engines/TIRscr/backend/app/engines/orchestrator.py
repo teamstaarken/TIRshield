@@ -14,9 +14,12 @@ from app.core.config import settings
 from app.core.security import mask_secret
 from app.engines.builtin_sast import BuiltinSastAnalyzer
 from app.engines.cicd_ai_analyzer import CicdAiAnalyzer
+from app.engines.cvss4 import estimate_cvss4
+from app.engines.dynamic_confirm import confirm_findings_safely
 from app.engines.endpoint_extractor import extract_attack_surface
 from app.engines.language_detector import DEFAULT_EXCLUDED_DIRS, ProjectInventory, analyze_project
 from app.engines.mobile_analyzer import MobileAnalyzer
+from app.engines.secret_classifier import classify_secret_line
 from app.engines.sbom import (
     analyze_license_compliance,
     generate_cyclonedx_sbom,
@@ -43,6 +46,10 @@ class ScanOptions:
     enable_interfile: bool = True
     scan_git_history: bool = True
     check_licenses: bool = False
+    exclude_solutions: bool = True
+    enable_dynamic_confirm: bool = False
+    dynamic_confirm_url: str = ""
+    dynamic_confirm_allowed_hosts: List[str] = field(default_factory=list)
     extra_excludes: List[str] = field(default_factory=list)
     engine_timeout_seconds: int = 300
 
@@ -265,21 +272,74 @@ class ScanOrchestrator:
 
         findings, correlation_stats = correlate_and_deduplicate(filtered_raw)
 
+        if opts.enable_dynamic_confirm and opts.dynamic_confirm_url:
+            findings, dc_logs = confirm_findings_safely(
+                findings,
+                opts.dynamic_confirm_url,
+                allowed_hosts=opts.dynamic_confirm_allowed_hosts,
+            )
+            engine_logs.extend(dc_logs)
+
+        git_commit_sha = ""
+        if (target_dir / ".git").exists():
+            try:
+                gp = subprocess.run(
+                    ["git", "-C", str(target_dir), "rev-parse", "--short=12", "HEAD"],
+                    capture_output=True, text=True, check=False, timeout=5,
+                )
+                if gp.returncode == 0:
+                    git_commit_sha = gp.stdout.strip()
+            except Exception:
+                pass
+
         serialized_findings = []
         for f in findings:
             f.compliance = map_cwe_to_compliance(f.cwe)
+            if not f.cvss_vector or f.cvss_score is None:
+                est = estimate_cvss4(
+                    f.cwe,
+                    f.severity,
+                    f.validation_status,
+                    controls_present=bool(f.security_controls_observed and "downgraded" in f.severity_rationale.lower()),
+                )
+                f.cvss_vector = est.vector
+                f.cvss_score = est.score
+                if not f.severity_rationale or f.severity_rationale.startswith(("AST rule ", "Contextual rule ")):
+                    f.severity_rationale = est.rationale
             serialized_findings.append(f.model_dump(mode="json"))
 
         compliance_summary = summarize_compliance(serialized_findings)
         vex = generate_cyclonedx_vex(sbom, serialized_findings, project_name=inventory.project_name)
+        db_meta = settings.load_db_metadata()
+        excluded_solution_files = sorted(
+            str(p.relative_to(target_dir)).replace("\\", "/")
+            for p in target_dir.rglob("*")
+            if p.is_file() and opts.exclude_solutions and p.name.lower() in {"solution.md", "solutions.md", "solution.js", "solution.py", "solution.go", "solution.java", "solution.php"}
+        )
 
+        correlation_stats["suppressed_count"] = suppressed_count
+        correlation_stats["raw_before_suppression"] = len(raw_findings)
         return {
             "project": inventory.__dict__,
             "offline_mode": opts.offline_mode,
-            "db_metadata": settings.load_db_metadata(),
+            "db_metadata": db_meta,
+            "scope_metadata": {
+                "languages": inventory.languages,
+                "files_count": inventory.total_files,
+                "git_commit_sha": git_commit_sha,
+                "git_history_scanned": bool((target_dir / ".git").exists() and opts.scan_git_history),
+                "excluded_solution_files": excluded_solution_files[:100],
+                "dynamic_confirm_enabled": bool(opts.enable_dynamic_confirm and opts.dynamic_confirm_url),
+                "osv_db_updated_at": str(db_meta.get("osv_updated_at") or db_meta.get("last_updated") or "offline cache not populated"),
+            },
+            "sbom_summary": {
+                "cyclonedx_components": len(sbom.get("components", [])),
+                "spdx_packages": len(spdx.get("packages", [])),
+            },
             "engines_available": self.check_installed_engines(),
             "engine_logs": engine_logs,
             "correlation": correlation_stats,
+            "reconciliation": correlation_stats,
             "suppressed_count": suppressed_count,
             "dependencies_count": len(sbom.get("components", [])),
             "sbom": sbom,
@@ -474,7 +534,7 @@ class ScanOrchestrator:
         return findings
 
     def _run_sast(self, target_dir: Path, opts: ScanOptions) -> Tuple[List[Finding], str]:
-        builtin_findings = BuiltinSastAnalyzer().scan(target_dir)
+        builtin_findings = BuiltinSastAnalyzer().scan(target_dir, exclude_solutions=opts.exclude_solutions)
 
         engine_bin = "opengrep" if shutil.which("opengrep") else ("semgrep" if shutil.which("semgrep") else None)
         if not engine_bin:
@@ -572,6 +632,8 @@ class ScanOrchestrator:
         for path in target_dir.rglob("*"):
             if any(part in excludes for part in path.parts) or not path.is_file() or path.name == ".tirscr-ignore":
                 continue
+            if opts.exclude_solutions and path.name.lower() in {"solution.md", "solutions.md", "solution.js", "solution.py", "solution.go", "solution.java", "solution.php"}:
+                continue
             try:
                 lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
             except OSError:
@@ -582,37 +644,46 @@ class ScanOrchestrator:
                 if line.strip().startswith(("#", "//", "/*", "*", "--")):
                     continue
                 if not gitleaks_used:
-                    for title, pattern, cwe in SECRET_PATTERNS:
-                        match = pattern.search(line)
-                        if match:
-                            counter += 1
-                            masked_line = line.replace(match.group(0), mask_secret(match.group(0)))
-                            val_low = match.group(0).lower()
-                            is_demo_val = any(tok in val_low for tok in ("test@", "example", "changeme", "dummy", "placeholder", "your_")) or path.name.lower().startswith("safe.")
-                            findings.append(
-                                Finding(
-                                    finding_id=f"TIR-SEC-{counter:04d}",
-                                    vulnerability_name=title,
-                                    severity=Severity.MEDIUM if is_demo_val else Severity.HIGH,
-                                    cwe=cwe,
-                                    owasp_mapping="A07:2025 - Authentication Failures",
-                                    affected_file=rel,
-                                    line_start=line_no,
-                                    line_end=line_no,
-                                    code_snippet=masked_line.strip(),
-                                    description=(
-                                        f"Potential exposed credential or key material detected ({title})."
-                                        + (" Value/file appears to be a test or demo placeholder; verify it is never reused in production." if is_demo_val else "")
-                                    ),
-                                    impact="Unauthorized access to infrastructure, databases, or third-party APIs.",
-                                    attack_scenario="An attacker with repository or artifact access extracts the secret and authenticates.",
-                                    recommendation="Revoke/rotate the exposed credential immediately and migrate secrets to a vault or environment variables.",
-                                    confidence=Confidence.LOW if is_demo_val else Confidence.MEDIUM,
-                                    source_engine="TIRscr-Secrets",
-                                    rule_id="tirscr.secrets.hardcoded",
-                                    is_secret=True,
-                                )
+                    s_cls = classify_secret_line(line, file_name=path.name)
+                    if s_cls is not None:
+                        counter += 1
+                        if s_cls.classification == "provider_key":
+                            masked_line = line.replace(s_cls.matched_text, mask_secret(s_cls.matched_text, 4, 0))
+                        else:
+                            redacted_assign = re.sub(
+                                r"""(['"])([^'"\r\n]+)\1""",
+                                r'\1***REDACTED***\1',
+                                s_cls.matched_text,
+                                count=1,
                             )
+                            masked_line = line.replace(s_cls.matched_text, redacted_assign)
+                        findings.append(
+                            Finding(
+                                finding_id=f"TIR-SEC-{counter:04d}",
+                                vulnerability_name=s_cls.title,
+                                severity=s_cls.severity,
+                                cwe=s_cls.cwe,
+                                owasp_mapping="A07:2025 - Authentication Failures" if s_cls.cwe == "CWE-798" else "A04:2025 - Cryptographic Failures",
+                                affected_file=rel,
+                                line_start=line_no,
+                                line_end=line_no,
+                                code_snippet=masked_line.strip(),
+                                description=f"Classified as '{s_cls.classification}' ({s_cls.title}). {s_cls.rationale}",
+                                impact="Unauthorized access to infrastructure, databases, or third-party APIs if credential is valid.",
+                                attack_scenario="An attacker with repository or artifact access extracts and replays the literal credential.",
+                                recommendation="Revoke/rotate any real credential immediately and inject secrets from environment variables or a secret manager (Vault / AWS Secrets Manager / Key Vault).",
+                                confidence=s_cls.confidence,
+                                validation_status=s_cls.validation_status,
+                                severity_rationale=s_cls.rationale,
+                                security_controls_observed="No env-var or secret-manager indirection observed on assignment." if s_cls.classification != "placeholder_value" else "Appears to be a placeholder/test literal; verify production override.",
+                                remediation_example='api_key = os.environ["API_KEY"]  # Fail closed if unset; inject via secret manager',
+                                retest_instructions="Remove literal, rotate credential, and re-run TIRscr to confirm zero CWE-798 findings at this line.",
+                                references=[f"https://cwe.mitre.org/data/definitions/{s_cls.cwe.split('-')[-1]}.html", "https://owasp.org/Top10/"],
+                                source_engine="TIRscr-Secrets",
+                                rule_id="tirscr.secrets.hardcoded",
+                                is_secret=True,
+                            )
+                        )
 
                 if opts.enable_pii:
                     pii_checks = [

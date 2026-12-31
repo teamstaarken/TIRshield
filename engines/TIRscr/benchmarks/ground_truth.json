@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0",
+  "description": "Curated TIRscr precision/recall regression benchmark covering core SAST, taint, secrets, IaC, K8s, Terraform, CI/CD, and LLM rules.",
+  "out_of_scope_notes": [
+    "challenge-32 (unlimited coupon stacking without uniqueness table) is documented as a semantic business-logic control gap requiring manual review."
+  ],
+  "cases": [
+    {
+      "id": "BM-PY-SQLI",
+      "language": "python",
+      "filename": "vuln_sqli.py",
+      "content": "def f(cursor, request):\n    u = request.args.get('u')\n    cursor.execute(f\"SELECT * FROM users WHERE name='{u}'\")\n",
+      "expect_rules": ["tirscr.py.sqli.dynamic-execute"],
+      "forbid_rules": ["tirscr.secrets.hardcoded"]
+    },
+    {
+      "id": "BM-PY-SAFE-SQL",
+      "language": "python",
+      "filename": "safe_sql.py",
+      "content": "def f(cursor, u):\n    cursor.execute(\"SELECT * FROM users WHERE name=%s\", (u,))\n",
+      "expect_rules": [],
+      "forbid_rules": ["tirscr.py.sqli.dynamic-execute", "tirscr.secrets.hardcoded"]
+    },
+    {
+      "id": "BM-PY-REDIRECT",
+      "language": "python",
+      "filename": "redirect.py",
+      "content": "def home(request):\n    url = request.args.get('next')\n    return redirect(url)\n",
+      "expect_rules": ["tirscr.py.open-redirect.taint-flow"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-PY-XXE",
+      "language": "python",
+      "filename": "xxe.py",
+      "content": "def parse(xml_data):\n    p = etree.XMLParser(resolve_entities=True)\n    return etree.fromstring(xml_data, p)\n",
+      "expect_rules": ["tirscr.py.xxe.xmlparser-entities"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-PY-XPROC",
+      "language": "python",
+      "filename": "xproc.py",
+      "content": "def helper(cmd):\n    os.system(cmd)\ndef route(request):\n    c = request.args.get('c')\n    helper(c)\n",
+      "expect_rules": ["tirscr.py.cmdi.taint-flow"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-JS-SSRF",
+      "language": "javascript",
+      "filename": "ssrf.js",
+      "content": "app.get('/f', async (req, res) => {\n  const url = req.query.url;\n  const r = await axios.get(url);\n});\n",
+      "expect_rules": ["tirscr.js.ssrf.taint-flow"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-JS-HOST",
+      "language": "javascript",
+      "filename": "reset.js",
+      "content": "const link = `http://${req.headers.host}/reset-password?t=1`;\n",
+      "expect_rules": ["tirscr.js.host-header-reset"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-JAVA-SQLI",
+      "language": "java",
+      "filename": "UserCtrl.java",
+      "content": "class U { void g(@RequestParam String orderBy) { String query = \"SELECT * FROM users ORDER BY \" + orderBy; jdbcTemplate.queryForList(query); } }\n",
+      "expect_rules": ["tirscr.java.sqli.jdbctemplate"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-PHP-UNSER",
+      "language": "php",
+      "filename": "main.php",
+      "content": "<?php\n$data = $_POST['data'];\n$u = @unserialize($data);\n",
+      "expect_rules": ["tirscr.php.deserialization.taint-flow"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-GO-FIBER-XSS",
+      "language": "go",
+      "filename": "fiber.go",
+      "content": "package main\nfunc f(c *fiber.Ctx, u string) error { return c.Type(\"html\").SendString(fmt.Sprintf(\"<h1>%s</h1>\", u)) }\n",
+      "expect_rules": ["tirscr.go.fiber.xss"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-GO-SAFE-XSS",
+      "language": "go",
+      "filename": "safe_xss.go",
+      "content": "package main\nfunc h(w http.ResponseWriter, r *http.Request) { fmt.Fprintf(w, \"<p>%s</p>\", html.EscapeString(r.URL.Query().Get(\"q\"))) }\n",
+      "expect_rules": [],
+      "forbid_rules": ["tirscr.go.xss.reflected"]
+    },
+    {
+      "id": "BM-SH-GLOB",
+      "language": "shell",
+      "filename": "check.sh",
+      "content": "#!/bin/bash\nif [[ $SECURE_PASSWORD == $1 ]]; then echo ok; fi\n",
+      "expect_rules": ["tirscr.sh.glob-password-bypass"],
+      "forbid_rules": ["tirscr.sh.unquoted-var-test"]
+    },
+    {
+      "id": "BM-DOCKER-NONROOT",
+      "language": "dockerfile",
+      "filename": "Dockerfile",
+      "content": "FROM python:3.12-slim AS builder\nRUN pip list\nFROM python:3.12-slim\nUSER 10001\n",
+      "expect_rules": [],
+      "forbid_rules": ["tirscr.docker.root-user"]
+    },
+    {
+      "id": "BM-K8S-PRIV",
+      "language": "kubernetes",
+      "filename": "pod.yaml",
+      "content": "apiVersion: v1\nkind: Pod\nspec:\n  containers:\n  - name: app\n    securityContext:\n      privileged: true\n",
+      "expect_rules": ["staarken.k8s.privileged-container"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-TF-CIDR",
+      "language": "terraform",
+      "filename": "sg.tf",
+      "content": "ingress {\n  cidr_blocks = [\"0.0.0.0/0\"]\n}\n",
+      "expect_rules": ["staarken.tf.open-ingress-cidr"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-LLM-AGENCY",
+      "language": "python",
+      "filename": "agent.py",
+      "content": "agent = create_agent(allow_dangerous_tools=True)\n",
+      "expect_rules": ["staarken.ai.llm.excessive-agency"],
+      "forbid_rules": []
+    },
+    {
+      "id": "BM-C-CAST",
+      "language": "c",
+      "filename": "price.c",
+      "content": "int main() { unsigned int total_u = 10; int total_s = (int) total_u; return total_s; }\n",
+      "expect_rules": ["tirscr.c.int-overflow.narrowing-cast"],
+      "forbid_rules": []
+    }
+  ]
+}

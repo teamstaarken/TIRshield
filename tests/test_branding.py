@@ -23,7 +23,7 @@ def test_staarken_logo_and_tagline_in_ui_and_reports(tmp_path: Path) -> None:
     idx_html = (WORKSPACE_ROOT / "tirshield" / "web" / "templates" / "index.html").read_text(encoding="utf-8")
     assert "/static/Logo_Staarken.webp" in idx_html
     assert BRAND_TAGLINE in idx_html
-    assert "styles.css?v=1.5.0" in idx_html and "app.js?v=1.5.0" in idx_html
+    assert "styles.css?v=1.6.0" in idx_html and "app.js?v=1.6.0" in idx_html
 
     eng = EngagementRecord(id="ENG-BR", name="Brand Test", client="Client")
     bundle = build_report_bundle(eng, [], [], [])
