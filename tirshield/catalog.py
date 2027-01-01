@@ -1,4 +1,4 @@
-"""Declarative capability catalog and logical phase workflow planner for all 11 TIR tools."""
+"""Declarative capability catalog and logical phase workflow planner for all 15 TIR tools."""
 
 from __future__ import annotations
 
@@ -36,6 +36,11 @@ HANDOFF_RULES: list[dict[str, str]] = [
         "from": "tirinfra",
         "to": "staarken_ai",
         "description": "Forwards infrastructure asset, VLAN segmentation, OT-protection, and attack-path findings for executive correlation.",
+    },
+    {
+        "from": "tirfirewall",
+        "to": "staarken_ai",
+        "description": "Forwards multi-vendor firewall rulebase, CIS/CERT-In compliance, VPN/admin, and CVE findings for correlation.",
     },
     {
         "from": "tirad",
@@ -448,7 +453,7 @@ TOOL_CATALOG: list[dict[str, Any]] = [
                 "key": "target",
                 "label": "Target URL(s) or Domain(s)",
                 "type": "textarea",
-                "placeholder": "e.g. https://sokv2.example.com\nhttps://api-sok.example.com (one per line or comma-separated)",
+                "placeholder": "e.g. https://app.example.com\nhttps://api.example.com (one per line or comma-separated)",
                 "required": True,
                 "help": "Supports multiple hosts (front-end SPA + API backend) in isolated per-host scans. Bare domains promote to https://<domain>.",
             },
@@ -471,9 +476,9 @@ TOOL_CATALOG: list[dict[str, Any]] = [
                 "type": "select",
                 "default": "tirweb_checklist_v1.yaml",
                 "options": [
-                    {"value": "tirweb_checklist_v1.yaml", "label": "Full Web Checklist (v1)"},
-                    {"value": "tirweb_api_v1.yaml", "label": "API Security Checklist (v1)"},
-                    {"value": "tirweb_wstg_v42_full.yaml", "label": "OWASP WSTG v4.2 Full"},
+                    {"value": "tirweb_checklist_v1.yaml", "label": "Core Web Checklist (v1 · 42 checks)"},
+                    {"value": "tirweb_api_v1.yaml", "label": "API Security Checklist (v1 · 14 checks)"},
+                    {"value": "tirweb_wstg_v42_full.yaml", "label": "OWASP WSTG v4.2 Full (99 checks · wired)"},
                 ],
             },
             {
@@ -720,6 +725,77 @@ TOOL_CATALOG: list[dict[str, Any]] = [
                     {"value": "insecure", "label": "Vulnerable Reference Manifest"},
                     {"value": "secure", "label": "Hardened Reference Manifest"},
                 ],
+            },
+        ],
+    },
+    {
+        "engine_id": "tirfirewall",
+        "name": "TIRfirewall",
+        "subtitle": "Multi-Vendor Firewall Audit",
+        "category": "Firewall & NSPM",
+        "badge": "FW",
+        "phase": 2,
+        "description": "Read-only offline firewall rulebase, admin, VPN, logging, WAF, and CIS/CERT-In/NIST 800-41 audit across 29 registered platforms (FortiGate, Palo Alto, ASA, Check Point, Sophos, SRX, pfSense, OPNsense, MikroTik, F5 AWAF + 5 cloud + 9 manual).",
+        "fields": [
+            {
+                "key": "action",
+                "label": "TIRfirewall Action",
+                "type": "select",
+                "default": "assess",
+                "options": [
+                    {"value": "assess", "label": "Full Offline Assessment (PDF/Excel/HTML/CSV/JSON)"},
+                    {"value": "readiness", "label": "Pre-Assessment Readiness & Parser Coverage"},
+                    {"value": "hygiene", "label": "Rulebase Hygiene Analysis"},
+                    {"value": "simulate", "label": "Hypothetical Flow Simulation (M29)"},
+                    {"value": "diff", "label": "Configuration Drift Diff (2 configs)"},
+                    {"value": "vendors", "label": "List 29 Supported Vendor Platforms"},
+                ],
+            },
+            {
+                "key": "config_path",
+                "label": "Firewall Config File / Archive",
+                "type": "file_path",
+                "accept": ".conf,.cfg,.xml,.json,.rsc,.set,.txt,.zip",
+                "placeholder": "Upload firewall backup/export or enter local path",
+                "help": "Required for assess/readiness/hygiene/simulate/diff (not required for vendors).",
+            },
+            {
+                "key": "compare_config_path",
+                "label": "Comparison Config File (diff action only)",
+                "type": "file_path",
+                "accept": ".conf,.cfg,.xml,.json,.rsc,.set,.txt,.zip",
+                "placeholder": "Updated/remediated config for drift diff",
+            },
+            {
+                "key": "vendor",
+                "label": "Vendor Override (optional)",
+                "type": "text",
+                "placeholder": "Auto-detect if blank (e.g. fortigate, paloalto, cisco_asa)",
+            },
+            {
+                "key": "baseline",
+                "label": "Baseline Profile (optional)",
+                "type": "select",
+                "default": "",
+                "options": [
+                    {"value": "", "label": "Default / Auto"},
+                    {"value": "enterprise_perimeter", "label": "Enterprise Perimeter"},
+                    {"value": "branch_office", "label": "Branch Office"},
+                    {"value": "datacenter_internal", "label": "Datacenter Internal"},
+                    {"value": "pci_cde", "label": "PCI-DSS CDE"},
+                ],
+            },
+            {"key": "src_ip", "label": "Source IP (simulate only)", "type": "text", "placeholder": "e.g. 1.2.3.4"},
+            {"key": "dst_ip", "label": "Destination IP (simulate only)", "type": "text", "placeholder": "e.g. 192.168.100.10"},
+            {"key": "port", "label": "Destination Port (simulate only)", "type": "text", "placeholder": "e.g. 443"},
+            {"key": "proto", "label": "Protocol (simulate only)", "type": "text", "default": "tcp", "placeholder": "tcp / udp / icmp"},
+            {"key": "in_zone", "label": "Ingress Zone (simulate optional)", "type": "text", "placeholder": "e.g. WAN"},
+            {"key": "out_zone", "label": "Egress Zone (simulate optional)", "type": "text", "placeholder": "e.g. DMZ"},
+            {
+                "key": "allow_unencrypted_vault",
+                "label": "Allow unencrypted local workspace vault (audited opt-out)",
+                "type": "checkbox",
+                "default": False,
             },
         ],
     },

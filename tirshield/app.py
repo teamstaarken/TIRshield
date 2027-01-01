@@ -32,6 +32,7 @@ import httpx
 from tirshield.orchestrator import OrchestrationEngine
 from tirshield.reporting import (
     build_report_bundle,
+    compute_run_diff,
     render_csv_report,
     render_html_report,
     render_markdown_report,
@@ -69,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title=APP_NAME,
         version=APP_VERSION,
-        description="Unified orchestration engine, adapter layer, and reporting platform for 14 TIR engines.",
+        description="Unified orchestration engine, adapter layer, and reporting platform for 15 TIR engines.",
         lifespan=lifespan,
     )
     app.state.settings = cfg
@@ -248,6 +249,54 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except (OSError, ValueError):
                 files_deleted = False
         return {"deleted": True, "files_deleted": files_deleted}
+
+    @app.get("/api/engagements/{engagement_id}/runs/diff")
+    def diff_runs(
+        engagement_id: str,
+        base_run_id: str = Query(..., description="Baseline run ID"),
+        target_run_id: str = Query(..., description="Comparison run ID"),
+    ) -> dict[str, Any]:
+        from tirshield.normalizer import normalize_report_file
+
+        if not storage.get_engagement(engagement_id):
+            raise HTTPException(status_code=404, detail="Engagement not found.")
+        runs = {r.id: r for r in storage.list_runs(engagement_id)}
+        base_run = runs.get(base_run_id)
+        target_run = runs.get(target_run_id)
+        if not base_run or not target_run:
+            raise HTTPException(status_code=404, detail="One or both run IDs not found in this engagement.")
+
+        def _load_run_snapshot(rid: str, jobs_list: list[Any]) -> list[Any]:
+            snaps: list[Any] = []
+            seen_files: set[str] = set()
+            for jb in jobs_list:
+                for rp in jb.report_paths or []:
+                    if str(rp).lower().endswith(".json") and str(rp) not in seen_files and Path(rp).is_file():
+                        seen_files.add(str(rp))
+                        try:
+                            snaps.extend(
+                                normalize_report_file(
+                                    jb.engine_id,
+                                    Path(rp),
+                                    engagement_id=engagement_id,
+                                    run_id=rid,
+                                    job_id=jb.id,
+                                )
+                            )
+                        except Exception:
+                            continue
+            return snaps if snaps else storage.list_findings(engagement_id, run_id=rid)
+
+        b_jobs = storage.list_jobs(base_run_id)
+        t_jobs = storage.list_jobs(target_run_id)
+        return compute_run_diff(
+            base_run,
+            target_run,
+            _load_run_snapshot(base_run_id, b_jobs),
+            _load_run_snapshot(target_run_id, t_jobs),
+            b_jobs,
+            t_jobs,
+        )
 
     # --- Artifact Upload ---
     @app.post("/api/engagements/{engagement_id}/artifacts", status_code=201)

@@ -1,0 +1,22 @@
+{
+  "Firewall": {
+    "FirewallName": "aws-prod-netfw",
+    "FirewallArn": "arn:aws:network-firewall:ap-south-1:111122223333:firewall/aws-prod-netfw",
+    "DeleteProtection": false,
+    "SubnetMappings": [{"SubnetId": "subnet-1111"}],
+    "EncryptionConfiguration": {"Type": "AWS_OWNED_KMS_KEY"}
+  },
+  "FirewallPolicy": {
+    "StatelessDefaultActions": ["aws:pass"],
+    "StatelessFragmentDefaultActions": ["aws:pass"],
+    "StatefulEngineOptions": {"RuleOrder": "DEFAULT_ACTION_ORDER"}
+  },
+  "LoggingConfiguration": {
+    "LogDestinationConfigs": [{"LogType": "FLOW", "LogDestination": {"bucket": "my-fw-logs"}}]
+  },
+  "iam_wildcard_principals": ["*"],
+  "region": "ap-south-1",
+  "StatefulRules": [
+    {"Action": "PASS", "Header": {"Source": "ANY", "Destination": "ANY", "Protocol": "IP", "DestinationPort": "ANY"}, "RuleOptions": {"sid": "101"}}
+  ]
+}

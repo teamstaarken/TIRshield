@@ -17,7 +17,7 @@ build/
 *.pdf
 *.sarif
 
-# Keep all 11 isolated backend engines out of this orchestration repo
+# Keep all 15 isolated backend engines out of this orchestration repo
 # (See engines.manifest.json for their separate repos & venv setup)
 /SIIG/
 /staarken-ai/
@@ -29,6 +29,7 @@ build/
 /TIRscr/
 /TIRtcp/
 /TIRinfra/
+/TIRfirewall/
 /TIRad/
 /TIRai/
 /TIRweb/

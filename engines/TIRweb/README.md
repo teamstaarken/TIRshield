@@ -52,24 +52,30 @@ tirweb validate --checklist rules/tirweb_api_v1.yaml
 # 2. Scaffold starter YAML configuration templates
 tirweb init-config --out-dir ./configs
 
-# 3. Discover API endpoints from specs + captures
-tirweb discover --target https://aora-demo.docked.in `
+# 3. Discover API endpoints from specs + captures (replace with an authorized target or local lab)
+tirweb discover --target https://example.com `
   --spec samples/openapi_sample.yaml `
   --graphql-schema samples/graphql_sample.graphql `
   --proto samples/service_sample.proto `
   --har samples/sample_traffic.har `
   --out inventory.json
-https://aora-demo.docked.in
+
 # 4. Run Safe-Active Web + API scan with persistence & multi-format reports
-tirweb scan --target https://aora-demo.docked.in `
+tirweb scan --target https://example.com `
   --checklist rules/tirweb_api_v1.yaml `
-  --client "Enterprise Client" `
+  --client "Example Client" `
   --profile bfsi_fintech `
   --mode safe_active `
   --spec samples/openapi_sample.yaml `
   --identities samples/identities_sample.yaml `
   --db tirweb.db `
   --out report.html --json-out report.json --sarif-out findings.sarif --csv-out findings.csv
+
+# Safe practice lab targets (only test systems you own or have written authorization for):
+#   - https://example.com                  (benign baseline)
+#   - http://127.0.0.1:3000                (local OWASP Juice Shop)
+#   - http://127.0.0.1:8888                (local OWASP crAPI)
+#   - http://127.0.0.1:8080/WebGoat        (local OWASP WebGoat)
 
 # 5. Export Executive PDF & Interactive Posture Dashboard
 tirweb report --input report.json --client "Enterprise Client" --out report.pdf

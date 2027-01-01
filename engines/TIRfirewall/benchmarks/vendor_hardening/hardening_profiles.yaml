@@ -1,0 +1,13 @@
+schema_version: "1.0.0"
+note: "Vendor hardening baseline templates supplementing automated engines."
+profiles:
+  fortigate:
+    management: ["Disable HTTP/Telnet/FGFM on WAN", "Enable TLS 1.2+ only", "Configure trusted hosts /32", "Enable pre-login banner", "Enable admin lockout"]
+    vpn: ["Use IKEv2", "Disable Aggressive Mode", "Enforce AES256-GCM + DH19/20 + PFS", "Enforce SSL-VPN MFA & TLS 1.2+"]
+    logging: ["Forward to FortiAnalyzer/SIEM over TLS", "Enable logtraffic=all on rules", "Configure authenticated NTP"]
+  paloalto:
+    management: ["Restrict permitted-ip list", "Disable HTTP/Telnet", "Enforce 14-char password complexity", "Idle timeout <= 10 min"]
+    policy: ["Use App-ID instead of application=any", "Attach Threat Prevention + URL + WildFire profile group", "Log at session end"]
+  cisco_asa:
+    management: ["ssh version 2", "Disable telnet & SNMPv2c", "Restrict ssh/http management ACLs", "Configure AAA TACACS+/RADIUS"]
+    vpn: ["Prefer IKEv2 over IKEv1", "Remove DES/3DES/MD5/SHA1/DH2/DH5", "Enable PFS"]

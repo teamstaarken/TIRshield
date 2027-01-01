@@ -32,6 +32,7 @@ _ANDROID_EXTS = {".apk", ".aab", ".apks", ".xapk"}
 _IOS_EXTS = {".ipa"}
 _THICK_EXTS = {".exe", ".dll", ".msi", ".asar", ".pcap", ".pcapng", ".dmp"}
 _DB_EXTS = {".sqlite", ".sqlite3", ".db"}
+_FIREWALL_EXTS = {".conf", ".cfg", ".rsc", ".set"}
 _WEB_SPEC_EXTS = {".graphql", ".gql", ".proto", ".har"}
 _SOURCE_EXTS = {".zip", ".tar", ".gz", ".tgz", ".py", ".js", ".ts", ".java", ".php", ".go", ".cs", ".rb"}
 _CONFIG_EXTS = {".yaml", ".yml", ".json"}
@@ -48,13 +49,17 @@ def detect_artifact_kind(file_path: Path) -> str:
         return "thick_client_artifact"
     if ext in _DB_EXTS:
         return "database_file"
+    if ext in _FIREWALL_EXTS:
+        return "firewall_config"
     if ext in _WEB_SPEC_EXTS:
         return "api_spec"
     if ext == ".xml":
         try:
-            head = file_path.read_text(encoding="utf-8", errors="ignore")[:2048].lower()
+            head = file_path.read_text(encoding="utf-8", errors="ignore")[:4096].lower()
             if "<nmaprun" in head:
                 return "nmap_xml"
+            if any(tok in head for tok in ("<pfsense", "<opnsense", "<config>\n  <devices>", "<entry name=", "pan-os", "sophos", "fw-policy")):
+                return "firewall_config"
         except OSError:
             pass
     if ext == ".zip":
@@ -85,6 +90,8 @@ def _sniff_structured_kind(file_path: Path) -> str | None:
         return "llm_manifest"
     if any(k in low for k in ("ad_snapshot", "tirad", "tirnet", "segmentation_snapshot", "entra_snapshot")):
         return "thick_client_snapshot"
+    if any(tok in low for tok in ("fortigate", "fortios", "checkpoint", "big-ip", "awaf", "aws_netfw", "network_firewall", "policy_package", "nsx-t")):
+        return "firewall_config"
     if any(k in low for k in ("aws", "azure", "gcp", "kubernetes", "k8s", "iam")) and (
         "cloud" in file_path.name.lower() or "scope_id" in low or "subscription_id" in low
     ):
@@ -200,6 +207,8 @@ def build_routing_plan(
             add_signal("tircloud", 0.90, f"Cloud posture snapshot uploaded ({art.original_name})", artifact_name=art.original_name)
         elif kind == "nmap_xml":
             add_signal("tirinfra", 0.95, f"Nmap XML inventory uploaded ({art.original_name})", artifact_name=art.original_name)
+        elif kind == "firewall_config":
+            add_signal("tirfirewall", 0.96, f"Firewall configuration artifact uploaded ({art.original_name})", artifact_name=art.original_name)
         elif kind in {"source_archive", "source_file"}:
             add_signal("tirscr", 0.93, f"Source code artifact uploaded ({art.original_name})", artifact_name=art.original_name)
 
@@ -234,7 +243,8 @@ def build_routing_plan(
         ("tirweb", ("web app", "website", "api ", "graphql", "rest api", "openapi", "swagger", "bola", "idor", "cors", "wstg", "grpc", "websocket", "csrf", "csp", "burp"), 0.80, "Web/API/GraphQL assessment requested"),
         ("tirwifi", ("wifi", "wi-fi", "wireless", "bluetooth", "ble ", "ssid", "bssid", "wpa2", "wpa3", "802.1x", "radius", "rogue ap", "evil twin"), 0.90, "Wireless/Bluetooth assessment requested"),
         ("tirtcp", ("thick client", "desktop app", "electron", "asar", "pefile", "authenticode", "dll hijack", "procmon", "pcap", "active directory", "tirad", "tirnet", "kerberos", "smb", "ldap", "internal network", "adcs"), 0.86, "Thick-client / internal network / AD assessment requested"),
-        ("tirinfra", ("firewall", "fortigate", "fortios", "cisco ios", "junos", "sophos", "printer", "mfp", "cctv", "nvr", "hikvision", "dahua", "biometric", "zkteco", "essl", "ipmi", "bmc", "ups", "hypervisor", "vlan", "segmentation", "nmap", "ot/ics", "scope.yaml", "infrastructure posture"), 0.88, "Infrastructure / OT / IoT / network device assessment requested"),
+        ("tirinfra", ("printer", "mfp", "cctv", "nvr", "hikvision", "dahua", "biometric", "zkteco", "essl", "ipmi", "bmc", "ups", "hypervisor", "vlan", "segmentation", "nmap", "ot/ics", "scope.yaml", "infrastructure posture"), 0.88, "Infrastructure / OT / IoT / network device assessment requested"),
+        ("tirfirewall", ("tirfirewall", "firewall", "fortigate", "fortios", "palo alto", "pan-os", "cisco asa", "checkpoint", "sophos xg", "sophos xgs", "juniper srx", "pfsense", "opnsense", "mikrotik", "f5 awaf", "big-ip", "rulebase", "seg-matrix", "stig-ckl", "nspm"), 0.92, "Multi-vendor firewall configuration audit requested"),
         ("tirad", ("active directory", "tirad", "bloodhound", "sharphound", "adcs", "esc1", "esc8", "kerberos", "kerberoast", "dcsync", "rbcd", "shadow credential", "sysvol", "domain controller", "ntlm relay", "laps", "gmsa", "masscan"), 0.92, "Active Directory / internal network attack-path assessment requested"),
         ("tirllm", ("llm", "rag", "prompt injection", "guardrail", "chatbot", "agentic security", "owasp llm", "mitre atlas", "ai model", "embedding", "vllm", "huggingface", "ollama security"), 0.88, "LLM/AI security assessment requested"),
         ("tirai", ("tirai", "garak", "pyrit", "promptfoo", "ai security", "ai assessment", "llm pentest", "ai guardrail", "owasp llm top 10"), 0.92, "TIRai centralized AI security assessment requested"),
@@ -282,6 +292,7 @@ def build_routing_plan(
         "tirwifi": ("tirwifi",),
         "tirtcp": ("tirtcp",),
         "tirinfra": ("tirinfra",),
+        "tirfirewall": ("tirfirewall",),
         "tirad": ("tirad",),
         "tirllm": ("tirllm",),
         "tirai": ("tirai",),

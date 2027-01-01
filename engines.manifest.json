@@ -1,7 +1,7 @@
 {
   "platform": "TIRshield",
   "version": "1.0.0",
-  "architecture": "modular-adapter-layer (all 14 engines remain isolated repositories and virtual environments)",
+  "architecture": "modular-adapter-layer (all 15 engines remain isolated repositories and virtual environments)",
   "engines": [
     {
       "engine_id": "siig",
@@ -63,6 +63,18 @@
       "remote_url": null,
       "snapshot_path": "engines/TIRinfra",
       "setup_cmd": "Remove-Item -Recurse -Force .venv; python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
+    },
+    {
+      "engine_id": "tirfirewall",
+      "folder": "TIRfirewall",
+      "category": "Multi-Vendor Firewall & NSPM Audit",
+      "phase": 2,
+      "execution_mode": "cli_subprocess",
+      "venv_path": "TIRfirewall/.venv",
+      "standalone_git_repo": false,
+      "remote_url": null,
+      "snapshot_path": "engines/TIRfirewall",
+      "setup_cmd": "python -m venv .venv; .\\.venv\\Scripts\\pip install -e ."
     },
     {
       "engine_id": "tirad",

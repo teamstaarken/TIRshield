@@ -159,17 +159,24 @@ def _extract_cwes(item: dict[str, Any]) -> list[str]:
     return sorted(found)
 
 
-def _compute_uid(engine_id: str, engine_finding_id: str, title: str, asset: str, location: str) -> str:
-    canonical = "|".join(
-        [
-            engine_id.strip().lower(),
-            engine_finding_id.strip().lower(),
-            re.sub(r"\s+", " ", title.strip().lower()),
-            asset.strip().lower(),
-            location.strip().lower(),
-        ]
-    )
-    return sha256_text(canonical)[:24]
+def _compute_uid(
+    engine_id: str,
+    engine_finding_id: str,
+    title: str,
+    asset: str,
+    location: str,
+    extra_key: str = "",
+) -> str:
+    parts = [
+        engine_id.strip().lower(),
+        engine_finding_id.strip().lower(),
+        re.sub(r"\s+", " ", title.strip().lower()),
+        asset.strip().lower(),
+        location.strip().lower(),
+    ]
+    if extra_key:
+        parts.append(extra_key.strip().lower())
+    return sha256_text("|".join(parts))[:24]
 
 
 def _make_finding(
@@ -213,6 +220,7 @@ def _make_finding(
     owner: str = "",
     target_date: str = "",
     references: list[str] | None = None,
+    uid_discriminator: str = "",
 ) -> UnifiedFinding:
     sev = normalize_severity(severity)
     st = normalize_status(status, sev)
@@ -226,7 +234,7 @@ def _make_finding(
             cvss_val = round(float(cvss_score), 1)
         except (TypeError, ValueError):
             cvss_val = None
-    uid = _compute_uid(engine_id, engine_finding_id, title, asset, location)
+    uid = _compute_uid(engine_id, engine_finding_id, title, asset, location, extra_key=uid_discriminator)
     ev_hash = sha256_text(f"{engine_id}|{engine_finding_id}|{title}|{location}|{safe_evidence}")
     norm_cwes = sorted(set(cwe_ids or []))
     refs = {str(r) for r in (compliance_refs or []) if str(r).strip()}
@@ -326,6 +334,7 @@ def normalize_payload(
         "tirscr": _normalize_tirscr,
         "tirtcp": _normalize_tirtcp,
         "tirinfra": _normalize_tirinfra,
+        "tirfirewall": _normalize_tirfirewall,
         "tirad": _normalize_tirad,
         "tirdb": _normalize_generic,
         "tirllm": _normalize_generic,
@@ -444,6 +453,183 @@ def _normalize_tir_ios(
     return out
 
 
+_TIRWEB_CVSS4_BY_CWE: dict[str, tuple[float, str, str]] = {
+    "CWE-89": (9.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", "Unauthenticated SQL injection can expose or modify backend data."),
+    "CWE-78": (9.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", "OS command injection allows arbitrary command execution on the server."),
+    "CWE-639": (8.7, "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N", "Broken object-level authorization permits reading/modifying other users' records."),
+    "CWE-918": (8.7, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:H/SI:N/SA:N", "SSRF allows reaching internal network services or cloud metadata endpoints."),
+    "CWE-798": (8.7, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N", "Exposed private credentials grant unauthorized access to backing services."),
+    "CWE-942": (6.9, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N", "Overly permissive CORS allows untrusted origins to read authenticated responses."),
+    "CWE-79": (6.9, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N", "Cross-site scripting executes attacker script in a victim browser session."),
+    "CWE-352": (6.9, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N", "CSRF triggers state-changing requests using a victim's browser session."),
+    "CWE-326": (6.9, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N", "Weak TLS configuration degrades confidentiality and integrity in transit."),
+    "CWE-327": (6.9, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N", "Deprecated cryptographic protocol or cipher weakens transport security."),
+    "CWE-295": (6.9, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N", "Improper certificate validation enables active interception."),
+    "CWE-319": (6.9, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N", "Cleartext transport exposes sensitive data to network observers."),
+    "CWE-693": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N", "Missing HTTP defense-in-depth header increases client-side exploitability."),
+    "CWE-1021": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N", "Missing framing protection allows UI redress / clickjacking."),
+    "CWE-650": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N", "Excessive HTTP methods widen the server attack surface."),
+    "CWE-530": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Exposed backup or build artifact discloses internal application data."),
+    "CWE-538": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Exposed sensitive file or directory discloses internal metadata."),
+    "CWE-548": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Directory listing exposes internal files and paths."),
+    "CWE-614": (5.1, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Cookie missing Secure flag may be transmitted over HTTP."),
+    "CWE-1004": (5.1, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Cookie missing HttpOnly flag is readable by injected scripts."),
+    "CWE-1275": (5.1, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N", "Cookie missing SameSite flag weakens CSRF protection."),
+    "CWE-601": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Unvalidated redirect assists phishing and token leakage."),
+    "CWE-200": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Disclosed technical metadata assists attacker reconnaissance."),
+}
+
+_TIRWEB_CVSS4_FALLBACK: dict[str, tuple[float, str, str]] = {
+    "Critical": (9.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N", "Critical web/API vulnerability enabling severe compromise."),
+    "High": (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:N/SA:N", "High-impact web/API weakness requiring prompt remediation."),
+    "Medium": (5.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:N/SA:N", "Moderate security misconfiguration or defense-in-depth gap."),
+    "Low": (3.7, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:P/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N", "Low-impact hardening issue or limited information exposure."),
+    "Info": (0.0, "", "Informational observation."),
+}
+
+
+def _sev_band_for_cvss(score: float) -> str:
+    if score <= 0.0:
+        return "Info"
+    if score < 4.0:
+        return "Low"
+    if score < 7.0:
+        return "Medium"
+    if score < 9.0:
+        return "High"
+    return "Critical"
+
+
+def _tirweb_cvss4(sev: Severity, cwes: list[str], explicit_score: Any, explicit_vec: str) -> tuple[float | None, str, str]:
+    if explicit_score is not None:
+        try:
+            sc = round(float(explicit_score), 1)
+            return sc, explicit_vec, ""
+        except (TypeError, ValueError):
+            pass
+    for cwe in cwes:
+        tup = _TIRWEB_CVSS4_BY_CWE.get(cwe.upper())
+        if tup and _sev_band_for_cvss(tup[0]) == sev.value:
+            return tup
+    fb = _TIRWEB_CVSS4_FALLBACK.get(sev.value)
+    if fb and fb[0] > 0.0:
+        return fb
+    return None, "", "Informational observation (no direct exploitability score)."
+
+
+def _safe_tirweb_url(raw_url: str) -> str:
+    from urllib.parse import urlparse
+
+    cand = raw_url.strip()
+    if not cand:
+        return ""
+    parsed = urlparse(cand)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        return ""
+    return cand
+
+
+def _extract_tirweb_location(evidence_text: str, target: str) -> str:
+    from urllib.parse import urlparse
+
+    target_host = (urlparse(target).hostname or "").lower()
+    urls = re.findall(r"https?://[^\s'\"<>),;]+", evidence_text)
+    for u in urls:
+        u_clean = u.rstrip(".:")
+        if not target_host or (urlparse(u_clean).hostname or "").lower() == target_host:
+            return u_clean
+    return target
+
+
+def _build_tirweb_poc(
+    *,
+    check_id: str,
+    title: str,
+    evidence_text: str,
+    location: str,
+    cwes: list[str],
+    rule_id: str,
+) -> dict[str, str]:
+    import shlex
+
+    safe_url = _safe_tirweb_url(location)
+    q_url = shlex.quote(safe_url) if safe_url else ""
+    blob = f"{check_id} {rule_id} {title} {' '.join(cwes)}".lower()
+
+    if not q_url:
+        return {
+            "poc_preconditions": "Authorized web/API target URL required.",
+            "poc_command": "",
+            "poc_expected": "Server enforces hardened configuration and least privilege.",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Re-run TIRweb against the target URL after remediation.",
+        }
+
+    if "cors" in blob or "cwe-942" in blob:
+        return {
+            "poc_preconditions": "Safe read-only CORS preflight check against authorized target.",
+            "poc_command": f'curl -sI -X OPTIONS -H "Origin: https://untrusted-origin-audit.example.invalid" -H "Access-Control-Request-Method: POST" {q_url}',
+            "poc_expected": "Access-Control-Allow-Origin is absent or restricted to explicitly allowlisted trusted origins (never reflects untrusted origins with credentials).",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Re-send the OPTIONS preflight with an untrusted Origin header and confirm it is not reflected.",
+        }
+    if "method" in blob or "cwe-650" in blob or "wstg-conf-06" in blob:
+        return {
+            "poc_preconditions": "Safe read-only HTTP OPTIONS probe against authorized target.",
+            "poc_command": f"curl -sI -X OPTIONS {q_url}",
+            "poc_expected": "Allow header exposes only required methods (e.g., GET, HEAD, POST); TRACE/PUT/DELETE are disabled (405/403).",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Re-send OPTIONS and confirm dangerous methods return 405 Method Not Allowed or 403 Forbidden.",
+        }
+    if "bola" in blob or "idor" in blob or "cwe-639" in blob or "userid" in blob:
+        return {
+            "poc_preconditions": "Run only on authorized test/staging accounts; compare response against your own baseline.",
+            "poc_command": f'curl -s -H "Userid: 0" -o /dev/null -w "HTTP %{{http_code}} (%{{size_download}} bytes)\\n" {q_url}',
+            "poc_expected": "Server rejects spoofed/missing identity headers with 401/403 and derives identity solely from a verified server-side session or signed JWT.",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Repeat with Userid: 0 and another test user's ID; confirm HTTP 401/403 and zero cross-tenant data returned.",
+        }
+    if any(k in blob for k in ("header", "csp", "content-security-policy", "hsts", "x-xss-protection", "permissions-policy", "server", "codebuild", "clickjack", "x-frame", "cookie", "cwe-693", "cwe-1021", "cwe-614", "cwe-1004", "cwe-1275")):
+        return {
+            "poc_preconditions": "Safe read-only HEAD request against authorized target.",
+            "poc_command": f"curl -sI {q_url}",
+            "poc_expected": "Response omits versioned/internal headers (e.g. Server version, x-amz-meta-codebuild-*) and includes strict CSP, HSTS, X-Content-Type-Options, frame-ancestors, and cookie flags.",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Inspect response headers with curl -sI after deployment and verify header remediation.",
+        }
+    if any(k in blob for k in (".git", "artifact", "backup", "log", "exposed", "directory", "cwe-530", "cwe-538", "cwe-548")):
+        return {
+            "poc_preconditions": "Safe read-only HTTP status check (does not download body contents).",
+            "poc_command": f'curl -s -o /dev/null -w "HTTP %{{http_code}} (%{{size_download}} bytes)\\n" {q_url}',
+            "poc_expected": "Sensitive files, backups, logs, and VCS directories return HTTP 404 or 403.",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Request the path again and verify HTTP 403/404 with no sensitive content exposed.",
+        }
+    if any(k in blob for k in ("source", "comment", "javascript", "api key", "secret", "wstg-info-05")):
+        return {
+            "poc_preconditions": "Safe read-only fetch against authorized target (secrets redacted in report).",
+            "poc_command": f"curl -sI --max-time 10 {q_url}",
+            "poc_expected": "HTML/JS bundles contain zero private credentials, internal hostnames, or unshipped debug comments; any public browser API key is HTTP-referrer restricted.",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Fetch the affected page/bundle after build cleanup and confirm secrets are removed or referrer-restricted.",
+        }
+    if any(k in blob for k in ("tls", "ssl", "cipher", "certificate", "cwe-326", "cwe-327", "cwe-295", "cwe-319")):
+        return {
+            "poc_preconditions": "Safe read-only TLS handshake inspection.",
+            "poc_command": f"curl -svI --tlsv1.2 --max-time 10 {q_url}",
+            "poc_expected": "Only TLS 1.2/1.3 with strong AEAD ciphers and a valid unexpired certificate are accepted.",
+            "poc_observed": evidence_text[:300],
+            "retest_procedure": "Re-test TLS protocols/ciphers and confirm legacy TLS 1.0/1.1 and weak ciphers are rejected.",
+        }
+    return {
+        "poc_preconditions": "Safe read-only HTTP check against authorized target.",
+        "poc_command": f"curl -sI --max-time 10 {q_url}",
+        "poc_expected": "Endpoint responds securely without exposing misconfigurations or sensitive data.",
+        "poc_observed": evidence_text[:300],
+        "retest_procedure": "Re-run the corresponding TIRweb check after applying remediation.",
+    }
+
+
 def _normalize_tirweb(
     engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
 ) -> list[UnifiedFinding]:
@@ -455,7 +641,9 @@ def _normalize_tirweb(
         if not isinstance(check, dict):
             continue
         check_status = str(check.get("status") or "").upper()
-        if check_status == "NO_ISSUES_FOUND":
+        # Never elevate passed, skipped, tooling-gap, or inconclusive checks into vulnerability findings.
+        # Non-finding outcomes are surfaced transparently in the Web/API Coverage Ledger.
+        if check_status == "NO_ISSUES_FOUND" or check_status.startswith("SKIPPED"):
             continue
         refs: list[str] = []
         for lk in ("india_compliance", "global_compliance"):
@@ -465,30 +653,89 @@ def _normalize_tirweb(
         if isinstance(nested, list) and nested:
             for idx, nf in enumerate(nested):
                 if isinstance(nf, dict):
+                    raw_ev = nf.get("evidence") or check.get("output_summary") or nf
+                    ev_text = raw_ev if isinstance(raw_ev, str) else json.dumps(raw_ev, ensure_ascii=False, default=str)
+                    explicit_loc = str(nf.get("endpoint") or nf.get("url") or nf.get("location") or "").strip()
+                    loc = explicit_loc or _extract_tirweb_location(ev_text, target)
+                    cwes = _extract_cwes(nf) or _extract_cwes(check)
+                    sev = normalize_severity(nf.get("severity") or check.get("severity"))
+                    cvss_sc, cvss_vec, cvss_rat = _tirweb_cvss4(
+                        sev, cwes, nf.get("cvss_score"), str(nf.get("cvss_vector") or "")
+                    )
+                    nf_conf = str(nf.get("confidence") or "").upper()
+                    if nf_conf == "SIGNAL":
+                        eff_status = "Needs Review"
+                        eff_conf = "Medium"
+                    else:
+                        eff_status = "Confirmed" if check_status == "FAIL" or nf_conf == "CONFIRMED" else "Potential"
+                        eff_conf = "High" if eff_status == "Confirmed" else "Medium"
+                    poc_defaults = _build_tirweb_poc(
+                        check_id=str(check.get("check_id") or ""),
+                        title=str(nf.get("title") or check.get("title") or "Web/API Finding"),
+                        evidence_text=redact_secrets(ev_text),
+                        location=loc,
+                        cwes=cwes,
+                        rule_id=str(nf.get("rule_id") or nf.get("id") or ""),
+                    )
+                    poc_kw = _poc_kwargs(nf)
+                    for k, v in poc_defaults.items():
+                        if not poc_kw.get(k):
+                            poc_kw[k] = v
+                    # Preserve distinct rule/evidence findings under the same check so SQLite upsert never drops them silently.
+                    uid_disc = f"{nf.get('rule_id') or nf.get('id') or idx}|{sha256_text(ev_text)[:12]}"
+                    raw_req_ev = str(nf.get("request_evidence") or "").strip()
+                    raw_resp_ev = str(nf.get("response_evidence") or "").strip()
+                    if raw_req_ev or raw_resp_ev:
+                        http_block = "\n".join(
+                            part for part in (
+                                f"--- HTTP Request ---\n{redact_secrets(raw_req_ev)[:1200]}" if raw_req_ev else "",
+                                f"--- HTTP Response ---\n{redact_secrets(raw_resp_ev)[:1600]}" if raw_resp_ev else "",
+                            ) if part
+                        )
+                        combined_ev = f"{ev_text}\n\n{http_block}".strip()
+                    else:
+                        combined_ev = ev_text
                     out.append(
                         _make_finding(
                             engagement_id=engagement_id,
                             run_id=run_id,
                             job_id=job_id,
                             engine_id=engine_id,
-                            engine_finding_id=str(nf.get("id") or f"{check.get('check_id', 'WEB')}-{idx+1}"),
+                            engine_finding_id=str(nf.get("id") or nf.get("rule_id") or f"{check.get('check_id', 'WEB')}-{idx+1}"),
                             title=str(nf.get("title") or check.get("title") or "Web/API Finding"),
-                            severity=nf.get("severity") or check.get("severity"),
-                            cvss_score=nf.get("cvss_score"),
-                            status=check_status,
+                            severity=sev.value,
+                            cvss_score=cvss_sc,
+                            cvss_vector=cvss_vec,
+                            severity_rationale=str(nf.get("severity_rationale") or cvss_rat),
+                            status=eff_status,
+                            confidence=eff_conf,
                             category=str(check.get("module_id") or "Web/API"),
                             asset=target,
-                            location=str(nf.get("endpoint") or nf.get("url") or nf.get("location") or target),
+                            location=loc,
                             description=str(nf.get("description") or check.get("output_summary") or ""),
-                            evidence=nf.get("evidence") or nf,
+                            evidence=combined_ev,
                             remediation=str(nf.get("remediation") or ""),
-                            cwe_ids=_extract_cwes(nf) or _extract_cwes(check),
+                            cwe_ids=cwes,
                             compliance_refs=refs,
                             raw_source_file=src,
-                            **_poc_kwargs(nf),
+                            uid_discriminator=uid_disc,
+                            **poc_kw,
                         )
                     )
                 else:
+                    ev_text = str(nf)
+                    loc = _extract_tirweb_location(ev_text, target)
+                    cwes = _extract_cwes(check)
+                    sev = normalize_severity(check.get("severity"))
+                    cvss_sc, cvss_vec, cvss_rat = _tirweb_cvss4(sev, cwes, None, "")
+                    poc_defaults = _build_tirweb_poc(
+                        check_id=str(check.get("check_id") or ""),
+                        title=str(check.get("title") or "Web/API Finding"),
+                        evidence_text=redact_secrets(ev_text),
+                        location=loc,
+                        cwes=cwes,
+                        rule_id="",
+                    )
                     out.append(
                         _make_finding(
                             engagement_id=engagement_id,
@@ -497,19 +744,44 @@ def _normalize_tirweb(
                             engine_id=engine_id,
                             engine_finding_id=f"{check.get('check_id', 'WEB')}-{idx+1}",
                             title=str(check.get("title") or "Web/API Finding"),
-                            severity=check.get("severity"),
-                            status=check_status,
+                            severity=sev.value,
+                            cvss_score=cvss_sc,
+                            cvss_vector=cvss_vec,
+                            severity_rationale=cvss_rat,
+                            status="Confirmed" if check_status == "FAIL" else "Potential",
+                            confidence="Medium",
                             category=str(check.get("module_id") or "Web/API"),
                             asset=target,
-                            location=target,
+                            location=loc,
                             description=str(check.get("output_summary") or ""),
-                            evidence=str(nf),
-                            cwe_ids=_extract_cwes(check),
+                            evidence=ev_text,
+                            cwe_ids=cwes,
                             compliance_refs=refs,
                             raw_source_file=src,
+                            **poc_defaults,
                         )
                     )
-        elif check_status in {"FAIL", "HYBRID_REVIEW", "INCONCLUSIVE"}:
+        elif check_status == "FAIL":
+            # Only actual FAIL verdicts without nested dicts become findings; never INCONCLUSIVE / HYBRID_REVIEW.
+            summary_ev = str(check.get("output_summary") or "").strip()
+            if re.match(r"^\d+\s+of\s+\d+\s+bindings?\s+executed$", summary_ev, re.IGNORECASE):
+                summary_ev = "Check failed without structured probe evidence; inspect raw engine JSON."
+            loc = _extract_tirweb_location(summary_ev, target)
+            cwes = _extract_cwes(check)
+            sev = normalize_severity(check.get("severity"))
+            cvss_sc, cvss_vec, cvss_rat = _tirweb_cvss4(sev, cwes, None, "")
+            poc_defaults = _build_tirweb_poc(
+                check_id=str(check.get("check_id") or ""),
+                title=str(check.get("title") or "Web/API Finding"),
+                evidence_text=redact_secrets(summary_ev),
+                location=loc,
+                cwes=cwes,
+                rule_id="",
+            )
+            poc_kw = _poc_kwargs(check)
+            for k, v in poc_defaults.items():
+                if not poc_kw.get(k):
+                    poc_kw[k] = v
             out.append(
                 _make_finding(
                     engagement_id=engagement_id,
@@ -518,17 +790,21 @@ def _normalize_tirweb(
                     engine_id=engine_id,
                     engine_finding_id=str(check.get("check_id") or ""),
                     title=str(check.get("title") or "Web/API Finding"),
-                    severity=check.get("severity"),
-                    status=check_status,
+                    severity=sev.value,
+                    cvss_score=cvss_sc,
+                    cvss_vector=cvss_vec,
+                    severity_rationale=cvss_rat,
+                    status="Confirmed",
+                    confidence="High",
                     category=str(check.get("module_id") or "Web/API"),
                     asset=target,
-                    location=target,
-                    description=str(check.get("output_summary") or ""),
-                    evidence=str(check.get("coverage_label") or ""),
-                    cwe_ids=_extract_cwes(check),
+                    location=loc,
+                    description=summary_ev,
+                    evidence=summary_ev,
+                    cwe_ids=cwes,
                     compliance_refs=refs,
                     raw_source_file=src,
-                    **_poc_kwargs(check),
+                    **poc_kw,
                 )
             )
     return out
@@ -879,6 +1155,109 @@ def _normalize_tirad(
                 poc_observed=str(item.get("summary") or item.get("impact") or "")[:500],
                 reproduction_sequence=[str(s) for s in val_steps if str(s).strip()],
                 retest_procedure="Re-run TIRad with --baseline-report <prior_tirad_report.json> to verify closure.",
+            )
+        )
+    return out
+
+
+def _normalize_tirfirewall(
+    engine_id: str, payload: Any, engagement_id: str, run_id: str, job_id: str, src: str
+) -> list[UnifiedFinding]:
+    """Normalize TIRfirewall tirfirewall.export.v1 JSON without fabricating CVSS for config findings."""
+    if not isinstance(payload, dict):
+        return []
+    raw_findings = payload.get("findings") or []
+    asset_host = str(payload.get("hostname") or payload.get("asset_id") or "")
+    vendor = str(payload.get("vendor") or "")
+    platform = str(payload.get("platform") or "")
+    asset_label = " ".join(p for p in (vendor, platform, asset_host) if p).strip() or "Firewall Appliance"
+    out: list[UnifiedFinding] = []
+    for idx, item in enumerate(raw_findings, start=1):
+        if not isinstance(item, dict):
+            continue
+        fid = str(item.get("finding_id") or f"FW-{idx:03d}")
+        check_id = str(item.get("check_id") or fid)
+        target = str(item.get("target") or item.get("rule_id") or item.get("asset_hostname") or asset_host)
+        refs: list[str] = []
+        for rkey, label in (
+            ("cis_references", "CIS"),
+            ("cert_in_references", "CERT-In"),
+            ("iso27001_references", "ISO 27001"),
+            ("nist_csf_references", "NIST CSF"),
+            ("nist_800_41_references", "NIST SP 800-41"),
+            ("pci_dss_references", "PCI DSS"),
+        ):
+            vals = item.get(rkey)
+            if isinstance(vals, list):
+                refs.extend(f"{label}: {x}" for x in vals if str(x).strip())
+
+        internal_risk = item.get("internal_risk") if isinstance(item.get("internal_risk"), dict) else {}
+        ir_score = internal_risk.get("score")
+        ir_method = str(internal_risk.get("methodology") or "TIRfirewall Internal Config Risk")
+        cvss_sc = item.get("cvss_score")  # Preserve strictly when genuinely provided (CVEs); never fabricate for config findings
+        cvss_vec = str(item.get("cvss_vector") or "")
+        rationale = (
+            f"{ir_method}: {ir_score}/100"
+            if ir_score is not None
+            else str(item.get("cvss_reason_na") or "Configuration finding evaluated via firewall rulebase/compliance policy.")
+        )
+
+        ev_parts: list[str] = []
+        tech_ev = str(item.get("technical_evidence") or "").strip()
+        if tech_ev:
+            ev_parts.append(tech_ev)
+        ev_refs = item.get("evidence_refs") or []
+        if isinstance(ev_refs, list):
+            for er in ev_refs[:5]:
+                if isinstance(er, dict) and er.get("excerpt"):
+                    line_tag = f" (line {er['line_ref']})" if er.get("line_ref") else ""
+                    ev_parts.append(f"[{er.get('evidence_id', 'EV')}{line_tag}] {er['excerpt']}")
+
+        obs = str(item.get("observation") or "")
+        sec_imp = str(item.get("security_impact") or "")
+        biz_imp = str(item.get("business_impact") or "")
+        desc = " ".join(p for p in (obs, sec_imp, f"Business impact: {biz_imp}" if biz_imp else "") if p).strip()
+
+        cwes = _extract_cwes(item)
+        cves = [str(item["cve"])] if item.get("cve") else []
+        if cves:
+            refs.extend(cves)
+        poc_cmd = (
+            f'tirfirewall readiness "<config_file>"'
+            if not item.get("rule_id")
+            else f'tirfirewall hygiene "<config_file>"  # Inspect rule {item["rule_id"]}'
+        )
+        out.append(
+            _make_finding(
+                engagement_id=engagement_id,
+                run_id=run_id,
+                job_id=job_id,
+                engine_id=engine_id,
+                engine_finding_id=check_id,
+                title=str(item.get("title") or f"Firewall Finding {fid}"),
+                severity=item.get("severity") or "Medium",
+                cvss_score=cvss_sc,
+                cvss_vector=cvss_vec,
+                severity_rationale=rationale,
+                status=item.get("status") or "Open",
+                confidence="High" if item.get("validation_status") == "verified" else "Medium",
+                category=str(item.get("module_id") or "Firewall Audit"),
+                asset=str(item.get("asset_hostname") or asset_label),
+                location=target or asset_label,
+                description=desc,
+                evidence="\n".join(ev_parts) or obs,
+                remediation=str(item.get("recommendation") or ""),
+                cwe_ids=cwes,
+                compliance_refs=refs,
+                raw_source_file=src,
+                owner=str(item.get("owner") or ""),
+                target_date=str(item.get("target_date") or ""),
+                poc_preconditions="Read-only offline firewall configuration review (no live device changes).",
+                poc_command=poc_cmd,
+                poc_expected="Rulebase, admin plane, VPN, and logging follow CIS/CERT-In/NIST 800-41 hardening baselines.",
+                poc_observed=obs[:400],
+                retest_procedure='tirfirewall retest <BASELINE_ASM_ID> "<remediated_config_file>"',
+                uid_discriminator=f"{item.get('fingerprint') or fid}|{idx}",
             )
         )
     return out

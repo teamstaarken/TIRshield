@@ -1874,6 +1874,128 @@ class TIRaiAdapter(EngineAdapter):
         )
 
 
+# 15. TIRfirewall (Multi-Vendor Firewall Security Assessment & Configuration Audit)
+class TIRfirewallAdapter(EngineAdapter):
+    engine_id = "tirfirewall"
+    category = "Firewall & NSPM Audit"
+    execution_mode = EngineExecutionMode.CLI_SUBPROCESS
+    console_exe_names = ("tirfirewall",)
+    setup_hint = "Run: python -m venv .venv; .\\.venv\\Scripts\\pip install -e . inside TIRfirewall/"
+
+    def extra_env(self) -> dict[str, str]:
+        import os
+
+        eng_dir = str(self.engine_dir)
+        existing = os.environ.get("PYTHONPATH", "")
+        combined = f"{eng_dir}{os.pathsep}{existing}" if existing else eng_dir
+        return {"PYTHONPATH": combined}
+
+    def build_command(self, spec: JobExecutionSpec, output_dir: Path) -> tuple[list[str], Path, list[Path], str | None]:
+        py, exe = self._interpreter_or_raise()
+        base = [str(py), "-m", "tirfirewall.cli.main"] if py else [str(exe)]
+        action = str(spec.parameters.get("action") or "assess").strip().lower()
+        ws_dir = output_dir / "fw_workspace"
+        out_dir = output_dir / "reports"
+
+        if action == "vendors":
+            return [*base, "vendors", "--json"], self.engine_dir, [], None
+
+        # Locate firewall config file from explicit field or uploaded artifact
+        cfg_local = _resolve_local_file(spec.parameters.get("config_path"))
+        cfg_art = _first_artifact(spec, {"firewall_config", "structured_config"}, {".conf", ".cfg", ".xml", ".json", ".rsc", ".set", ".txt", ".zip"})
+        cfg_file = cfg_local if cfg_local else (Path(cfg_art.stored_path) if cfg_art else None)
+        if not cfg_file:
+            raise ValueError("TIRfirewall requires a firewall configuration file (.conf, .cfg, .xml, .json, .rsc, .set, or archive).")
+
+        vendor = str(spec.parameters.get("vendor") or "").strip()
+
+        if action == "readiness":
+            argv = [*base, "readiness", str(cfg_file), "--workspace", str(ws_dir)]
+            if vendor:
+                argv.extend(["--vendor", vendor])
+            return argv, self.engine_dir, [], None
+
+        if action == "hygiene":
+            argv = [*base, "hygiene", str(cfg_file), "--workspace", str(ws_dir)]
+            if vendor:
+                argv.extend(["--vendor", vendor])
+            return argv, self.engine_dir, [], None
+
+        if action == "diff":
+            cmp_file = _resolve_local_file(spec.parameters.get("compare_config_path"))
+            if not cmp_file:
+                raise ValueError("TIRfirewall diff requires a second comparison config file (compare_config_path).")
+            argv = [*base, "diff", str(cfg_file), str(cmp_file), "--workspace", str(ws_dir)]
+            if vendor:
+                argv.extend(["--vendor", vendor])
+            return argv, self.engine_dir, [], None
+
+        if action == "simulate":
+            src = str(spec.parameters.get("src_ip") or "").strip()
+            dst = str(spec.parameters.get("dst_ip") or "").strip()
+            port = str(spec.parameters.get("port") or "").strip()
+            if not (src and dst and port):
+                raise ValueError("TIRfirewall simulate requires src_ip, dst_ip, and port.")
+            proto = str(spec.parameters.get("proto") or "tcp").strip().lower()
+            argv = [
+                *base, "simulate", str(cfg_file),
+                "--src", src, "--dst", dst, "--port", port, "--proto", proto,
+                "--workspace", str(ws_dir),
+            ]
+            if spec.parameters.get("in_zone"):
+                argv.extend(["--in-zone", str(spec.parameters["in_zone"]).strip()])
+            if spec.parameters.get("out_zone"):
+                argv.extend(["--out-zone", str(spec.parameters["out_zone"]).strip()])
+            if vendor:
+                argv.extend(["--vendor", vendor])
+            return argv, self.engine_dir, [], None
+
+        # Default: full read-only offline assessment exporting json,html,pdf,csv,excel
+        argv = [
+            *base, "assess", str(cfg_file),
+            "-e", spec.engagement_id,
+            "--client", spec.client,
+            "--format", "json,html,pdf,csv,excel",
+            "--out-dir", str(out_dir),
+            "--workspace", str(ws_dir),
+        ]
+        if vendor:
+            argv.extend(["--vendor", vendor])
+        baseline = str(spec.parameters.get("baseline") or "").strip()
+        if baseline:
+            argv.extend(["--baseline", baseline])
+        if spec.parameters.get("allow_unencrypted_vault"):
+            argv.append("--allow-unencrypted-vault")
+        return argv, self.engine_dir, [], None
+
+    async def execute(
+        self,
+        spec: JobExecutionSpec,
+        output_dir: Path,
+        cancel_event: asyncio.Event | None = None,
+    ) -> AdapterExecutionResult:
+        res = await super().execute(spec, output_dir, cancel_event=cancel_event)
+        reports_dir = output_dir / "reports"
+        if res.status == JobStatus.COMPLETED and reports_dir.is_dir():
+            json_files = sorted(reports_dir.glob("*.json"))
+            for jf in json_files:
+                parsed = normalize_report_file(
+                    self.engine_id,
+                    jf,
+                    engagement_id=spec.engagement_id,
+                    run_id=spec.run_id,
+                    job_id=spec.job_id,
+                )
+                res.findings.extend(parsed)
+                if str(jf) not in res.report_paths:
+                    res.report_paths.append(str(jf))
+            for extra in sorted(reports_dir.iterdir()):
+                if extra.is_file() and extra.suffix.lower() in {".html", ".pdf", ".csv", ".xlsx", ".sarif", ".ckl"}:
+                    if str(extra) not in res.report_paths:
+                        res.report_paths.append(str(extra))
+        return res
+
+
 ALL_ADAPTER_CLASSES: list[type[EngineAdapter]] = [
     TIRAdapter,
     TIRwebAdapter,
@@ -1881,6 +2003,7 @@ ALL_ADAPTER_CLASSES: list[type[EngineAdapter]] = [
     TIRwifiAdapter,
     TIRtcpAdapter,
     TIRinfraAdapter,
+    TIRfirewallAdapter,
     TIRadAdapter,
     TIRllmAdapter,
     TIRaiAdapter,

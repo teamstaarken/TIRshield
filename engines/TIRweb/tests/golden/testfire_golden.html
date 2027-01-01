@@ -406,8 +406,8 @@
         <tr>
           <td><span class="badge sev-Critical">0</span></td>
           <td><span class="badge sev-High">4</span></td>
-          <td><span class="badge sev-Medium">8</span></td>
-          <td><span class="badge sev-Low">14</span></td>
+          <td><span class="badge sev-Medium">11</span></td>
+          <td><span class="badge sev-Low">11</span></td>
           <td><span class="badge sev-Info">2</span></td>
         </tr>
       </tbody>
@@ -1162,7 +1162,7 @@
 [manual_review] Manual playbook verification queued.</div>
       </div>
       
-      <div class="finding-card" data-status="INCONCLUSIVE" data-search="web-iam-001 horizontal privilege escalation (idor / bola), identifier entropy &amp; file path traversal [httpx_idor_diff] inconclusive: skipped_primary_auth: configure --auth-file before running differential access comparison.
+      <div class="finding-card" data-status="INCONCLUSIVE" data-search="web-iam-001 horizontal privilege escalation (idor / bola), identifier entropy &amp; file path traversal [httpx_idor_diff] inconclusive: skipped_primary_auth: configure --auth-file before running differential bola/idor comparison.
 [nuclei_bola] tooling gap: external binary not installed.
 [manual_proxy] manual playbook verification queued. dpdp rules 2025 - rule 6(1)(b) (access control safeguards) cert-in cisg-2024-01 (secure access control) rbi digital payment security controls (customer data isolation)">
         <div class="finding-top">
@@ -1213,7 +1213,7 @@
         </div>
         
 
-        <div class="evidence-box">[httpx_idor_diff] INCONCLUSIVE: SKIPPED_PRIMARY_AUTH: Configure --auth-file before running differential access comparison.
+        <div class="evidence-box">[httpx_idor_diff] INCONCLUSIVE: SKIPPED_PRIMARY_AUTH: Configure --auth-file before running differential BOLA/IDOR comparison.
 [nuclei_bola] Tooling gap: external binary not installed.
 [manual_proxy] Manual playbook verification queued.</div>
       </div>
@@ -1906,7 +1906,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-IAM-006:httpx_headers:missing_content-security-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;content-security-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;content-security-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Define a restrictive Content-Security-Policy header to mitigate XSS and unauthorized script execution.</div>
           </div>
           
@@ -1920,7 +1932,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-IAM-006:httpx_headers:missing_x-frame-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-frame-options&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-frame-options&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Frame-Options: DENY&#39; (or SAMEORIGIN) and CSP &#39;frame-ancestors&#39; directive.</div>
           </div>
           
@@ -1934,7 +1958,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-IAM-006:httpx_headers:missing_x-content-type-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-content-type-options&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-content-type-options&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Content-Type-Options: nosniff&#39; to prevent MIME-sniffing attacks.</div>
           </div>
           
@@ -1948,7 +1984,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-IAM-006:httpx_headers:missing_referrer-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;referrer-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;referrer-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;Referrer-Policy: strict-origin-when-cross-origin&#39; or &#39;no-referrer&#39;.</div>
           </div>
           
@@ -1962,22 +2010,46 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-IAM-006:httpx_headers:missing_permissions-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;permissions-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;permissions-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Restrict powerful browser features via &#39;Permissions-Policy&#39; header.</div>
           </div>
           
           <div class="atomic-item">
             <div class="atomic-header">
-              <span>Technology Stack Disclosure via &#39;server&#39; Header</span>
+              <span>Server Version Disclosure via &#39;server&#39; Header (Apache-Coyote/1.1)</span>
               <span>
                 
                 <span class="cov-badge">CWE-200</span>
-                <span class="badge sev-Low">Low</span>
+                <span class="badge sev-Medium">Medium</span>
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-IAM-006:httpx_headers:leak_server</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> http://demo.testfire.net -&gt; server: Apache-Coyote/1.1</div>
-            <div class="atomic-remediation"><strong>Remediation:</strong> Strip or obfuscate the &#39;server&#39; response header on the web server/reverse proxy / CDN policy.</div>
+            <div><strong>Evidence:</strong> http://demo.testfire.net -&gt; server: Apache-Coyote/1.1</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Strip or obfuscate the &#39;server&#39; response header (e.g., &#39;server_tokens off;&#39; on Nginx or CloudFront response headers policy).</div>
           </div>
           
         </div>
@@ -2487,7 +2559,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INJ-002:httpx_headers:missing_content-security-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;content-security-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;content-security-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Define a restrictive Content-Security-Policy header to mitigate XSS and unauthorized script execution.</div>
           </div>
           
@@ -2501,7 +2585,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INJ-002:httpx_headers:missing_x-frame-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-frame-options&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-frame-options&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Frame-Options: DENY&#39; (or SAMEORIGIN) and CSP &#39;frame-ancestors&#39; directive.</div>
           </div>
           
@@ -2515,7 +2611,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INJ-002:httpx_headers:missing_x-content-type-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-content-type-options&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-content-type-options&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Content-Type-Options: nosniff&#39; to prevent MIME-sniffing attacks.</div>
           </div>
           
@@ -2529,7 +2637,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INJ-002:httpx_headers:missing_referrer-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;referrer-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;referrer-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;Referrer-Policy: strict-origin-when-cross-origin&#39; or &#39;no-referrer&#39;.</div>
           </div>
           
@@ -2543,22 +2663,46 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INJ-002:httpx_headers:missing_permissions-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;permissions-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;permissions-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Restrict powerful browser features via &#39;Permissions-Policy&#39; header.</div>
           </div>
           
           <div class="atomic-item">
             <div class="atomic-header">
-              <span>Technology Stack Disclosure via &#39;server&#39; Header</span>
+              <span>Server Version Disclosure via &#39;server&#39; Header (Apache-Coyote/1.1)</span>
               <span>
                 
                 <span class="cov-badge">CWE-200</span>
-                <span class="badge sev-Low">Low</span>
+                <span class="badge sev-Medium">Medium</span>
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INJ-002:httpx_headers:leak_server</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> http://demo.testfire.net -&gt; server: Apache-Coyote/1.1</div>
-            <div class="atomic-remediation"><strong>Remediation:</strong> Strip or obfuscate the &#39;server&#39; response header on the web server/reverse proxy / CDN policy.</div>
+            <div><strong>Evidence:</strong> http://demo.testfire.net -&gt; server: Apache-Coyote/1.1</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Strip or obfuscate the &#39;server&#39; response header (e.g., &#39;server_tokens off;&#39; on Nginx or CloudFront response headers policy).</div>
           </div>
           
         </div>
@@ -2938,7 +3082,7 @@
       </div>
       
       <div class="finding-card" data-status="FAIL" data-search="web-inf-001 web server hardening, security headers, cors policy &amp; http method restrictions [httpx_headers] fail (6 finding(s)): identified 6 discrete header/banner issue(s) on http://demo.testfire.net.
-[httpx_methods] no_issues_found: no risky http methods (trace/put/delete) detected.
+[httpx_methods] no_issues_found: allowed / observed methods on http://demo.testfire.net -&gt; get: 200, head: 404, options: 404, trace: 404, put: 404, delete: 404 | allow header: (not returned). no risky http methods (trace/put/delete) enabled.
 [httpx_cors] no_issues_found: no permissive cors reflection detected (acao=&#39;none&#39;, acac=&#39;none&#39;).
 [nuclei_exposures] tooling gap: external binary not installed. cert-in cisg-2024-01 (web server &amp; application hardening) cert-in cisg-2026-02">
         <div class="finding-top">
@@ -2973,7 +3117,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INF-001:httpx_headers:missing_content-security-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;content-security-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;content-security-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Define a restrictive Content-Security-Policy header to mitigate XSS and unauthorized script execution.</div>
           </div>
           
@@ -2987,7 +3143,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INF-001:httpx_headers:missing_x-frame-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-frame-options&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-frame-options&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Frame-Options: DENY&#39; (or SAMEORIGIN) and CSP &#39;frame-ancestors&#39; directive.</div>
           </div>
           
@@ -3001,7 +3169,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INF-001:httpx_headers:missing_x-content-type-options</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-content-type-options&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;x-content-type-options&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;X-Content-Type-Options: nosniff&#39; to prevent MIME-sniffing attacks.</div>
           </div>
           
@@ -3015,7 +3195,19 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INF-001:httpx_headers:missing_referrer-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;referrer-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;referrer-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Set &#39;Referrer-Policy: strict-origin-when-cross-origin&#39; or &#39;no-referrer&#39;.</div>
           </div>
           
@@ -3029,22 +3221,46 @@
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INF-001:httpx_headers:missing_permissions-policy</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;permissions-policy&#39;.</div>
+            <div><strong>Evidence:</strong> Response from http://demo.testfire.net (HTTP 200) did not include &#39;permissions-policy&#39;.</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
             <div class="atomic-remediation"><strong>Remediation:</strong> Restrict powerful browser features via &#39;Permissions-Policy&#39; header.</div>
           </div>
           
           <div class="atomic-item">
             <div class="atomic-header">
-              <span>Technology Stack Disclosure via &#39;server&#39; Header</span>
+              <span>Server Version Disclosure via &#39;server&#39; Header (Apache-Coyote/1.1)</span>
               <span>
                 
                 <span class="cov-badge">CWE-200</span>
-                <span class="badge sev-Low">Low</span>
+                <span class="badge sev-Medium">Medium</span>
               </span>
             </div>
             <div class="atomic-meta">Rule: <code>WEB-INF-001:httpx_headers:leak_server</code> &nbsp;|&nbsp; Confidence: CONFIRMED</div>
-            <div><strong>Evidence:</strong> http://demo.testfire.net -&gt; server: Apache-Coyote/1.1</div>
-            <div class="atomic-remediation"><strong>Remediation:</strong> Strip or obfuscate the &#39;server&#39; response header on the web server/reverse proxy / CDN policy.</div>
+            <div><strong>Evidence:</strong> http://demo.testfire.net -&gt; server: Apache-Coyote/1.1</div><div class="evidence-box"><strong>Request (Masked):</strong>
+GET / HTTP/1.1
+host: demo.testfire.net
+accept: */*
+accept-encoding: gzip, deflate, br
+connection: keep-alive
+user-agent: python-httpx/0.29.0</div><div class="evidence-box"><strong>Response (Masked):</strong>
+HTTP/1.1 200 OK
+server: Apache-Coyote/1.1
+content-type: text/html;charset=ISO-8859-1
+content-length: 178
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Altoro Mutual&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form method=&#39;post&#39; action=&#39;/doLogin&#39;&gt;&lt;input type=&#39;text&#39; name=&#39;uid&#39;&gt;&lt;input type=&#39;password&#39; name=&#39;passw&#39;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</div>
+            <div class="atomic-remediation"><strong>Remediation:</strong> Strip or obfuscate the &#39;server&#39; response header (e.g., &#39;server_tokens off;&#39; on Nginx or CloudFront response headers policy).</div>
           </div>
           
         </div>
@@ -3053,7 +3269,7 @@
         
 
         <div class="evidence-box">[httpx_headers] FAIL (6 finding(s)): Identified 6 discrete header/banner issue(s) on http://demo.testfire.net.
-[httpx_methods] NO_ISSUES_FOUND: No risky HTTP methods (TRACE/PUT/DELETE) detected.
+[httpx_methods] NO_ISSUES_FOUND: Allowed / Observed methods on http://demo.testfire.net -&gt; GET: 200, HEAD: 404, OPTIONS: 404, TRACE: 404, PUT: 404, DELETE: 404 | Allow header: (not returned). No risky HTTP methods (TRACE/PUT/DELETE) enabled.
 [httpx_cors] NO_ISSUES_FOUND: No permissive CORS reflection detected (ACAO=&#39;none&#39;, ACAC=&#39;none&#39;).
 [nuclei_exposures] Tooling gap: external binary not installed.</div>
       </div>

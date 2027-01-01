@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration APIVersion="20.0.1">
+  <AdminSettings>
+    <Hostname>SOPHOS-XGS-01</Hostname>
+    <WebAdminSettings><LogoutTime>45</LogoutTime></WebAdminSettings>
+  </AdminSettings>
+  <OTPSettings><OTPAuth>Disable</OTPAuth></OTPSettings>
+  <FirewallRule>
+    <Name>OpenRule</Name>
+    <Status>Enable</Status>
+    <NetworkPolicy>
+      <Action>Accept</Action>
+      <LogTraffic>Disable</LogTraffic>
+      <SourceZones><Zone>WAN</Zone></SourceZones>
+      <DestinationZones><Zone>LAN</Zone></DestinationZones>
+      <SourceNetworks><Network>Any</Network></SourceNetworks>
+      <DestinationNetworks><Network>Any</Network></DestinationNetworks>
+      <Services><Service>Any</Service></Services>
+    </NetworkPolicy>
+  </FirewallRule>
+  <Time><UseNTP>Disable</UseNTP></Time>
+</Configuration>

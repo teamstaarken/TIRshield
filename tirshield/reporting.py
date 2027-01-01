@@ -41,7 +41,7 @@ from tirshield.models import (
     format_ist,
     ist_now_iso,
 )
-from tirshield.security import sha256_text
+from tirshield.security import redact_secrets, sha256_text
 from tirshield.signing import sign_digest
 
 _SLA_DAYS = {"Critical": 7, "High": 30, "Medium": 60, "Low": 90, "Info": 180}
@@ -213,6 +213,110 @@ def _validate_bundle_qa(findings: list[dict[str, Any]]) -> list[dict[str, str]]:
     return warnings
 
 
+_BINDINGS_ONLY_RE = re.compile(r"^\d+\s+of\s+\d+\s+bindings?\s+executed$", re.IGNORECASE)
+
+
+def _classify_tirweb_check(check: dict[str, Any]) -> tuple[str, str, str]:
+    """Return (status_key, status_label, plain_english_output) for a TIRweb check record."""
+    raw_status = str(check.get("status") or "").upper()
+    nested = check.get("findings")
+    has_nested = isinstance(nested, list) and len(nested) > 0
+    summary_raw = str(check.get("output_summary") or "").strip()
+    cov_raw = str(check.get("coverage_label") or "").strip()
+    blob = f"{raw_status} {summary_raw} {cov_raw}".lower()
+
+    if has_nested or raw_status == "FAIL":
+        count = len(nested) if has_nested else 1
+        out_txt = (
+            redact_secrets(summary_raw)
+            if (summary_raw and not _BINDINGS_ONLY_RE.match(summary_raw))
+            else f"{count} finding(s) recorded — see Consolidated Findings above."
+        )
+        return "finding", f"Finding Raised ({count})", out_txt
+
+    if raw_status == "NO_ISSUES_FOUND":
+        out_txt = (
+            redact_secrets(summary_raw)
+            if (summary_raw and not _BINDINGS_ONLY_RE.match(summary_raw))
+            else "Automated probe passed — no issues detected on tested surface."
+        )
+        return "passed", "Passed", out_txt
+
+    if (
+        raw_status.startswith("SKIPPED")
+        or "primary_auth" in blob
+        or "no jwt" in blob
+        or "--auth-file" in blob
+        or "--allow-default-creds" in blob
+        or "auth required" in blob
+    ):
+        clean_out = (
+            redact_secrets(summary_raw)
+            if (summary_raw and not _BINDINGS_ONLY_RE.match(summary_raw))
+            else "Authenticated session headers or credentials required (re-run with --auth-file)."
+        )
+        return "auth_required", "Not Tested — Auth Required", clean_out
+
+    if (
+        "tooling gap" in blob
+        or "not installed" in blob
+        or "binary missing" in blob
+        or "tool missing" in blob
+    ):
+        clean_out = (
+            redact_secrets(summary_raw)
+            if (summary_raw and not _BINDINGS_ONLY_RE.match(summary_raw))
+            else "External scanner binary not installed on PATH (e.g., nuclei / testssl.sh)."
+        )
+        return "tool_missing", "Not Tested — Tool Missing", clean_out
+
+    if raw_status == "HYBRID_REVIEW" or "manual_proxy" in blob or "manual review" in blob or "manual" in blob:
+        clean_out = (
+            redact_secrets(summary_raw)
+            if (summary_raw and not _BINDINGS_ONLY_RE.match(summary_raw))
+            else "Requires manual pentester verification with an intercepting proxy."
+        )
+        return "manual_review", "Manual Review Required", clean_out
+
+    clean_out = (
+        redact_secrets(summary_raw)
+        if (summary_raw and not _BINDINGS_ONLY_RE.match(summary_raw))
+        else "Automated check did not yield conclusive probe output — verify manually or supply additional inputs."
+    )
+    return "inconclusive", "Not Tested / Inconclusive", clean_out
+
+
+def _collect_tirweb_coverage_from_doc(doc: dict[str, Any], seen_keys: set[tuple[str, str]]) -> list[dict[str, str]]:
+    results = doc.get("results")
+    if not isinstance(results, list) or not results:
+        return []
+    target = str(doc.get("target") or "").strip()
+    if not target:
+        return []
+    rows: list[dict[str, str]] = []
+    for check in results:
+        if not isinstance(check, dict) or not check.get("check_id"):
+            continue
+        cid = str(check.get("check_id") or "")
+        dedup_key = (target.lower(), cid.lower())
+        if dedup_key in seen_keys:
+            continue
+        seen_keys.add(dedup_key)
+        status_key, status_label, out_txt = _classify_tirweb_check(check)
+        rows.append(
+            {
+                "target": target,
+                "check_id": cid,
+                "title": str(check.get("title") or cid),
+                "template_severity": str(check.get("severity") or "Info"),
+                "status_key": status_key,
+                "status_label": status_label,
+                "output_summary": out_txt[:600],
+            }
+        )
+    return rows
+
+
 def build_report_bundle(
     engagement: EngagementRecord,
     runs: list[RunRecord],
@@ -260,6 +364,13 @@ def build_report_bundle(
     scope_osv_dates: list[str] = []
     sbom_cyclonedx_total = 0
     sbom_spdx_total = 0
+    coverage_checks: list[dict[str, str]] = []
+    seen_coverage_keys: set[tuple[str, str]] = set()
+    tirweb_fingerprints: list[dict[str, Any]] = []
+    seen_fp_paths: set[str] = set()
+    web_posture_scores: list[dict[str, Any]] = []
+    wstg_matrices: list[dict[str, Any]] = []
+    code_route_summaries: list[dict[str, Any]] = []
     for j in jobs:
         job_recon: dict[str, Any] | None = None
         for rp in j.report_paths or []:
@@ -273,6 +384,31 @@ def build_report_bundle(
             except Exception:
                 continue
             if isinstance(doc, dict):
+                if j.engine_id.lower() == "tirweb":
+                    coverage_checks.extend(_collect_tirweb_coverage_from_doc(doc, seen_coverage_keys))
+                    fp = doc.get("run_fingerprint")
+                    if isinstance(fp, dict) and str(rp) not in seen_fp_paths:
+                        seen_fp_paths.add(str(rp))
+                        tirweb_fingerprints.append({
+                            "job_id": j.id,
+                            "run_id": j.run_id,
+                            "target": str(doc.get("target") or ""),
+                            "reachability": doc.get("reachability") if isinstance(doc.get("reachability"), dict) else {},
+                            **fp,
+                        })
+                    if isinstance(doc.get("posture_score"), dict):
+                        web_posture_scores.append({"target": str(doc.get("target") or ""), **doc["posture_score"]})
+                    if isinstance(doc.get("wstg_traceability"), dict):
+                        wstg_matrices.append({"target": str(doc.get("target") or ""), **doc["wstg_traceability"]})
+                    if isinstance(doc.get("code_routes"), dict):
+                        cr = doc["code_routes"]
+                        code_route_summaries.append({
+                            "target": str(doc.get("target") or ""),
+                            "files_scanned": int(cr.get("files_scanned") or 0),
+                            "frameworks": cr.get("frameworks") or [],
+                            "routes_count": len(cr.get("routes") or []),
+                            "unauth_count": len(cr.get("unauthenticated_candidates") or []),
+                        })
                 sm = doc.get("scope_metadata")
                 if isinstance(sm, dict):
                     scope_langs.update(str(x) for x in (sm.get("languages") or []))
@@ -332,6 +468,11 @@ def build_report_bundle(
         "status_counts_consolidated": status_counts_consolidated,
     }
 
+    coverage_counts: dict[str, int] = {}
+    for row in coverage_checks:
+        sk = row["status_key"]
+        coverage_counts[sk] = coverage_counts.get(sk, 0) + 1
+
     latest_summary = next((r.ai_summary for r in runs if r.ai_summary), "")
     latest_provider = next((r.ai_provider for r in runs if r.ai_provider), "")
     latest_workflow = next((r.workflow_plan for r in runs if r.workflow_plan), {})
@@ -349,6 +490,12 @@ def build_report_bundle(
             "reconciliation": reconciliation,
             "severity_counts": sev_counts,
             "engine_counts": engine_counts,
+            "coverage_checks": coverage_checks,
+            "coverage_counts": coverage_counts,
+            "tirweb_fingerprints": tirweb_fingerprints,
+            "web_posture_scores": web_posture_scores,
+            "wstg_matrices": wstg_matrices,
+            "code_route_summaries": code_route_summaries,
             "run_count": len(runs),
             "job_count": len(jobs),
             "executive_ai_summary": latest_summary,
@@ -715,6 +862,102 @@ def render_html_report(bundle: dict[str, Any]) -> str:
 
     css_client = re.sub(r'["\\\r\n]', "", str(eng.get("client") or ""))
     css_eng_id = re.sub(r'["\\\r\n]', "", str(eng.get("id") or ""))
+    cov_rows = summary.get("coverage_checks") or []
+    cov_counts = summary.get("coverage_counts") or {}
+    cov_html = ""
+    if cov_rows:
+        _cov_pill_cls = {
+            "passed": "pill-completed",
+            "finding": "pill-failed",
+            "auth_required": "pill-unavailable",
+            "tool_missing": "pill-unavailable",
+            "manual_review": "status-badge",
+            "inconclusive": "status-badge",
+        }
+        cov_tr = "".join(
+            f"<tr><td><code>{esc(str(r.get('check_id','')))}</code></td>"
+            f"<td><strong>{esc(str(r.get('title','')))}</strong><br><span class='muted small'>{esc(str(r.get('target','')))}</span></td>"
+            f"<td><span class='pill {_cov_pill_cls.get(str(r.get('status_key','')), 'status-badge')}'>{esc(str(r.get('status_label','')))}</span></td>"
+            f"<td class='small'>{esc(str(r.get('output_summary','')))}</td></tr>"
+            for r in cov_rows
+        )
+        cov_table = (
+            "<table><thead><tr><th>Check ID</th><th>Test Case / Target</th><th>Outcome</th><th>Observed Output / Reason</th></tr></thead>"
+            f"<tbody>{cov_tr}</tbody></table>"
+        )
+        cov_body = (
+            f"<details open><summary class='small' style='cursor:pointer;font-weight:600;margin-bottom:8px'>Show / hide all {len(cov_rows)} test case outcome(s)</summary>{cov_table}</details>"
+            if len(cov_rows) <= 20
+            else f"<details><summary class='small' style='cursor:pointer;font-weight:600;margin-bottom:8px'>Expand all {len(cov_rows)} test case outcome(s)</summary>{cov_table}</details>"
+        )
+        cov_html = f"""
+  <section class="card">
+    <h2>Web/API Assessment Coverage Ledger ({len(cov_rows)} checks)</h2>
+    <p class="small muted" style="margin:0 0 10px">
+      Passed, skipped, tooling-gap, and manual-review checks are recorded here so they <strong>never</strong> inflate vulnerability counts.
+      &nbsp;·&nbsp; <span class="pill pill-completed">Passed: {int(cov_counts.get('passed', 0))}</span>
+      <span class="pill pill-failed">Findings: {int(cov_counts.get('finding', 0))}</span>
+      <span class="pill pill-unavailable">Auth Required: {int(cov_counts.get('auth_required', 0))}</span>
+      <span class="pill pill-unavailable">Tool Missing: {int(cov_counts.get('tool_missing', 0))}</span>
+      <span class="status-badge">Manual Review: {int(cov_counts.get('manual_review', 0))}</span>
+      <span class="status-badge">Inconclusive: {int(cov_counts.get('inconclusive', 0))}</span>
+    </p>
+    {cov_body}
+  </section>"""
+
+    fp_rows = summary.get("tirweb_fingerprints") or []
+    fp_html = ""
+    if fp_rows:
+        fp_tr = "".join(
+            f"<tr><td><code>{esc(str(fp.get('run_id','')))}</code><br><span class='muted small'>{esc(str(fp.get('target','')))}</span></td>"
+            f"<td><code>{esc(str(fp.get('checklist_name','')))}</code></td>"
+            f"<td>{esc(str(fp.get('profile','')))} / {esc(str(fp.get('assessment_mode','')))}</td>"
+            f"<td>{esc(str(fp.get('auth_state','unauthenticated')))}</td>"
+            f"<td><span class='pill {'pill-completed' if fp.get('reachable', True) else 'pill-failed'}'>{'Reachable' if fp.get('reachable', True) else 'Unreachable'}</span>"
+            f"{(' · ' + esc(str(fp.get('waf_hint')))) if fp.get('waf_hint') else ''}</td>"
+            f"<td class='small'>{esc(', '.join(str(x) for x in (fp.get('resolved_ips') or [])) or '—')}</td></tr>"
+            for fp in fp_rows
+        )
+        fp_html = (
+            "<section class='card'><h2>TIRweb Run Fingerprint &amp; Reachability</h2>"
+            "<table><thead><tr><th>Run / Target</th><th>Checklist</th><th>Profile / Mode</th><th>Auth State</th><th>Reachability / WAF</th><th>Resolved IP(s)</th></tr></thead>"
+            f"<tbody>{fp_tr}</tbody></table></section>"
+        )
+
+    posture_html = ""
+    ps_rows = summary.get("web_posture_scores") or []
+    wm_rows = summary.get("wstg_matrices") or []
+    cr_rows = summary.get("code_route_summaries") or []
+    if ps_rows or wm_rows or cr_rows:
+        ps_bits = "".join(
+            f"<div class='meta-grid'><div><strong>Target:</strong> {esc(str(p.get('target','')))}</div>"
+            f"<div><strong>Web Security Score:</strong> <strong>{esc(str(p.get('score') if p.get('score') is not None else 'N/A'))}/100</strong> ({esc(str(p.get('grade','')))}) · Coverage: {esc(str(p.get('coverage_pct', 0)))}%</div></div>"
+            f"<p class='muted small' style='margin:2px 0 8px'>{esc(str(p.get('reason','')))}</p>"
+            for p in ps_rows
+        )
+        wm_html = ""
+        for wm in wm_rows:
+            cats_tr = "".join(
+                f"<tr><td>{esc(str(c.get('category','')))}</td><td>{int(c.get('total',0))}</td>"
+                f"<td>{int(c.get('fail',0))}</td><td>{int(c.get('passed',0))}</td>"
+                f"<td>{int(c.get('hybrid_review',0))}</td><td>{int(c.get('manual_required',0))}</td><td>{int(c.get('inconclusive',0))}</td></tr>"
+                for c in (wm.get("categories") or [])
+            )
+            if cats_tr:
+                wm_html += (
+                    f"<h3 style='font-size:13.5px;margin:10px 0 6px'>OWASP WSTG v4.2 Traceability Matrix ({int(wm.get('total_mapped_ids',0))} mapped IDs)</h3>"
+                    "<table><thead><tr><th>Category</th><th>Total</th><th>Fail</th><th>Passed</th><th>Hybrid</th><th>Manual</th><th>Inconclusive</th></tr></thead>"
+                    f"<tbody>{cats_tr}</tbody></table>"
+                )
+        cr_html = "".join(
+            f"<p class='small' style='margin:8px 0 0'><strong>Code-Aware Route Discovery (SAST&rarr;DAST):</strong> "
+            f"Scanned {int(c.get('files_scanned',0))} source files ({esc(', '.join(c.get('frameworks') or []) or 'none')}), "
+            f"discovered <strong>{int(c.get('routes_count',0))}</strong> routes "
+            f"(<strong>{int(c.get('unauth_count',0))}</strong> without visible auth middleware hint).</p>"
+            for c in cr_rows
+        )
+        posture_html = f"<section class='card'><h2>Web Security Posture &amp; WSTG v4.2 Matrix</h2>{ps_bits}{wm_html}{cr_html}</section>"
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -813,6 +1056,12 @@ def render_html_report(bundle: dict[str, Any]) -> str:
   {recon_html}
 
   {toc_html}
+
+  {posture_html}
+
+  {fp_html}
+
+  {cov_html}
 
   <section class="card">
     <h2>Engine Orchestration Coverage</h2>
@@ -941,6 +1190,37 @@ def render_markdown_report(bundle: dict[str, Any]) -> str:
             f"| {recon.get('raw_detection_events', 0)} | {recon.get('engine_merged_duplicates', 0)} | {recon.get('engine_suppressed', 0)} | {recon.get('unique_instances', 0)} | {recon.get('consolidated_groups', 0)} | {recon.get('consolidation_merged', 0)} |",
             "",
         ])
+    fp_rows = summary.get("tirweb_fingerprints") or []
+    if fp_rows:
+        lines.extend([
+            "## TIRweb Run Fingerprint & Reachability",
+            "",
+            "| Run | Checklist | Profile / Mode | Auth | Reachable | WAF Hint |",
+            "| :--- | :--- | :--- | :--- | :---: | :--- |",
+        ])
+        for fp in fp_rows:
+            lines.append(
+                f"| `{fp.get('run_id','')}` | `{fp.get('checklist_name','')}` | {fp.get('profile','')}/{fp.get('assessment_mode','')} | "
+                f"{fp.get('auth_state','')} | {'Yes' if fp.get('reachable', True) else 'No'} | {fp.get('waf_hint') or '—'} |"
+            )
+        lines.append("")
+    cov_rows = summary.get("coverage_checks") or []
+    if cov_rows:
+        cov_c = summary.get("coverage_counts") or {}
+        lines.extend([
+            "## Web/API Assessment Coverage Ledger",
+            "",
+            f"Passed: {cov_c.get('passed', 0)} · Findings: {cov_c.get('finding', 0)} · "
+            f"Auth Required: {cov_c.get('auth_required', 0)} · Tool Missing: {cov_c.get('tool_missing', 0)} · "
+            f"Manual Review: {cov_c.get('manual_review', 0)} · Inconclusive: {cov_c.get('inconclusive', 0)}",
+            "",
+            "| Check ID | Title | Outcome | Output / Reason |",
+            "| :--- | :--- | :--- | :--- |",
+        ])
+        for r in cov_rows:
+            out_cell = str(r.get("output_summary", "")).replace("|", "\\|").replace("\n", " ")[:240]
+            lines.append(f"| `{r.get('check_id','')}` | {r.get('title','')} | {r.get('status_label','')} | {out_cell} |")
+        lines.append("")
     if summary.get("executive_ai_summary"):
         lines.extend(["## Executive Triage Brief", "", str(summary["executive_ai_summary"]), ""])
     lines.extend(["## Findings", ""])
@@ -978,6 +1258,81 @@ def render_markdown_report(bundle: dict[str, Any]) -> str:
         lines.append("")
     lines.extend(["---", f"*{BRAND_TAGLINE} · {APP_NAME} v{APP_VERSION}*"])
     return "\n".join(lines)
+
+
+def _extract_run_fp(jobs: list[JobRecord]) -> dict[str, Any]:
+    for j in jobs:
+        if j.engine_id.lower() != "tirweb":
+            continue
+        for rp in j.report_paths or []:
+            p = Path(rp)
+            if p.suffix.lower() == ".json" and p.is_file():
+                try:
+                    doc = json.loads(p.read_text(encoding="utf-8", errors="ignore"))
+                except Exception:
+                    continue
+                if isinstance(doc, dict) and isinstance(doc.get("run_fingerprint"), dict):
+                    return doc["run_fingerprint"]
+    return {}
+
+
+def compute_run_diff(
+    base_run: RunRecord,
+    target_run: RunRecord,
+    base_findings: list[UnifiedFinding],
+    target_findings: list[UnifiedFinding],
+    base_jobs: list[JobRecord] | None = None,
+    target_jobs: list[JobRecord] | None = None,
+) -> dict[str, Any]:
+    """Compare two runs on the same engagement to highlight added, fixed, unchanged, and changed findings + config drift."""
+    def _key(f: UnifiedFinding) -> tuple[str, str, str, str]:
+        stem = re.sub(r"\s*\(\d+\s+occurrences?\)\s*$", "", f.title.strip().lower())
+        return (f.engine_id.lower(), f.engine_finding_id.lower(), stem, (f.location or f.asset).lower())
+
+    b_map = {_key(f): f for f in base_findings}
+    t_map = {_key(f): f for f in target_findings}
+    added: list[dict[str, Any]] = []
+    fixed: list[dict[str, Any]] = []
+    unchanged: list[dict[str, Any]] = []
+    severity_changed: list[dict[str, Any]] = []
+
+    for k, tf in t_map.items():
+        bf = b_map.get(k)
+        if bf is None:
+            added.append({"uid": tf.uid, "engine_id": tf.engine_id, "engine_finding_id": tf.engine_finding_id, "title": tf.title, "severity": tf.severity.value, "location": tf.location or tf.asset})
+        elif bf.severity != tf.severity:
+            severity_changed.append({"uid": tf.uid, "engine_id": tf.engine_id, "title": tf.title, "from_severity": bf.severity.value, "to_severity": tf.severity.value, "location": tf.location or tf.asset})
+        else:
+            unchanged.append({"uid": tf.uid, "engine_id": tf.engine_id, "title": tf.title, "severity": tf.severity.value, "location": tf.location or tf.asset})
+
+    for k, bf in b_map.items():
+        if k not in t_map:
+            fixed.append({"uid": bf.uid, "engine_id": bf.engine_id, "engine_finding_id": bf.engine_finding_id, "title": bf.title, "severity": bf.severity.value, "location": bf.location or bf.asset})
+
+    base_fp = _extract_run_fp(base_jobs or [])
+    target_fp = _extract_run_fp(target_jobs or [])
+    config_diffs: list[dict[str, Any]] = []
+    for fld in ("checklist_name", "profile", "assessment_mode", "auth_state", "reachable", "allow_active_injection", "waf_hint"):
+        if base_fp.get(fld) != target_fp.get(fld) and (base_fp or target_fp):
+            config_diffs.append({"field": fld, "base": base_fp.get(fld), "target": target_fp.get(fld)})
+
+    return {
+        "base_run_id": base_run.id,
+        "target_run_id": target_run.id,
+        "counts": {
+            "base_total": len(base_findings),
+            "target_total": len(target_findings),
+            "added": len(added),
+            "fixed": len(fixed),
+            "unchanged": len(unchanged),
+            "severity_changed": len(severity_changed),
+        },
+        "config_differences": config_diffs,
+        "added": added,
+        "fixed": fixed,
+        "severity_changed": severity_changed,
+        "unchanged": unchanged,
+    }
 
 
 def write_pdf_report(html_content: str, output_path: Path) -> Path:

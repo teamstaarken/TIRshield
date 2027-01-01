@@ -1,8 +1,8 @@
 schema_version: 1.0.0
 tool_suite: TIRweb
 metadata:
-  description: TIRweb Full OWASP WSTG v4.2 (99 Checks) Ruleset Converted from Book1.xlsx
-    with Indian & Global Regulatory Mappings
+  description: TIRweb Unified OWASP WSTG v4.2 (99 Checks) — Wired to native HTTPx,
+    API security, protocol, and WSTG probes with Indian & Global regulatory mappings
   supported_profiles:
   - core
   - bfsi_fintech
@@ -47,8 +47,9 @@ modules:
     title: '[WSTG-IDNT-02] Test User Registration Process'
     category: Identity Management
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_form_hygiene
     - manual_proxy
     profiles:
     - core
@@ -111,8 +112,9 @@ modules:
     title: '[WSTG-IDNT-04] Test Account Enumeration & Guessable Accounts'
     category: Identity Management
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_username_enum
     - manual_proxy
     profiles:
     - core
@@ -176,8 +178,9 @@ modules:
     title: '[WSTG-IDNT-06] Test Permissions of Guest/Unauthenticated Users'
     category: Identity Management
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_api_auth
     - manual_proxy
     profiles:
     - core
@@ -278,7 +281,9 @@ modules:
     severity: High
     execution_mode: hybrid
     tool_binding:
+    - api_rate_limit
     - nuclei_auth
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -348,6 +353,7 @@ modules:
     execution_mode: hybrid
     tool_binding:
     - httpx_auth_surface
+    - wstg_username_enum
     - manual_proxy
     profiles:
     - core
@@ -414,8 +420,9 @@ modules:
     title: '[WSTG-ATHN-07] Test Weak Password Policy'
     category: Authentication Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_username_enum
     - manual_proxy
     profiles:
     - core
@@ -479,8 +486,10 @@ modules:
     title: '[WSTG-ATHN-09] Test Weak Password Change/Reset Functionalities'
     category: Authentication Testing
     severity: Critical
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_username_enum
+    - api_form_hygiene
     - manual_proxy
     profiles:
     - core
@@ -515,8 +524,9 @@ modules:
     title: '[WSTG-ATHN-10] Test Weaker Authentication in Alternative Channel'
     category: Authentication Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_jwt_oauth
     - manual_proxy
     profiles:
     - core
@@ -548,8 +558,9 @@ modules:
     title: '[WSTG-ATHN-11] Testing Multi-Factor Authentication (MFA)'
     category: Authentication Testing
     severity: Critical
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_otp_rate_limit
     - manual_proxy
     profiles:
     - core
@@ -583,8 +594,9 @@ modules:
     title: '[WSTG-ATHZ-01] Test Directory Traversal / File Include'
     category: Authorization Testing
     severity: Critical
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_path_confusion
     - manual_proxy
     profiles:
     - core
@@ -622,7 +634,9 @@ modules:
     severity: Critical
     execution_mode: hybrid
     tool_binding:
+    - api_bfla_matrix
     - nuclei_bfla
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -658,7 +672,10 @@ modules:
     severity: Critical
     execution_mode: hybrid
     tool_binding:
+    - api_bfla_matrix
+    - api_bopla
     - nuclei_bfla
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -695,6 +712,9 @@ modules:
     execution_mode: hybrid
     tool_binding:
     - httpx_idor_diff
+    - api_bola_matrix
+    - nuclei_bola
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -764,6 +784,7 @@ modules:
     execution_mode: hybrid
     tool_binding:
     - httpx_cookies
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -828,8 +849,10 @@ modules:
     title: '[WSTG-SESS-04] Test for Exposed Session Variables'
     category: Session Management
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_cookies
+    - wstg_dom_client
     - manual_proxy
     profiles:
     - core
@@ -897,8 +920,10 @@ modules:
     title: '[WSTG-SESS-06] Test Logout Functionality'
     category: Session Management
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_logout_revocation
+    - api_get_logout_csrf
     - manual_proxy
     profiles:
     - core
@@ -930,8 +955,10 @@ modules:
     title: '[WSTG-SESS-07] Test Session Timeout'
     category: Session Management
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_jwt
+    - api_jwt_oauth
     - manual_proxy
     profiles:
     - core
@@ -1036,6 +1063,8 @@ modules:
     execution_mode: hybrid
     tool_binding:
     - httpx_jwt
+    - api_jwt_oauth
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -1071,6 +1100,10 @@ modules:
     execution_mode: hybrid
     tool_binding:
     - httpx_graphql
+    - api_graphql_deep
+    - api_spec_validate
+    - api_sensitive_data
+    - api_grpc_security
     - manual_proxy
     profiles:
     - core
@@ -1180,6 +1213,8 @@ modules:
     tool_binding:
     - httpx_client_assets
     - httpx_cache
+    - api_sensitive_data
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -1251,6 +1286,7 @@ modules:
     severity: High
     execution_mode: hybrid
     tool_binding:
+    - wstg_reflected_canary
     - httpx_canary_inj
     - nuclei_injection
     - manual_proxy
@@ -1354,6 +1390,7 @@ modules:
     execution_mode: hybrid
     tool_binding:
     - httpx_canary_inj
+    - api_fuzz_input
     - nuclei_injection
     - manual_proxy
     profiles:
@@ -1712,8 +1749,10 @@ modules:
     title: '[WSTG-INPV-15] Test for HTTP Splitting/Smuggling'
     category: Input Validation Testing
     severity: Critical
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_crlf_probe
+    - wstg_host_header
     - manual_proxy
     profiles:
     - core
@@ -1745,8 +1784,9 @@ modules:
     title: '[WSTG-INPV-16] Test for Host Header Injection'
     category: Input Validation Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_host_header
     - manual_proxy
     profiles:
     - core
@@ -1781,7 +1821,9 @@ modules:
     severity: Critical
     execution_mode: hybrid
     tool_binding:
+    - api_ssrf_oob
     - nuclei_ssrf
+    - manual_proxy
     profiles:
     - core
     - bfsi_fintech
@@ -1814,8 +1856,9 @@ modules:
     title: '[WSTG-CLNT-01] Test for DOM-based Cross Site Scripting'
     category: Client-Side Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_dom_client
     - manual_proxy
     profiles:
     - core
@@ -1847,8 +1890,9 @@ modules:
     title: '[WSTG-CLNT-02] Test for JavaScript Execution'
     category: Client-Side Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_dom_client
     - manual_proxy
     profiles:
     - core
@@ -1879,8 +1923,10 @@ modules:
     title: '[WSTG-CLNT-03] Test HTML Injection'
     category: Client-Side Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_dom_client
+    - wstg_reflected_canary
     - manual_proxy
     profiles:
     - core
@@ -1909,8 +1955,9 @@ modules:
     title: '[WSTG-CLNT-04] Test for Client-Side URL Redirect (Open Redirect)'
     category: Client-Side Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_open_redirect
     - manual_proxy
     profiles:
     - core
@@ -2102,8 +2149,9 @@ modules:
     title: '[WSTG-CLNT-10] Test WebSockets'
     category: Client-Side Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_websocket_security
     - manual_proxy
     profiles:
     - core
@@ -2135,8 +2183,9 @@ modules:
     title: '[WSTG-CLNT-11] Test Web Messaging'
     category: Client-Side Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_dom_client
     - manual_proxy
     profiles:
     - core
@@ -2168,8 +2217,9 @@ modules:
     title: '[WSTG-CLNT-12] Test Local Storage'
     category: Client-Side Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_dom_client
     - manual_proxy
     profiles:
     - core
@@ -2266,8 +2316,9 @@ modules:
     title: '[WSTG-BUSL-01] Test Business Logic Data Validation'
     category: Business Logic Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_business_logic
     - manual_proxy
     profiles:
     - bfsi_fintech
@@ -2297,8 +2348,9 @@ modules:
     title: '[WSTG-BUSL-02] Test Ability to Forge Requests'
     category: Business Logic Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_business_logic
     - manual_proxy
     profiles:
     - core
@@ -2330,8 +2382,9 @@ modules:
     title: '[WSTG-BUSL-03] Test Integrity Checks'
     category: Business Logic Testing
     severity: Critical
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_business_logic
     - manual_proxy
     profiles:
     - bfsi_fintech
@@ -2361,8 +2414,9 @@ modules:
     title: '[WSTG-BUSL-04] Test for Process Timing'
     category: Business Logic Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_business_logic
     - manual_proxy
     profiles:
     - bfsi_fintech
@@ -2391,8 +2445,10 @@ modules:
     title: '[WSTG-BUSL-05] Test Number of Times a Function Can Be Used Limits'
     category: Business Logic Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_rate_limit
+    - api_business_logic
     - manual_proxy
     profiles:
     - bfsi_fintech
@@ -2422,8 +2478,9 @@ modules:
     title: '[WSTG-BUSL-06] Test for Circumvention of Workflows'
     category: Business Logic Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_business_logic
     - manual_proxy
     profiles:
     - core
@@ -2453,8 +2510,10 @@ modules:
     title: '[WSTG-BUSL-07] Test Defenses Against Application Misuse'
     category: Business Logic Testing
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_rate_limit
+    - api_business_logic
     - manual_proxy
     profiles:
     - core
@@ -2485,8 +2544,9 @@ modules:
     title: '[WSTG-BUSL-08] Test Upload of Unexpected File Types'
     category: Business Logic Testing
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_upload_validation
     - manual_proxy
     profiles:
     - core
@@ -2518,8 +2578,9 @@ modules:
     title: '[WSTG-BUSL-09] Test Upload of Malicious Files'
     category: Business Logic Testing
     severity: Critical
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - api_upload_validation
     - manual_proxy
     profiles:
     - core
@@ -2624,6 +2685,7 @@ modules:
     severity: Info
     execution_mode: hybrid
     tool_binding:
+    - httpx_metafiles
     - nuclei_exposures
     profiles:
     - core
@@ -2722,8 +2784,9 @@ modules:
     title: '[WSTG-INFO-06] Identify Application Entry Points'
     category: Information Gathering
     severity: Info
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_discovery
     - manual_proxy
     profiles:
     - core
@@ -2755,8 +2818,9 @@ modules:
     title: '[WSTG-INFO-07] Map Execution Paths Through Application'
     category: Information Gathering
     severity: Info
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_discovery
     - manual_proxy
     profiles:
     - core
@@ -2885,6 +2949,7 @@ modules:
     severity: Medium
     execution_mode: hybrid
     tool_binding:
+    - httpx_arch_and_dns
     - testssl
     profiles:
     - core
@@ -2956,6 +3021,7 @@ modules:
     severity: High
     execution_mode: hybrid
     tool_binding:
+    - httpx_exposed_artifacts
     - nuclei_exposures
     profiles:
     - core
@@ -3126,8 +3192,9 @@ modules:
     title: '[WSTG-CONF-08] Test RIA Cross Domain Policy'
     category: Config & Deploy Management
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_metafiles
     - manual_proxy
     profiles:
     - core
@@ -3194,8 +3261,9 @@ modules:
     title: '[WSTG-CONF-10] Test for Subdomain Takeover'
     category: Config & Deploy Management
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_subdomain_takeover
     - manual_proxy
     profiles:
     - core
@@ -3228,8 +3296,9 @@ modules:
     title: '[WSTG-CONF-11] Test Cloud Storage'
     category: Config & Deploy Management
     severity: High
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - wstg_subdomain_takeover
     - manual_proxy
     profiles:
     - core
@@ -3297,8 +3366,9 @@ modules:
     title: '[WSTG-CONF-13] Test Path Confusion'
     category: Config & Deploy Management
     severity: Medium
-    execution_mode: manual
+    execution_mode: hybrid
     tool_binding:
+    - httpx_path_confusion
     - manual_proxy
     profiles:
     - core

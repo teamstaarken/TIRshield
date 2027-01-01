@@ -4,17 +4,94 @@ import asyncio
 import logging
 import random
 import re
+import socket
 from collections.abc import Awaitable, Callable
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
 import httpx
 
+from . import probes as _probes
 from .dispatcher import CheckExecutionResult, ToolDispatcher
 from .models import AuthContext, ChecklistItem, ChecklistModule, ProbeFinding
 from .probes import ScanContext, resolve_endpoint
 
 logger = logging.getLogger(__name__)
+
+
+def _detect_waf_hint(headers: httpx.Headers) -> str:
+    """Detect common CDN/WAF hints from response headers."""
+    low = {k.lower(): v for k, v in headers.items()}
+    server = low.get("server", "").lower()
+    if "cf-ray" in low or "cloudflare" in server:
+        return "Cloudflare"
+    if "x-amz-cf-id" in low or "cloudfront" in server or "cloudfront" in low.get("via", "").lower():
+        return "AWS CloudFront"
+    if "x-sucuri-id" in low or "sucuri" in server:
+        return "Sucuri WAF"
+    if "x-akamai-transformed" in low or "akamai" in server:
+        return "Akamai"
+    if "x-iinfo" in low or "incapsula" in server or "imperva" in server:
+        return "Imperva / Incapsula"
+    if "x-azure-ref" in low:
+        return "Azure Front Door"
+    if "fastly" in server or "x-served-by" in low:
+        return "Fastly CDN"
+    if "amazons3" in server:
+        return "Amazon S3"
+    return ""
+
+
+async def preflight_reachability(target: str, ctx: ScanContext) -> dict[str, Any]:
+    """Check DNS resolution + one lightweight HTTP(S) probe before running full checklist."""
+    parsed = urlparse(target)
+    host = parsed.hostname or ""
+    port = parsed.port or (443 if parsed.scheme.lower() == "https" else 80)
+    out: dict[str, Any] = {
+        "reachable": False,
+        "target": target,
+        "host": host,
+        "resolved_ips": [],
+        "status_code": None,
+        "final_url": "",
+        "waf_hint": "",
+        "error": "",
+    }
+    if not host:
+        out["error"] = f"Invalid target URL (missing hostname): {target}"
+        return out
+
+    # 1. DNS check (skip raw IP check and honor monkeypatches on tirweb.probes.socket.getaddrinfo)
+    try:
+        infos = _probes.socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+        ips = sorted({str(info[4][0]) for info in infos if info and len(info) >= 5 and info[4]})
+        out["resolved_ips"] = ips[:8]
+    except socket.gaierror as exc:
+        out["error"] = f"DNS resolution failed for '{host}': {exc}"
+        return out
+    except OSError as exc:
+        out["error"] = f"Network lookup failed for '{host}': {exc}"
+        return out
+
+    # 2. Single HTTP(S) probe (HEAD first, fallback to GET on 405/501)
+    client_kw = _orchestrator_client_kwargs(ctx, follow_redirects=True, include_primary_auth=True)
+    client_kw["timeout"] = min(float(ctx.timeout or 15.0), 15.0)
+    try:
+        async with _probes.httpx.AsyncClient(**client_kw) as client:
+            resp = await client.head(target)
+            if resp.status_code in {405, 501}:
+                resp = await client.get(target)
+            out["reachable"] = True
+            out["status_code"] = resp.status_code
+            out["final_url"] = str(resp.url)
+            out["waf_hint"] = _detect_waf_hint(resp.headers)
+            return out
+    except httpx.HTTPError as exc:
+        out["error"] = f"HTTP(S) connection failed for '{target}': {type(exc).__name__}: {exc}"
+        return out
+    except Exception as exc:  # noqa: BLE001
+        out["error"] = f"Preflight error for '{target}': {type(exc).__name__}: {exc}"
+        return out
 
 
 def _orchestrator_client_kwargs(ctx: ScanContext, *, follow_redirects: bool, include_primary_auth: bool = False) -> dict[str, Any]:
@@ -200,6 +277,20 @@ async def run_audit_pipeline(
     """
     if not dry_run:
         scan_ctx.probe_endpoints = await discover_target_surface(target, scan_ctx)
+        # Code-aware DAST route seeding (CodeAnt AI-style SAST -> DAST hand-off)
+        if scan_ctx.source_path:
+            from .code_routes import extract_routes_from_source
+
+            extracted = extract_routes_from_source(scan_ctx.source_path)
+            existing_eps = set(scan_ctx.probe_endpoints or [])
+            merged_eps = list(scan_ctx.probe_endpoints or [])
+            for rt in extracted.get("routes") or []:
+                rpath = str(rt.get("path") or "")
+                if rpath.startswith("/") and "{" not in rpath and rpath not in existing_eps:
+                    merged_eps.append(rpath)
+                    existing_eps.add(rpath)
+            scan_ctx.probe_endpoints = merged_eps[:80]
+
         has_api_sources = bool(
             scan_ctx.spec_sources
             or scan_ctx.har_files

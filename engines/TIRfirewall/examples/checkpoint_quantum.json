@@ -1,0 +1,17 @@
+{
+  "gateway": {
+    "hostname": "CP-GW-01",
+    "version": "R81.20",
+    "jumbo-hotfix-take": "55",
+    "platform": "Quantum"
+  },
+  "objects-dictionary": [
+    {"uid": "u1", "name": "Any", "type": "CpmiAnyObject"},
+    {"uid": "u2", "name": "DB_Server", "type": "host", "ipv4-address": "10.30.0.10"}
+  ],
+  "rulebase": [
+    {"rule-number": 1, "name": "Permissive_Rule", "source": [{"uid": "u1", "name": "Any"}], "destination": [{"uid": "u2", "name": "DB_Server"}], "service": [{"name": "Any"}], "action": {"name": "Accept"}, "track": {"type": {"name": "None"}}, "enabled": true}
+  ],
+  "administrators": [{"name": "admin", "permissions-profile": "Super User", "mfa-enabled": false}],
+  "logging": {"syslog-servers": ["10.30.0.99"], "transports": ["udp"], "ntp_configured": false}
+}

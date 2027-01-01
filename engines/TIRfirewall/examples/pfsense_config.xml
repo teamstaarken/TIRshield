@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<pfsense>
+  <version>24.03</version>
+  <system>
+    <hostname>pfsense-hq</hostname>
+    <webgui><protocol>http</protocol><session_timeout>60</session_timeout></webgui>
+    <user><name>admin</name><priv>page-all</priv><bcrypt-hash>$2b$10$fakehashvalue00000000000000000</bcrypt-hash></user>
+  </system>
+  <interfaces>
+    <wan><descr>WAN</descr><ipaddr>203.0.113.20</ipaddr><subnet>30</subnet></wan>
+    <lan><descr>LAN</descr><ipaddr>192.168.1.1</ipaddr><subnet>24</subnet></lan>
+  </interfaces>
+  <filter>
+    <rule>
+      <tracker>100001</tracker>
+      <type>pass</type>
+      <interface>wan</interface>
+      <protocol>any</protocol>
+      <source><any/></source>
+      <destination><any/></destination>
+      <descr>Bad Any-Any</descr>
+    </rule>
+  </filter>
+</pfsense>

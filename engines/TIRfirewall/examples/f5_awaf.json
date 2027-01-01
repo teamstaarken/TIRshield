@@ -1,0 +1,41 @@
+{
+  "hostname": "f5-awaf-prod-01",
+  "tmos_version": "17.1.1",
+  "signature_auto_update": false,
+  "virtual_servers": [
+    {
+      "name": "vs_portal_https",
+      "destination": "203.0.113.50:443",
+      "port": 443,
+      "pool": "pool_portal",
+      "waf_policy": "pol_portal",
+      "ssl_profile_client": "clientssl_legacy",
+      "min_tls_version": "1.1",
+      "logging_profiles": []
+    },
+    {
+      "name": "vs_api_unprotected",
+      "destination": "203.0.113.51:80",
+      "port": 80,
+      "pool": "pool_api",
+      "waf_policy": null,
+      "logging_profiles": []
+    }
+  ],
+  "waf_policies": [
+    {
+      "name": "pol_portal",
+      "enforcement_mode": "transparent",
+      "signature_staging_enabled": true,
+      "bot_defense_enabled": false,
+      "dos_protection_enabled": false,
+      "csrf_protection_enabled": false,
+      "cookie_encryption_enabled": false,
+      "logging_enabled": false
+    }
+  ],
+  "admin_users": [
+    {"name": "admin", "role": "administrator", "mfa_enabled": false}
+  ],
+  "logging": {"syslog_servers": [], "ntp_configured": false}
+}

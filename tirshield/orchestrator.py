@@ -332,6 +332,16 @@ class OrchestrationEngine:
         if all_new_findings:
             correlated = correlate_cross_engine_findings(all_new_findings)
             self.storage.upsert_findings(correlated)
+            # Reconcile per-job unique counts against correlated snapshot so job.finding_count matches unique UIDs emitted
+            counts_by_job: dict[str, set[str]] = {}
+            for pf in correlated:
+                counts_by_job.setdefault(pf.job_id, set()).add(pf.uid)
+            for j in jobs:
+                if j.engine_id != "staarken_ai":
+                    actual = len(counts_by_job.get(j.id, set()))
+                    if j.finding_count != actual:
+                        j.finding_count = actual
+                        self.storage.update_job(j)
 
         context_findings = all_new_findings or self.storage.list_findings(run.engagement_id)
         prior_dicts = [f.model_dump(mode="json") for f in context_findings]

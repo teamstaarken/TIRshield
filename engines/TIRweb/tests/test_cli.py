@@ -71,6 +71,7 @@ class TestCLI:
                 "-p",
                 "bfsi_fintech",
                 "--automated-only",
+                "--skip-preflight",
                 "-o",
                 str(report_file),
             ],
@@ -80,6 +81,39 @@ class TestCLI:
         assert report_file.exists()
         html = report_file.read_text(encoding="utf-8")
         assert "conclusively assessed" in html
+
+    def test_scan_unreachable_target_fails_preflight_with_exit_2(
+        self, checklist_yaml_file: Path, tmp_path: Path, monkeypatch
+    ) -> None:
+        import socket
+
+        def _fail_dns(*args, **kwargs):
+            raise socket.gaierror(11001, "getaddrinfo failed")
+
+        monkeypatch.setattr("tirweb.probes.socket.getaddrinfo", _fail_dns)
+        json_file = tmp_path / "unreachable.json"
+        res = runner.invoke(
+            app,
+            [
+                "scan",
+                "--target",
+                "https://nonexistent.invalid",
+                "--checklist",
+                str(checklist_yaml_file),
+                "--client",
+                "Example Client",
+                "--json-out",
+                str(json_file),
+                "--out",
+                str(tmp_path / "unreachable.html"),
+            ],
+        )
+        assert res.exit_code == 2
+        payload = json.loads(json_file.read_text(encoding="utf-8"))
+        assert payload["reachability"]["reachable"] is False
+        assert payload["run_fingerprint"]["reachable"] is False
+        assert payload["run_fingerprint"]["checklist_name"] == checklist_yaml_file.name
+        assert len(payload["run_fingerprint"]["checklist_sha256"]) == 64
 
     def test_scan_exports_json_directly_and_report_consumes_it(
         self, checklist_yaml_file: Path, tmp_path: Path

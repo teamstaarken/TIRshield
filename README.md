@@ -1,6 +1,6 @@
 # TIRshield — Unified Orchestration Engine, Adapter Layer & Reporting Platform
 
-**TIRshield** is a minimalist, offline-first 12-card security assessment workbench, orchestration engine, and unified reporting platform uniting all **12 isolated TIR ecosystem engines** without merging or rewriting their codebases.
+**TIRshield** is a minimalist, offline-first 15-card security assessment workbench, orchestration engine, and unified reporting platform uniting all **15 isolated TIR ecosystem engines** without merging or rewriting their codebases.
 
 ---
 
@@ -9,12 +9,15 @@
 | ID | Engine | Category | Mode | Local Setup |
 | :--- | :--- | :--- | :--- | :--- |
 | `tir` | **TIR** | Android APK / AAB / APKS | CLI subprocess | `TIR\venv` (`pip install -r requirements.txt`) |
-| `tirweb` | **TIRweb** | Web & API / GraphQL / gRPC | CLI subprocess | `TIRweb\.venv` (`.\scripts\installation\install_windows.ps1`) |
+| `tirweb` | **TIRweb** | Web & API / GraphQL / gRPC (OWASP WSTG v4.2) | CLI subprocess | `TIRweb\.venv` (`.\scripts\installation\install_windows.ps1`) |
 | `tir_ios` | **TIRiOS** | iOS `.ipa` SAST (+ optional macOS DAST worker) | Hybrid (CLI / Remote HTTP) | `TIRiOS\.venv` (`pip install -e ".[dev]"`) |
 | `tirwifi` | **TIRwifi** | Wi-Fi & Bluetooth / BLE | CLI subprocess | `TIRwifi\.venv` (`pip install -e .`) |
 | `tirtcp` | **TIRtcp** | Thick Client, TIRnet & TIRad | CLI subprocess | `TIRtcp\.venv` (`pip install -r requirements.txt`) |
 | `tirinfra` | **TIRinfra** | Infrastructure Posture (Net/OT/IoT) | CLI subprocess | `TIRinfra\.venv` (`pip install -e .`) |
+| `tirfirewall` | **TIRfirewall** | Multi-Vendor Firewall & NSPM Audit (29 platforms) | CLI subprocess | `TIRfirewall\.venv` (`pip install -e .`) |
+| `tirad` | **TIRad** | Active Directory & Internal Network | CLI subprocess | Zero-dep stdlib (optional `pip install --no-deps -e .`) |
 | `tirllm` | **TIRllm** | Defensive LLM Security Testing | CLI subprocess | `TIRllm\.venv` (`pip install -e ".[dev]"`) |
+| `tirai` | **TIRai** | Centralized AI Security Orchestrator | CLI subprocess | `TIRai\.venv` (`.\scripts\install.ps1`) |
 | `tirdb` | **TIRdb** | Database Security Assessment | CLI subprocess | `TIRdb\.venv` (`pip install -e .`) |
 | `tircloud` | **TIRcloud** | Cloud & IAM Posture | HTTP FastAPI service (`:8010`) | `TIRcloud\.venv` + `scripts\start_tircloud.ps1` |
 | `tirscr` | **TIRscr** | Source Code Review (SAST/SCA/Secrets) | CLI subprocess | `TIRscr\.venv` (`pip install -r requirements.txt`) |
@@ -25,9 +28,21 @@
 
 ## Engine Virtual Environment Setup (One-Time, Windows PowerShell)
 
-All 11 engines stay isolated in their own virtual environments. If any engine reports `missing_venv` in `scripts\check_engines.ps1`, run its setup block below:
+All 15 engines stay isolated in their own virtual environments. If any engine reports `missing_venv` in `scripts\check_engines.ps1`, run its setup block below:
 
 ```powershell
+# TIRfirewall (Multi-Vendor Firewall & NSPM Audit — 29 registered platforms)
+cd C:\1\research-tools\TIRshield\TIRfirewall
+python -m venv .venv; .\.venv\Scripts\pip install -e .
+
+# TIRad (Active Directory — zero mandatory pip dependencies)
+cd C:\1\research-tools\TIRshield\TIRad
+# Runs directly on Python 3.10+ stdlib; optional: python -m pip install --no-deps -e .
+
+# TIRai (AI Security Orchestrator)
+cd C:\1\research-tools\TIRshield\TIRai
+.\scripts\install.ps1
+
 # TIRllm (LLM Security)
 cd C:\1\research-tools\TIRshield\TIRllm
 python -m venv .venv; .\.venv\Scripts\pip install -e ".[dev]"
@@ -66,7 +81,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -e ".[dev,pdf]"
 
-# 2. Verify health across all 11 isolated engines
+# 2. Verify health across all 15 isolated engines
 powershell -ExecutionPolicy Bypass -File scripts\check_engines.ps1
 
 # 3. (Optional) Start TIRcloud API on http://127.0.0.1:8010 (separate terminal)
@@ -91,6 +106,18 @@ python -m tirshield.cli run "Run offline OSINT reconnaissance on example.com" --
 # Run the automated pytest suite
 python -m pytest -v --basetemp .pytest_tmp
 ```
+
+### Safe Test Example Sites (For Authorized Practice & Verification)
+
+Use only targets you own, have written authorization to test, or dedicated local training labs:
+
+| Purpose | Safe Example Target |
+| :--- | :--- |
+| Benign HTTP / header / DNS baseline | `https://example.com` |
+| API / staging placeholder | `https://api.example.com` / `https://staging.example.com` |
+| Local OWASP Juice Shop (Web/API lab) | `http://127.0.0.1:3000` |
+| Local OWASP crAPI (BOLA/IDOR/JWT lab) | `http://127.0.0.1:8888` |
+| Local OWASP WebGoat (WSTG lab) | `http://127.0.0.1:8080/WebGoat` |
 
 > **PowerShell 5.1 Note:** All `.ps1` scripts under `scripts\` are kept pure ASCII so Windows PowerShell 5.1 parses them cleanly regardless of code page.
 

@@ -1,0 +1,17 @@
+{
+  "operation": "add",
+  "rule": {
+    "rule_id": "900",
+    "name": "Proposed_WAN_to_DB_Any",
+    "order": 1,
+    "source_zones": ["WAN"],
+    "destination_zones": ["PROD-DB"],
+    "source_addresses": ["0.0.0.0/0"],
+    "destination_addresses": ["10.20.0.0/24"],
+    "services": ["tcp/3306"],
+    "action": "allow",
+    "enabled": true,
+    "logging_enabled": false,
+    "comment": "Proposed emergency access change"
+  }
+}

@@ -255,7 +255,28 @@
     }
   }
 
-  async function selectEngagement(id) {
+  function resetFormState() {
+    state.selectedEngines.clear();
+    state.activeEngineId = null;
+    state.formValues = {};
+    state.uploadedArtifactIds.clear();
+    state.pathStatus = {};
+    state.workflowPlan = null;
+    for (const tool of state.catalog) initDefaultsForTool(tool);
+    $("chkOffline").checked = true;
+    $("chkAuth").checked = false;
+    $("chkLlm").checked = true;
+    updateModeBadge();
+    renderToolGrid();
+    renderConfigPanel();
+    updateWorkflowBar();
+  }
+
+  async function selectEngagement(id, opts = {}) {
+    const switching = state.currentEngId && state.currentEngId !== id;
+    if (switching && !opts.preserveForm) {
+      resetFormState();
+    }
     state.currentEngId = id;
     state.currentData = await api(`/api/engagements/${id}`);
     const eng = state.currentData.engagement;
@@ -638,7 +659,7 @@
       if (state.formValues.tirdb) delete state.formValues.tirdb.password;
       if (state.activeEngineId === "tirdb") renderConfigPanel();
       showToast(`Started ${run.id} — synchronized workflow running.`);
-      await selectEngagement(state.currentEngId);
+      await selectEngagement(state.currentEngId, { preserveForm: true });
       attachRunStream(run.id);
     } catch (e) {
       showToast(`Failed to start: ${e.message}`, 4500);
@@ -648,20 +669,7 @@
   }
 
   function resetAll() {
-    state.selectedEngines.clear();
-    state.activeEngineId = null;
-    state.formValues = {};
-    state.uploadedArtifactIds.clear();
-    state.pathStatus = {};
-    state.workflowPlan = null;
-    for (const tool of state.catalog) initDefaultsForTool(tool);
-    $("chkOffline").checked = true;
-    $("chkAuth").checked = false;
-    $("chkLlm").checked = true;
-    updateModeBadge();
-    renderToolGrid();
-    renderConfigPanel();
-    updateWorkflowBar();
+    resetFormState();
     showToast("Cleared all selected tools and inputs.");
   }
 
@@ -937,6 +945,8 @@
         $("inpEngClient").value = "";
         $("inpEngAuthRef").value = "";
         $("newEngBackdrop").classList.add("hidden");
+        // Always start a newly created engagement with blank tool inputs (never carry over the last tested URL)
+        resetFormState();
         await loadEngagements();
         await selectEngagement(created.id);
       } catch (e) { showToast(e.message); }

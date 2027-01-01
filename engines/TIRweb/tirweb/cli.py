@@ -25,7 +25,7 @@ from .models import (
     ExecutionMode,
     TIRWebChecklist,
 )
-from .orchestrator import run_audit_pipeline
+from .orchestrator import preflight_reachability, run_audit_pipeline
 from .platform import (
     TIRwebDatabase,
     TirwebPlatformServer,
@@ -376,6 +376,10 @@ def run_scan(
         bool,
         typer.Option("--allow-active-injection", help="Opt-in to bounded sleep timing probes for blind command injection"),
     ] = False,
+    skip_preflight: Annotated[
+        bool,
+        typer.Option("--skip-preflight", help="Skip DNS/HTTP reachability preflight check (offline/unit-test only)"),
+    ] = False,
     save_profile: Annotated[
         str | None,
         typer.Option("--save-profile", help="Save scan settings as a reusable named profile"),
@@ -506,6 +510,84 @@ def run_scan(
         f"Profile: [bold]{profile.value}[/bold] ({selection_summary.selected_count}/{selection_summary.total_available} checks) | Mode: {auth_badge}"
     )
 
+    import hashlib as _hashlib
+
+    checklist_sha256 = _hashlib.sha256(checklist.read_bytes()).hexdigest()
+    auth_state = (
+        "dual_role"
+        if (auth_ctx.is_authenticated and secondary_ctx and secondary_ctx.is_authenticated)
+        else ("primary_only" if auth_ctx.is_authenticated else "unauthenticated")
+    )
+    external_tools_map = {
+        tool: bool(shutil.which(tool)) for tool in ("nuclei", "trivy", "testssl.sh", "zap.sh", "zap-baseline.py")
+    }
+    preflight_info: dict[str, object] = {
+        "reachable": True,
+        "target": target,
+        "resolved_ips": [],
+        "status_code": None,
+        "waf_hint": "",
+        "error": "",
+        "skipped": bool(dry_run or skip_preflight),
+    }
+
+    if not dry_run and not skip_preflight:
+        preflight_info = asyncio.run(preflight_reachability(target, scan_ctx))
+        if not preflight_info.get("reachable"):
+            err_msg = str(preflight_info.get("error") or f"Target unreachable: {target}")
+            console.print(f"[bold red]Preflight Reachability Failed:[/bold red] {err_msg}")
+            fail_payload: dict[str, object] = {
+                "tool": loaded.tool_suite,
+                "schema_version": loaded.schema_version,
+                "target": target,
+                "profile": profile.value,
+                "assessment_mode": effective_mode.value,
+                "reachability": preflight_info,
+                "run_fingerprint": {
+                    "checklist_name": checklist.name,
+                    "checklist_sha256": checklist_sha256,
+                    "profile": profile.value,
+                    "assessment_mode": effective_mode.value,
+                    "auth_state": auth_state,
+                    "allow_active_injection": bool(allow_active_injection),
+                    "allow_default_creds": bool(allow_default_creds),
+                    "resolved_ips": preflight_info.get("resolved_ips", []),
+                    "waf_hint": str(preflight_info.get("waf_hint") or ""),
+                    "reachable": False,
+                    "source_path_provided": bool(source_path),
+                    "api_specs_count": len(spec or []) + len(har or []) + len(graphql_schema or []) + len(proto or []),
+                    "external_tools": external_tools_map,
+                },
+                "engagement": engagement_meta.model_dump(),
+                "profile_selection": selection_summary.model_dump(),
+                "auth_context": auth_ctx.redacted_summary(),
+                "tooling_gaps": [],
+                "summary": {
+                    "total": 0,
+                    "conclusively_assessed": 0,
+                    "conclusive_label": "0 of 0 conclusively assessed (target unreachable)",
+                    "atomic_findings_total": 0,
+                    "fail": 0,
+                    "no_issues_found": 0,
+                    "hybrid_review": 0,
+                    "manual_required": 0,
+                    "inconclusive": 0,
+                    "error": err_msg,
+                },
+                "results": [],
+            }
+            if json_out:
+                export_json(fail_payload, json_out)
+            if sarif_out:
+                export_sarif(fail_payload, sarif_out)
+            if csv_out:
+                export_csv(fail_payload, csv_out)
+            if out and out.suffix.lower() == ".json":
+                export_json(fail_payload, out)
+            elif out and out.suffix.lower() in {".html", ".htm"}:
+                generate_html_report(payload=fail_payload, output_html_path=out, client_name=client, auditor_org=auditor)
+            raise typer.Exit(code=2)
+
     async def _orchestrate():
         dispatcher = ToolDispatcher(concurrency=concurrency)
         await dispatcher.initialize_dynamic_bindings()
@@ -555,12 +637,46 @@ def run_scan(
         )
 
     if out or json_out or sarif_out or csv_out or db:
+        from .code_routes import extract_routes_from_source
+        from .posture import (
+            build_wstg_traceability_matrix,
+            compute_security_posture_score,
+            detect_optional_sidecars,
+        )
+
+        serialized_results = [r.model_dump() for r in results]
+        code_routes_info = extract_routes_from_source(source_path) if source_path else None
+        posture_score = compute_security_posture_score(
+            serialized_results, reachable=bool(preflight_info.get("reachable", True))
+        )
+        wstg_matrix = build_wstg_traceability_matrix(serialized_results)
+        sidecars = detect_optional_sidecars()
+
         report_payload: dict[str, object] = {
             "tool": loaded.tool_suite,
             "schema_version": loaded.schema_version,
             "target": target,
             "profile": profile.value,
             "assessment_mode": effective_mode.value,
+            "reachability": preflight_info,
+            "posture_score": posture_score,
+            "wstg_traceability": wstg_matrix,
+            "optional_sidecars": sidecars,
+            "run_fingerprint": {
+                "checklist_name": checklist.name,
+                "checklist_sha256": checklist_sha256,
+                "profile": profile.value,
+                "assessment_mode": effective_mode.value,
+                "auth_state": auth_state,
+                "allow_active_injection": bool(allow_active_injection),
+                "allow_default_creds": bool(allow_default_creds),
+                "resolved_ips": preflight_info.get("resolved_ips", []),
+                "waf_hint": str(preflight_info.get("waf_hint") or ""),
+                "reachable": bool(preflight_info.get("reachable", True)),
+                "source_path_provided": bool(source_path),
+                "api_specs_count": len(spec or []) + len(har or []) + len(graphql_schema or []) + len(proto or []),
+                "external_tools": external_tools_map,
+            },
             "engagement": engagement_meta.model_dump(),
             "profile_selection": selection_summary.model_dump(),
             "auth_context": auth_ctx.redacted_summary(),
@@ -576,8 +692,10 @@ def run_scan(
                 "manual_required": sum(1 for r in results if r.status == "MANUAL_REQUIRED"),
                 "inconclusive": sum(1 for r in results if r.status == "INCONCLUSIVE"),
             },
-            "results": [r.model_dump() for r in results],
+            "results": serialized_results,
         }
+        if code_routes_info:
+            report_payload["code_routes"] = code_routes_info
         if scan_ctx.identity_pool:
             report_payload["identities"] = scan_ctx.identity_pool.redacted_summary()
         if scan_ctx.api_inventory:

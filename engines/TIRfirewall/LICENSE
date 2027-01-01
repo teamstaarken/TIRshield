@@ -1,0 +1,16 @@
+Proprietary License - Staarken Infosec
+
+Copyright (c) 2026-2027 Staarken Infosec. All rights reserved.
+
+TIRfirewall is an authorized defensive security assessment and configuration
+audit tool developed as part of the Staarken Infosec TIR Ecosystem.
+
+Use is strictly limited to systems, configurations, and networks for which
+explicit written authorization has been obtained. Unauthorized access,
+scanning, or modification of third-party infrastructure is prohibited.
+
+Notice regarding third-party benchmarks:
+CIS Benchmarks and other referenced standards are the intellectual property
+of their respective owners. TIRfirewall ships original control metadata
+crosswalks and supports importing licensed benchmark packs without
+redistributing copyrighted benchmark text.

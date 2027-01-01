@@ -54,6 +54,7 @@ DEFAULT_ENGINE_FOLDERS: dict[str, tuple[str, str]] = {
     "tirwifi": ("TIRwifi", "TIRwifi (Wi-Fi & Bluetooth)"),
     "tirtcp": ("TIRtcp", "TIRtcp (Thick Client)"),
     "tirinfra": ("TIRinfra", "TIRinfra (Infrastructure Posture)"),
+    "tirfirewall": ("TIRfirewall", "TIRfirewall (Multi-Vendor Firewall Audit)"),
     "tirad": ("TIRad", "TIRad (Active Directory & Internal Net)"),
     "tirllm": ("TIRllm", "TIRllm (LLM Security)"),
     "tirai": ("TIRai", "TIRai (AI Security Orchestrator)"),

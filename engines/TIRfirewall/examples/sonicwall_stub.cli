@@ -1,0 +1,4 @@
+# SonicWall SonicOS CLI Export (Synthetic Sample for Catalog Stub Testing)
+firmware-version "SonicOS 7.0.1"
+firewall-access-rule from WAN to LAN action allow
+set admin password "SuperSecretSonicWallPassword!"

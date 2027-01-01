@@ -1,4 +1,4 @@
-"""Registry managing all 11 isolated TIR ecosystem engine adapters."""
+"""Registry managing all 15 isolated TIR ecosystem engine adapters."""
 
 from __future__ import annotations
 

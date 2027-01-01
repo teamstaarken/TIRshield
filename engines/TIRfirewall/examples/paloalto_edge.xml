@@ -1,0 +1,60 @@
+<?xml version="1.0"?>
+<config version="10.2.8" model="PA-3220">
+  <mgt-config>
+    <users>
+      <entry name="admin">
+        <phash>$1$fakemd5$1234567890abcdef</phash>
+        <permissions><role-based><superuser>yes</superuser></role-based></permissions>
+      </entry>
+    </users>
+    <password-complexity><enabled>no</enabled><minimum-length>8</minimum-length></password-complexity>
+  </mgt-config>
+  <devices>
+    <entry name="localhost.localdomain">
+      <deviceconfig>
+        <system>
+          <hostname>PA-EDGE-01</hostname>
+          <ip-address>10.0.10.5</ip-address>
+          <service>
+            <disable-http>no</disable-http>
+            <disable-telnet>no</disable-telnet>
+          </service>
+          <ntp-servers>
+            <primary-ntp-server><ntp-server-address>pool.ntp.org</ntp-server-address></primary-ntp-server>
+          </ntp-servers>
+        </system>
+        <setting><management><idle-timeout>60</idle-timeout></management></setting>
+        <high-availability><enabled>yes</enabled><group><mode><active-passive/></mode></group></high-availability>
+      </deviceconfig>
+      <network>
+        <interface><ethernet><entry name="ethernet1/1"><layer3><ip><entry name="203.0.113.5/30"/></ip></layer3></entry></ethernet></interface>
+        <ike><gateway><entry name="GW-HQ"><protocol><version>ikev1</version><ikev1><exchange-mode>aggressive</exchange-mode></ikev1></protocol><authentication><pre-shared-key><key>FakeWeakKey</key></pre-shared-key></authentication></entry></gateway></ike>
+        <global-protect><global-protect-portal><entry name="GP-Portal"/></global-protect-portal></global-protect>
+      </network>
+      <vsys>
+        <entry name="vsys1">
+          <zone>
+            <entry name="untrust"><network><layer3><member>ethernet1/1</member></layer3></network></entry>
+            <entry name="trust"/>
+          </zone>
+          <rulebase>
+            <security>
+              <rules>
+                <entry name="Allow-Any-Web">
+                  <from><member>untrust</member></from>
+                  <to><member>trust</member></to>
+                  <source><member>any</member></source>
+                  <destination><member>any</member></destination>
+                  <application><member>any</member></application>
+                  <service><member>any</member></service>
+                  <action>allow</action>
+                  <log-end>no</log-end>
+                </entry>
+              </rules>
+            </security>
+          </rulebase>
+        </entry>
+      </vsys>
+    </entry>
+  </devices>
+</config>

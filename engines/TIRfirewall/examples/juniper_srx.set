@@ -1,0 +1,14 @@
+set version 21.4R3-S5.4
+set system host-name SRX-BR-01
+set system services telnet
+set system login user admin class super-user
+set system login idle-timeout 30
+set security zones security-zone untrust interfaces ge-0/0/0.0
+set security zones security-zone trust interfaces ge-0/0/1.0
+set security policies from-zone untrust to-zone trust policy allow-all match source-address any
+set security policies from-zone untrust to-zone trust policy allow-all match destination-address any
+set security policies from-zone untrust to-zone trust policy allow-all match application any
+set security policies from-zone untrust to-zone trust policy allow-all then permit
+set security ike proposal legacy-p1 encryption-algorithm 3des-cbc
+set security ike proposal legacy-p1 authentication-algorithm sha1
+set security ike proposal legacy-p1 dh-group group2

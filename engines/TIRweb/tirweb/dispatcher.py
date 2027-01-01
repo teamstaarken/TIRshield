@@ -70,6 +70,14 @@ from .probes import (
     probe_verbose_errors,
 )
 from .protocols import probe_grpc_security, probe_websocket_security
+from .wstg_probes import (
+    probe_wstg_crlf_probe,
+    probe_wstg_dom_client,
+    probe_wstg_host_header,
+    probe_wstg_reflected_canary,
+    probe_wstg_subdomain_takeover,
+    probe_wstg_username_enum,
+)
 
 IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 MANUAL_BINDINGS = {"manual_proxy", "manual_review"}
@@ -408,6 +416,13 @@ class ToolDispatcher:
             "api_websocket_security": probe_websocket_security,
             "api_business_logic": probe_business_logic_workflows,
             "api_ssrf_oob": probe_ssrf_oob,
+            # WSTG v4.2 native safe probes (with redacted raw HTTP request/response evidence)
+            "wstg_dom_client": probe_wstg_dom_client,
+            "wstg_host_header": probe_wstg_host_header,
+            "wstg_reflected_canary": probe_wstg_reflected_canary,
+            "wstg_crlf_probe": probe_wstg_crlf_probe,
+            "wstg_subdomain_takeover": probe_wstg_subdomain_takeover,
+            "wstg_username_enum": probe_wstg_username_enum,
             # External CLI scanners
             "testssl": bind_testssl,
             "trivy_sca": bind_trivy_sca,

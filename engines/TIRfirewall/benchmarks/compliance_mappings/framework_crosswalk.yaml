@@ -1,0 +1,35 @@
+schema_version: "1.1.0"
+disclaimer: "A technical firewall finding alone does not automatically constitute formal non-compliance with an entire regulatory framework. All mappings require analyst review against the current official mandate and asset scope."
+frameworks:
+  cert_in_2022:
+    name: "CERT-In Cyber Security Directions (28 April 2022)"
+    review_required: true
+    key_clauses:
+      - "Clause (i): NTP clock synchronization across ICT systems (verify applicability)"
+      - "Clause (iv): Maintain ICT logs securely for rolling 180 days (scoped — never blanket-applied)"
+  rbi_csf:
+    name: "RBI Cyber Security Framework / Master Direction on IT Governance, Risk, Controls and Assurance Practices (requires analyst review)"
+    review_required: true
+    key_domains:
+      - "Perimeter firewall rulebase review & segmentation"
+      - "Privileged access management, MFA & centralized logging"
+      - "Vulnerability & patch lifecycle governance"
+  sebi_cscrf:
+    name: "SEBI Cybersecurity and Cyber Resilience Framework (CSCRF) (requires analyst review)"
+    review_required: true
+    key_domains:
+      - "DE.CM / PR.IR network segmentation & firewall hardening"
+      - "PR.AA privileged MFA, RBAC & break-glass controls"
+      - "SOC log forwarding, retention & integrity verification"
+  iso_27001_2022:
+    name: "ISO/IEC 27001:2022 Annex A"
+    controls: ["A.5.15 Access control", "A.8.5 Secure authentication", "A.8.13 Information backup", "A.8.15 Logging", "A.8.20 Network security", "A.8.22 Segregation of networks", "A.8.24 Use of cryptography"]
+  nist_csf_2_0:
+    name: "NIST Cybersecurity Framework 2.0"
+    categories: ["PR.AA", "PR.IR", "DE.CM", "RS.AN"]
+  nist_sp_800_41:
+    name: "NIST SP 800-41 Rev. 1 (Firewalls & Firewall Policy)"
+    sections: ["Sec 4.1 Firewall Policy", "Sec 5 Implementation & Maintenance"]
+  pci_dss_4_0_1:
+    name: "PCI DSS v4.0.1"
+    requirements: ["Req 1 Network Security Controls", "Req 2 Secure Configurations", "Req 8 Strong Authentication", "Req 10 Logging & Monitoring"]

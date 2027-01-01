@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<opnsense>
+  <version>24.7</version>
+  <system>
+    <hostname>opnsense-branch</hostname>
+    <webgui><protocol>https</protocol><session_timeout>30</session_timeout></webgui>
+    <user><name>root</name><priv>page-all</priv><bcrypt-hash>$2b$10$fakeopnsensehash0000000000000</bcrypt-hash></user>
+  </system>
+  <interfaces>
+    <wan><descr>WAN</descr><ipaddr>203.0.113.40</ipaddr><subnet>30</subnet></wan>
+    <lan><descr>LAN</descr><ipaddr>10.40.0.1</ipaddr><subnet>24</subnet></lan>
+  </interfaces>
+  <filter>
+    <rule>
+      <tracker>20001</tracker>
+      <type>pass</type>
+      <interface>wan</interface>
+      <protocol>tcp</protocol>
+      <source><any/></source>
+      <destination><any/><port>22</port></destination>
+      <descr>Exposed WAN SSH</descr>
+    </rule>
+  </filter>
+</opnsense>

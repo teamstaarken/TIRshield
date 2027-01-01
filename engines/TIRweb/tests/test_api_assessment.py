@@ -410,6 +410,7 @@ class TestExportersApiRulesetAndCiGate:
                 "--endpoint",
                 "/api/orders",
                 "--automated-only",
+                "--skip-preflight",
                 "--sarif-out",
                 str(sarif_file),
                 "--fail-on",

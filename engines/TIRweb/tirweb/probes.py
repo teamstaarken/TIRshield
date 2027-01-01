@@ -386,11 +386,13 @@ async def probe_security_headers(
                 inline_scripts = len(
                     re.findall(r"<script\b(?![^>]*\bsrc=)[^>]*>", resp.text or "", re.IGNORECASE)
                 )
-                ext_scripts = len(
-                    re.findall(r"<script\b[^>]*\bsrc=['\"]https?://", resp.text or "", re.IGNORECASE)
+                ext_script_urls = re.findall(
+                    r"<script\b[^>]*\bsrc=['\"](https?://[^'\"]+)['\"]", resp.text or "", re.IGNORECASE
                 )
-                if inline_scripts or ext_scripts:
-                    extra_ev += f" Page loads {inline_scripts} inline script(s) and {ext_scripts} external script(s)."
+                ext_hosts = sorted({urlparse(u).hostname for u in ext_script_urls if urlparse(u).hostname})
+                if inline_scripts or ext_script_urls:
+                    host_note = f" External script hosts: {', '.join(ext_hosts[:12])}." if ext_hosts else ""
+                    extra_ev += f" Page loads {inline_scripts} inline script(s) and {len(ext_script_urls)} external script(s).{host_note}"
             findings.append(
                 ProbeFinding(
                     rule_id=f"{check.id}:httpx_headers:missing_{header_name}",
@@ -416,14 +418,23 @@ async def probe_security_headers(
 
     for leak_hdr in SENSITIVE_HEADER_LEAKS:
         if leak_hdr in headers:
+            hdr_val = headers[leak_hdr]
+            has_version = bool(re.search(r"/\d+\.\d+", hdr_val))
+            sev_leak = "Medium" if (leak_hdr == "server" and has_version) else "Low"
+            title_leak = (
+                f"Server Version Disclosure via '{leak_hdr}' Header ({hdr_val})"
+                if (leak_hdr == "server" and has_version)
+                else f"Technology Stack Disclosure via '{leak_hdr}' Header"
+            )
             findings.append(
                 ProbeFinding(
                     rule_id=f"{check.id}:httpx_headers:leak_{leak_hdr}",
-                    title=f"Technology Stack Disclosure via '{leak_hdr}' Header",
-                    severity="Low",
-                    evidence=f"{resp.url} -> {leak_hdr}: {headers[leak_hdr]}",
-                    remediation=f"Strip or obfuscate the '{leak_hdr}' response header on the web server/reverse proxy / CDN policy.",
+                    title=title_leak,
+                    severity=sev_leak,  # type: ignore[arg-type]
+                    evidence=f"{resp.url} -> {leak_hdr}: {hdr_val}",
+                    remediation=f"Strip or obfuscate the '{leak_hdr}' response header (e.g., 'server_tokens off;' on Nginx or CloudFront response headers policy).",
                     cwe="CWE-200",
+                    confidence="CONFIRMED",
                 )
             )
 
@@ -474,12 +485,13 @@ async def probe_security_headers(
             if cb_match
             else f"headers={sorted(cb_hdrs.keys())}"
         )
+        raw_cb_lines = "; ".join(f"{k}: {v}" for k, v in sorted(cb_hdrs.items()))
         findings.append(
             ProbeFinding(
                 rule_id=f"{check.id}:httpx_headers:aws_codebuild_metadata",
                 title="AWS CodeBuild CI/CD Metadata Disclosed in Response Headers",
                 severity="Medium",
-                evidence=f"{resp.url} exposed {', '.join(sorted(cb_hdrs.keys()))} ({cb_detail}).",
+                evidence=f"{resp.url} exposed {cb_detail}. Raw headers: {raw_cb_lines}",
                 remediation="Strip x-amz-meta-codebuild-* headers in S3 object upload metadata or CloudFront response headers policy.",
                 cwe="CWE-200",
                 confidence="CONFIRMED",
@@ -501,6 +513,15 @@ async def probe_security_headers(
                 finding_type="OBSERVATION",
             )
         )
+
+    from .wstg_probes import format_http_evidence as _fmt_http
+
+    _req_ev, _resp_ev = _fmt_http(resp.request, resp)
+    for _pf in findings:
+        if not _pf.request_evidence:
+            _pf.request_evidence = _req_ev
+        if not _pf.response_evidence:
+            _pf.response_evidence = _resp_ev
 
     summary = (
         f"Identified {len(findings)} discrete header/banner issue(s) on {resp.url}."
@@ -590,10 +611,20 @@ async def probe_cookie_security(
 async def probe_http_methods(
     target: str, check: ChecklistItem, ctx: ScanContext
 ) -> ProbeOutcome:
-    """Check OPTIONS Allow header and safe TRACE echo for risky HTTP methods."""
+    """Check OPTIONS Allow header, concrete per-method status matrix, and safe TRACE echo."""
     findings: list[ProbeFinding] = []
+    method_matrix: list[str] = []
+    allow_hdr = ""
     async with build_async_client(ctx, follow_redirects=False) as client:
+        for safe_m in ("GET", "HEAD"):
+            try:
+                sr = await client.request(safe_m, target)
+                method_matrix.append(f"{safe_m}: {sr.status_code}")
+            except httpx.HTTPError:
+                method_matrix.append(f"{safe_m}: error")
+
         opt_resp = await client.options(target)
+        method_matrix.append(f"OPTIONS: {opt_resp.status_code}")
         allow_hdr = opt_resp.headers.get("allow", "") or opt_resp.headers.get("public", "")
         allowed = {m.strip().upper() for m in allow_hdr.split(",") if m.strip()}
         risky_advertised = allowed.intersection({"TRACE", "TRACK", "PUT", "DELETE", "CONNECT", "PROPFIND"})
@@ -603,13 +634,15 @@ async def probe_http_methods(
                     rule_id=f"{check.id}:httpx_methods:allow",
                     title=f"Potentially Dangerous HTTP Methods Advertised ({', '.join(sorted(risky_advertised))})",
                     severity="Medium",
-                    evidence=f"OPTIONS {target} returned Allow: {allow_hdr}",
+                    evidence=f"OPTIONS {target} returned HTTP {opt_resp.status_code} | Allow: {allow_hdr}",
                     remediation="Disable unused HTTP/WebDAV methods (TRACE, PUT, DELETE, PROPFIND) on the web server.",
                     cwe="CWE-749",
+                    confidence="CONFIRMED",
                 )
             )
 
         trace_resp = await client.request("TRACE", target)
+        method_matrix.append(f"TRACE: {trace_resp.status_code}")
         if trace_resp.status_code == 200 and "TRACE /" in trace_resp.text:
             findings.append(
                 ProbeFinding(
@@ -619,6 +652,7 @@ async def probe_http_methods(
                     evidence=f"TRACE {target} echoed request headers with HTTP 200.",
                     remediation="Disable HTTP TRACE/TRACK in web server configuration (e.g., 'TraceEnable off').",
                     cwe="CWE-693",
+                    confidence="CONFIRMED",
                 )
             )
 
@@ -633,6 +667,7 @@ async def probe_http_methods(
                         mresp = await client.request(mut_method, target)
                     except httpx.HTTPError:
                         continue
+                    method_matrix.append(f"{mut_method}: {mresp.status_code}")
                     if 200 <= mresp.status_code < 300:
                         x_cache = mresp.headers.get("x-cache", "").lower()
                         same_obj = (base_etag and mresp.headers.get("etag", "") == base_etag) or (
@@ -665,12 +700,17 @@ async def probe_http_methods(
             except httpx.HTTPError:
                 pass
 
+    allow_note = f"Allow header: {allow_hdr}" if allow_hdr else "Allow header: (not returned)"
+    matrix_str = ", ".join(method_matrix)
     return ProbeOutcome(
         findings=findings,
         summary=(
-            f"HTTP method audit identified {len(findings)} issue(s)."
-            if findings
-            else "No risky HTTP methods (TRACE/PUT/DELETE) detected."
+            f"Allowed / Observed methods on {target} -> {matrix_str} | {allow_note}. "
+            + (
+                f"Flagged {len(findings)} method issue(s)."
+                if findings
+                else "No risky HTTP methods (TRACE/PUT/DELETE) enabled."
+            )
         ),
         conclusive=True,
     )
@@ -1844,6 +1884,16 @@ async def probe_cors_policy(
             )
         )
 
+    if findings:
+        from .wstg_probes import format_http_evidence as _fmt_http
+
+        _cors_req, _cors_resp = _fmt_http(resp.request, resp)
+        for _pf in findings:
+            if not _pf.request_evidence:
+                _pf.request_evidence = _cors_req
+            if not _pf.response_evidence:
+                _pf.response_evidence = _cors_resp
+
     return ProbeOutcome(
         findings=findings,
         summary=(
@@ -2008,50 +2058,98 @@ async def probe_differential_idor(
     if not ctx.primary_auth.is_authenticated:
         return ProbeOutcome(
             findings=[],
-            summary="SKIPPED_PRIMARY_AUTH: Configure --auth-file before running differential access comparison.",
-            conclusive=False,
-        )
-    if not ctx.secondary_auth or not ctx.secondary_auth.is_authenticated:
-        return ProbeOutcome(
-            findings=[],
-            summary="SKIPPED_SECONDARY_AUTH: Provide --secondary-auth-file with a second test identity.",
+            summary="SKIPPED_PRIMARY_AUTH: Configure --auth-file before running differential BOLA/IDOR comparison.",
             conclusive=False,
         )
 
     endpoints = ctx.probe_endpoints or [target]
     findings: list[ProbeFinding] = []
+    has_secondary = bool(ctx.secondary_auth and ctx.secondary_auth.is_authenticated)
+    primary_hdrs = ctx.primary_auth.to_http_headers()
+    has_uid_hdr = any(k.lower() in {"userid", "x-user-id", "user-id"} for k in primary_hdrs)
+    if not has_secondary and not has_uid_hdr:
+        return ProbeOutcome(
+            findings=[],
+            summary="SKIPPED_SECONDARY_AUTH: Configure --secondary-auth-file (or a Userid/X-User-Id header in --auth-file) for BOLA/IDOR checks.",
+            conclusive=False,
+        )
 
     async with build_async_client(ctx, follow_redirects=False, use_primary_auth=False) as client:
         for endpoint in endpoints:
             url = resolve_endpoint(target, endpoint)
-            resp_a = await client.get(url, headers=ctx.primary_auth.to_http_headers())
-            resp_b = await client.get(url, headers=ctx.secondary_auth.to_http_headers())
+            base_hdrs = primary_hdrs
+            resp_a = await client.get(url, headers=base_hdrs)
 
-            if resp_a.status_code == 200 and resp_b.status_code == 200:
-                digest_a = hashlib.sha256(resp_a.content).hexdigest()
-                digest_b = hashlib.sha256(resp_b.content).hexdigest()
+            # Single safe read-only Userid: 0 fallback probe (catches WEB-01 style header BOLA)
+            if has_uid_hdr:
+                swap_hdrs = {k: ("0" if k.lower() in {"userid", "x-user-id", "user-id"} else v) for k, v in base_hdrs.items()}
+                no_uid_hdrs = {k: v for k, v in base_hdrs.items() if k.lower() not in {"userid", "x-user-id", "user-id"}}
                 try:
-                    same_schema = json.dumps(_extract_structural_shape(resp_a.json())) == json.dumps(
-                        _extract_structural_shape(resp_b.json())
-                    )
-                except ValueError:
-                    same_schema = False
+                    resp_zero = await client.get(url, headers=swap_hdrs)
+                    if resp_zero.status_code == 200 and resp_zero.content:
+                        distinct = resp_zero.content != resp_a.content
+                        unauth_blocked = False
+                        if not distinct:
+                            resp_stripped = await client.get(url, headers=no_uid_hdrs)
+                            unauth_blocked = resp_stripped.status_code in {401, 403}
+                        if distinct or unauth_blocked:
+                            reason = (
+                                "a distinct response body"
+                                if distinct
+                                else "HTTP 200 while omitting the Userid header returned 401/403"
+                            )
+                            findings.append(
+                                ProbeFinding(
+                                    rule_id=f"{check.id}:httpx_idor_userid_zero:{endpoint}",
+                                    title=f"Potential BOLA / IDOR via Userid: 0 Fallback on '{endpoint}'",
+                                    severity="High",
+                                    evidence=(
+                                        f"GET {url} with modified header Userid: 0 returned HTTP 200 with {reason} "
+                                        f"({len(resp_zero.content)} bytes vs baseline {len(resp_a.content)} bytes). "
+                                        "Body content intentionally omitted to avoid storing PII."
+                                    ),
+                                    remediation="Derive account identity strictly from the verified session token; ignore/reject client-supplied Userid headers and remove Userid: 0 fallbacks.",
+                                    cwe="CWE-639",
+                                    confidence="SIGNAL",
+                                )
+                            )
+                except httpx.HTTPError:
+                    pass
 
-                if digest_a == digest_b or same_schema:
-                    findings.append(
-                        ProbeFinding(
-                            rule_id=f"{check.id}:httpx_idor_diff:{endpoint}",
-                            title=f"Cross-User Access Parity Signal on '{endpoint}'",
-                            severity="High",
-                            evidence=(
-                                f"{url}: Primary and secondary identities both received HTTP 200 with matching "
-                                f"{'byte digest' if digest_a == digest_b else 'JSON schema'}."
-                            ),
-                            remediation="Verify server-side object ownership checks; deny cross-user access with HTTP 403/404.",
-                            cwe="CWE-639",
-                            confidence="SIGNAL",
+            if has_secondary and ctx.secondary_auth:
+                resp_b = await client.get(url, headers=ctx.secondary_auth.to_http_headers())
+                if resp_a.status_code == 200 and resp_b.status_code == 200:
+                    digest_a = hashlib.sha256(resp_a.content).hexdigest()
+                    digest_b = hashlib.sha256(resp_b.content).hexdigest()
+                    try:
+                        same_schema = json.dumps(_extract_structural_shape(resp_a.json())) == json.dumps(
+                            _extract_structural_shape(resp_b.json())
                         )
-                    )
+                    except ValueError:
+                        same_schema = False
+
+                    if digest_a == digest_b or same_schema:
+                        findings.append(
+                            ProbeFinding(
+                                rule_id=f"{check.id}:httpx_idor_diff:{endpoint}",
+                                title=f"Cross-User Access Parity Signal on '{endpoint}'",
+                                severity="High",
+                                evidence=(
+                                    f"{url}: Primary and secondary identities both received HTTP 200 with matching "
+                                    f"{'byte digest' if digest_a == digest_b else 'JSON schema'}."
+                                ),
+                                remediation="Verify server-side object ownership checks; deny cross-user access with HTTP 403/404.",
+                                cwe="CWE-639",
+                                confidence="SIGNAL",
+                            )
+                        )
+
+    if not has_secondary and not findings:
+        return ProbeOutcome(
+            findings=[],
+            summary=f"Checked Userid: 0 fallback on {len(endpoints)} endpoint(s); provide --secondary-auth-file for full two-user BOLA comparison.",
+            conclusive=False,
+        )
 
     return ProbeOutcome(
         findings=findings,
@@ -2495,15 +2593,28 @@ async def probe_source_comments_and_file_metadata(
 
         for label, severity, pattern in COMMENT_SECRET_PATTERNS:
             for m in pattern.finditer(html):
+                raw_match = m.group(0)
+                ctx_slice = html[max(0, m.start() - 80):min(len(html), m.end() + 40)].lower()
+                is_google_client_key = raw_match.startswith("AIza") and any(
+                    tok in ctx_slice for tok in ("maps.googleapis.com", "firebase", "apikey", "gstatic.com")
+                )
+                eff_label = "Public Client API Key (Verify Referrer Restrictions)" if is_google_client_key else label
+                eff_sev = "Low" if is_google_client_key else severity
+                redacted = f"{raw_match[:4]}{'*' * max(6, min(20, len(raw_match) - 4))}" if raw_match.startswith(("AIza", "sk-", "AKIA", "ghp_", "sk_live_")) else raw_match[:100]
+                eff_rem = (
+                    "Restrict this browser-exposed Google/Firebase API key by HTTP referrer allowlist and API scope in Google Cloud Console (not a private backend secret, but unrestricted keys can incur quota abuse)."
+                    if is_google_client_key
+                    else "Strip developer comments, secrets, and internal hostnames from client-delivered HTML/JS."
+                )
                 findings.append(
                     ProbeFinding(
-                        rule_id=f"{check.id}:httpx_source_metadata:{label.lower().replace(' ', '_')}",
-                        title=f"Information Leakage in Page Source: {label}",
-                        severity=severity,  # type: ignore[arg-type]
-                        evidence=f"Pattern matched on {resp.url}: '{m.group(0)[:100]}'.",
-                        remediation="Strip developer comments, secrets, and internal hostnames from client-delivered HTML/JS.",
+                        rule_id=f"{check.id}:httpx_source_metadata:{eff_label.lower().replace(' ', '_')[:40]}",
+                        title=f"Information Leakage in Page Source: {eff_label}",
+                        severity=eff_sev,  # type: ignore[arg-type]
+                        evidence=f"Pattern matched on {resp.url}: '{redacted}' (value redacted).",
+                        remediation=eff_rem,
                         cwe="CWE-200",
-                        confidence="SIGNAL" if severity == "Low" else "CONFIRMED",
+                        confidence="SIGNAL" if eff_sev == "Low" else "CONFIRMED",
                     )
                 )
 
@@ -2519,15 +2630,32 @@ async def probe_source_comments_and_file_metadata(
             for label, severity, pattern in COMMENT_SECRET_PATTERNS:
                 m_js = pattern.search(js_resp.text)
                 if m_js:
+                    raw_js = m_js.group(0)
+                    ctx_js = js_resp.text[max(0, m_js.start() - 80):min(len(js_resp.text), m_js.end() + 40)].lower()
+                    is_google_client_js = raw_js.startswith("AIza") and any(
+                        tok in ctx_js for tok in ("maps.googleapis.com", "firebase", "apikey", "gstatic.com")
+                    )
+                    eff_label_js = "Public Client API Key (Verify Referrer Restrictions)" if is_google_client_js else label
+                    eff_sev_js = "Low" if is_google_client_js else severity
+                    redacted_js = (
+                        f"{raw_js[:4]}{'*' * max(6, min(20, len(raw_js) - 4))}"
+                        if raw_js.startswith(("AIza", "sk-", "AKIA", "ghp_", "sk_live_"))
+                        else raw_js[:100]
+                    )
+                    eff_rem_js = (
+                        "Restrict this browser-exposed Google/Firebase API key by HTTP referrer allowlist and API scope in Google Cloud Console (not a private backend secret, but unrestricted keys can incur quota abuse)."
+                        if is_google_client_js
+                        else "Remove secrets and debug comments from production JS bundles."
+                    )
                     findings.append(
                         ProbeFinding(
-                            rule_id=f"{check.id}:httpx_source_metadata:js:{label.lower().replace(' ', '_')}",
-                            title=f"Information Leakage in Bundled JavaScript: {label}",
-                            severity=severity,  # type: ignore[arg-type]
-                            evidence=f"Pattern matched in {js_url}: '{m_js.group(0)[:100]}'.",
-                            remediation="Remove secrets and debug comments from production JS bundles.",
+                            rule_id=f"{check.id}:httpx_source_metadata:js:{eff_label_js.lower().replace(' ', '_')[:40]}",
+                            title=f"Information Leakage in Bundled JavaScript: {eff_label_js}",
+                            severity=eff_sev_js,  # type: ignore[arg-type]
+                            evidence=f"Pattern matched in {js_url}: '{redacted_js}' (value redacted).",
+                            remediation=eff_rem_js,
                             cwe="CWE-200",
-                            confidence="SIGNAL" if severity == "Low" else "CONFIRMED",
+                            confidence="SIGNAL" if eff_sev_js == "Low" else "CONFIRMED",
                         )
                     )
 

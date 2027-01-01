@@ -1,0 +1,143 @@
+benchmark_id: "TIR-CIS-COMMON-FW"
+vendor: "common"
+version: "1.0.0"
+license_note: "Original Staarken Infosec CIS-aligned reference control metadata (does not redistribute copyrighted CIS text)."
+controls:
+  - id: "CIS-FW-RB-01"
+    title: "Prohibit unrestricted any-to-any allow policies"
+    severity: "Critical"
+    assessment_type: "automated"
+    requires_section: "rules"
+    fail_if_check_ids: ["RB-001"]
+    remediation: "Replace any-any allow rules with explicit least-privilege source, destination, and service rules."
+    cert_in: ["CERT-In Directions 2022 - Security Baseline"]
+    iso27001: ["A.8.20", "A.8.22"]
+    nist_csf: ["PR.IR-01"]
+    nist_800_41: ["Sec 4.1"]
+    pci_dss: ["1.2.1", "1.3.1"]
+  - id: "CIS-FW-RB-02"
+    title: "Maintain explicit logged default-deny cleanup policy"
+    severity: "Medium"
+    assessment_type: "automated"
+    requires_section: "rules"
+    fail_if_check_ids: ["RB-021"]
+    remediation: "Add explicit trailing deny-any-any rule with logging enabled on every policy table."
+    iso27001: ["A.8.20"]
+    nist_csf: ["PR.IR-01"]
+    pci_dss: ["1.2.1"]
+  - id: "CIS-FW-RB-03"
+    title: "Block internet-to-management plane access"
+    severity: "Critical"
+    assessment_type: "automated"
+    requires_section: "rules"
+    fail_if_check_ids: ["RB-002"]
+    remediation: "Restrict management services to dedicated OOB management VLAN accessible via VPN/jump host."
+    iso27001: ["A.8.22"]
+    pci_dss: ["1.3.1", "2.2.4"]
+  - id: "CIS-FW-RB-04"
+    title: "Enable traffic logging on active security rules"
+    severity: "Medium"
+    assessment_type: "automated"
+    requires_section: "rules"
+    fail_if_check_ids: ["RB-012"]
+    remediation: "Enable logging on allow and deny rules forwarding to SIEM."
+    cert_in: ["CERT-In Directions 2022 - Clause (iv)"]
+    iso27001: ["A.8.15"]
+    pci_dss: ["10.2.1"]
+  - id: "CIS-FW-ADM-01"
+    title: "Disable management access on untrusted external interfaces"
+    severity: "Critical"
+    assessment_type: "automated"
+    requires_section: "interfaces"
+    fail_if_check_ids: ["ADM-001"]
+    remediation: "Disable HTTPS/SSH/HTTP/Telnet/SNMP on WAN interfaces."
+    iso27001: ["A.8.20", "A.8.22"]
+    pci_dss: ["1.3.1"]
+  - id: "CIS-FW-ADM-02"
+    title: "Disable insecure plaintext management protocols"
+    severity: "High"
+    assessment_type: "automated"
+    requires_section: "admin"
+    fail_if_check_ids: ["ADM-002", "ADM-013"]
+    remediation: "Disable HTTP, Telnet, FTP, SSHv1, and SNMPv1/v2c; enforce HTTPS TLS 1.2+, SSHv2, SNMPv3 authPriv."
+    iso27001: ["A.8.24"]
+    pci_dss: ["2.2.7", "4.2.1"]
+  - id: "CIS-FW-ADM-03"
+    title: "Avoid active default vendor administrative accounts"
+    severity: "Medium"
+    assessment_type: "automated"
+    requires_section: "admin"
+    fail_if_check_ids: ["ADM-004"]
+    remediation: "Use named individual admin accounts with RBAC; restrict/rename default accounts."
+    iso27001: ["A.5.16"]
+    pci_dss: ["2.2.2", "8.2.1"]
+  - id: "CIS-FW-ADM-04"
+    title: "Enforce MFA for administrative access"
+    severity: "High"
+    assessment_type: "automated"
+    requires_section: "admin"
+    fail_if_check_ids: ["ADM-005"]
+    remediation: "Enable MFA/2FA for all privileged accounts."
+    iso27001: ["A.8.5"]
+    pci_dss: ["8.4.2"]
+  - id: "CIS-FW-ADM-05"
+    title: "Restrict admin accounts to trusted management IP addresses"
+    severity: "High"
+    assessment_type: "automated"
+    requires_section: "admin"
+    fail_if_check_ids: ["ADM-006"]
+    remediation: "Apply /32 jump-host or OOB management subnet allowlists on all admin accounts."
+    iso27001: ["A.5.15"]
+  - id: "CIS-FW-ADM-06"
+    title: "Enforce idle session timeout <= 15 minutes"
+    severity: "Low"
+    assessment_type: "automated"
+    requires_section: "admin"
+    fail_if_check_ids: ["ADM-008"]
+    remediation: "Configure idle timeout between 5 and 15 minutes."
+    pci_dss: ["8.2.8"]
+  - id: "CIS-FW-VPN-01"
+    title: "Enforce strong VPN cryptography and disable IKEv1 Aggressive Mode"
+    severity: "High"
+    assessment_type: "automated"
+    requires_section: "vpn"
+    fail_if_check_ids: ["VPN-001", "VPN-003", "VPN-005", "VPN-009"]
+    remediation: "Use IKEv2, AES-256-GCM, SHA-256+, DH>=19, PFS, and MFA for remote-access VPN."
+    iso27001: ["A.8.24"]
+  - id: "CIS-FW-LOG-01"
+    title: "Configure encrypted remote SIEM log forwarding"
+    severity: "High"
+    assessment_type: "automated"
+    requires_section: "logging"
+    fail_if_check_ids: ["LOG-001", "LOG-002"]
+    remediation: "Forward logs via TLS syslog or authenticated HTTPS API to redundant SIEM collectors."
+    cert_in: ["CERT-In Directions 2022 - Clause (iv)"]
+    iso27001: ["A.8.15", "A.8.16"]
+    pci_dss: ["10.5.1"]
+  - id: "CIS-FW-LOG-02"
+    title: "Configure synchronized NTP time sources"
+    severity: "Medium"
+    assessment_type: "automated"
+    requires_section: "logging"
+    fail_if_check_ids: ["LOG-006"]
+    remediation: "Configure >= 2 authenticated NTP servers synchronized to accurate UTC/IST clocks."
+    cert_in: ["CERT-In Directions 2022 - Clause (i)"]
+    pci_dss: ["10.6.1"]
+  - id: "CIS-FW-LOG-03"
+    title: "Independently verify active SIEM log delivery receipt"
+    severity: "Medium"
+    assessment_type: "manual"
+    remediation: "Query central SIEM and attach timestamped receipt evidence confirming active ingestion."
+  - id: "CIS-FW-HA-01"
+    title: "Verify encrypted configuration backups and recovery runbook"
+    severity: "High"
+    assessment_type: "automated"
+    requires_section: "ha_backup"
+    fail_if_check_ids: ["BAK-001", "BAK-002"]
+    remediation: "Encrypt off-box backups, use SCP/SFTP/HTTPS, and maintain tested restore procedures."
+    iso27001: ["A.8.13"]
+  - id: "CIS-FW-HA-02"
+    title: "Verify HA failover readiness via separately authorized test"
+    severity: "Medium"
+    assessment_type: "manual"
+    remediation: "Schedule authorized maintenance-window failover validation; do not test live without approval."
